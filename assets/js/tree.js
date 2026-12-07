@@ -5,7 +5,7 @@
   const FONT = '"SF Pro Display","SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif';
   const W = 280, PAD = 12, HGAP = 22, VGAP = 64, INDENT = 26, STACKGAP = 12;
   const T = {
-    st: { collapsed: new Set(), showInd: true, showPagu: true, showPj: false, stack: true, depth: 5, rootId: '', q: '', initDone: false },
+    st: { collapsed: new Set(), showInd: true, showPagu: true, showPj: false, stack: true, depth: 10, rootId: '', q: '', initDone: false },
     zoom: null, svg: null, layer: null, last: null
   };
   EP.tree = T;
@@ -90,14 +90,14 @@
     const prep = (v, depth) => {
       const c = cardRows(v.n);
       v.depth = depth; v.h = c.h; v.rows = c.rows;
-      v.stack = T.st.stack && v.kids.length > 0 && v.kids.every((k) => !k.kids.length) && v.kids.some((k) => k.n.level === 'subkegiatan');
+      v.stack = T.st.stack && v.kids.length > 0 && v.kids.every((k) => !k.kids.length) && v.kids.some((k) => ['subkegiatan', 'pk', 'rencana_aksi'].includes(k.n.level));
       all.push(v);
       if (!v.inStack) rowH[depth] = Math.max(rowH[depth] || 0, v.h);
       v.kids.forEach((k) => { k.inStack = v.stack; prep(k, depth + 1); });
     };
     vroots.forEach((r) => prep(r, 0));
     const rowY = []; let acc = 0;
-    for (let d = 0; d < rowH.length || d < 8; d++) { rowY[d] = acc; acc += (rowH[d] || 0) + VGAP; }
+    for (let d = 0; d <= EP.LEVELS.length; d++) { rowY[d] = acc; acc += (rowH[d] || 0) + VGAP; }
     const place = (v, xStart) => {
       if (!v.inStack) v.y = rowY[v.depth];
       if (v.stack) {
@@ -173,7 +173,7 @@
       s.append('path').attr('d', `M12,0 H${W - 12} Q${W},0 ${W},12 V14 H0 V12 Q0,0 12,0 Z`).attr('fill', col);
       s.append('rect').attr('x', 0).attr('y', 14).attr('width', W).attr('height', 14).attr('fill', col);
       s.append('text').attr('x', PAD).attr('y', 18.5).attr('fill', '#fff').attr('font-size', 10.5).attr('font-weight', 700).attr('letter-spacing', 0.6)
-        .text(EP.LEVEL_LABEL[n.level].toUpperCase() + (n.kode ? '  ·  ' + n.kode : ''));
+        .text(EP.LEVEL_LABEL[n.level].toUpperCase() + (n.kode ? '  ·  ' + n.kode : n.level === 'rencana_aksi' ? '  ·  ' + n.urutan : ''));
       if (crit || warn) {
         const bx = W - 14;
         s.append('circle').attr('cx', bx).attr('cy', 14).attr('r', 8).attr('fill', crit ? '#DC2626' : '#F59E0B').attr('stroke', '#fff').attr('stroke-width', 1.5);
@@ -338,14 +338,14 @@
         ${n.inds.length ? `<div class="tbl-wrap" style="margin-bottom:14px"><table class="tbl"><thead><tr><th>Indikator</th><th>Satuan</th><th class="num">Base</th>${years.map((yy) => `<th class="num" style="${yy === y ? 'color:#006EFF' : ''}">${yy}</th>`).join('')}</tr></thead><tbody>
           ${n.inds.map((i) => `<tr><td>${EP.esc(i.nama)}${i.jenis ? `<br><span class="tag">${EP.JENIS[i.jenis]}</span>` : ''}</td><td>${EP.esc(i.satuan || '–')}</td><td class="num">${EP.esc(i.baseline || '–')}</td>${years.map((yy) => `<td class="num" style="${yy === y ? 'font-weight:700' : ''}">${EP.esc((i.targets && i.targets[yy]) || '–')}</td>`).join('')}</tr>`).join('')}
         </tbody></table></div>` : '<p class="muted">Belum ada indikator.</p>'}
-        ${n.level !== 'sasaran_rpjmd' ? `<div class="sec-title">Pagu ${n.level === 'subkegiatan' ? '' : '(akumulasi sub kegiatan)'}</div>
+        ${!EP.noPagu(n.level) ? `<div class="sec-title">Pagu ${n.level === 'subkegiatan' ? '' : '(akumulasi sub kegiatan)'}</div>
         <div class="tbl-wrap" style="margin-bottom:14px"><table class="tbl"><tbody>${years.map((yy) => `<tr><td style="${yy === y ? 'font-weight:700' : ''}">${yy}</td><td class="num" style="${yy === y ? 'font-weight:700' : ''}">${EP.rp(n.paguTotal[yy])}</td></tr>`).join('')}</tbody></table></div>` : ''}
         <div class="sec-title">Uji keselarasan</div>
         ${iss.length ? `<ul class="issue-list">${iss.map((i) => `<li><span class="sev ${i.sev}">${EP.SEV_LABEL[i.sev]}</span><span>${EP.esc(EP.RULES[i.rule].nama)}${i.detail ? `<br><span class="muted">${EP.esc(i.detail)}</span>` : ''}</span></li>`).join('')}</ul>` : '<p class="muted">Tidak ada catatan untuk tahun ' + y + '.</p>'}
       </div>
       <div class="drawer-f">
         ${EP.canEdit() ? `<button class="btn primary" data-dedit>${EP.icon('edit')} Edit</button>` : ''}
-        ${EP.canEdit() && n.level !== 'subkegiatan' ? `<button class="btn" data-dadd>${EP.icon('plus')} Tambah ${EP.LEVEL_LABEL[EP.LEVELS[EP.LEVELS.indexOf(n.level) + 1]]}</button>` : ''}
+        ${EP.canEdit() && n.level !== 'rencana_aksi' ? `<button class="btn" data-dadd>${EP.icon('plus')} Tambah ${EP.LEVEL_LABEL[EP.LEVELS[EP.LEVELS.indexOf(n.level) + 1]]}</button>` : ''}
         <button class="btn" data-dfocus>${EP.icon('tree')} Fokus cabang ini</button>
       </div>`;
     d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
@@ -365,8 +365,11 @@
   /* ---------- tampilan ---------- */
   EP.views.pohon = function (view) {
     const st = T.st;
-    const roots = EP.flat((n) => ['sasaran_rpjmd', 'tujuan', 'sasaran', 'program'].includes(n.level));
-    st.initDone = true;
+    const roots = EP.flat((n) => !EP.isRenaksi(n.level) && n.children.length);
+    if (!st.initDone) { // awal: PK & rencana aksi tersembunyi, klik ⊕ pada sub kegiatan untuk membuka
+      EP.flat((n) => n.level === 'subkegiatan' && n.children.length).forEach((n) => st.collapsed.add(n.id));
+      st.initDone = true;
+    }
     view.innerHTML = `
       <div class="toolbar">
         <div class="search">${EP.icon('search')}<input class="input" id="tr-q" placeholder="Cari kode, program, indikator…" value="${EP.esc(st.q)}"></div>
