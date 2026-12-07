@@ -3,15 +3,21 @@
   'use strict';
   const EP = (window.EP = { state: { user: null, settings: {}, nodes: [], ind: [], year: null }, views: {} });
 
-  EP.LEVELS = ['sasaran_rpjmd', 'tujuan', 'sasaran', 'program', 'kegiatan', 'subkegiatan'];
+  // Jenjang cascading: RPJMD (visi s.d. sasaran) → Renstra DLH (tujuan s.d. sub kegiatan)
+  EP.LEVELS = ['visi', 'misi', 'tujuan_rpjmd', 'sasaran_rpjmd', 'tujuan', 'sasaran', 'program', 'kegiatan', 'subkegiatan', 'pk', 'rencana_aksi'];
   EP.LEVEL_LABEL = {
-    sasaran_rpjmd: 'Sasaran RPJMD', tujuan: 'Tujuan PD', sasaran: 'Sasaran PD',
-    program: 'Program', kegiatan: 'Kegiatan', subkegiatan: 'Sub Kegiatan'
+    visi: 'Visi', misi: 'Misi', tujuan_rpjmd: 'Tujuan RPJMD', sasaran_rpjmd: 'Sasaran RPJMD',
+    tujuan: 'Tujuan DLH', sasaran: 'Sasaran DLH', program: 'Program', kegiatan: 'Kegiatan', subkegiatan: 'Sub Kegiatan',
+    pk: 'Perjanjian Kinerja', rencana_aksi: 'Rencana Aksi'
   };
   EP.LEVEL_COLOR = {
-    sasaran_rpjmd: '#334155', tujuan: '#0B3D91', sasaran: '#006EFF',
-    program: '#0E9F8E', kegiatan: '#D98A00', subkegiatan: '#7C5CFC'
+    visi: '#0F172A', misi: '#475569', tujuan_rpjmd: '#9D174D', sasaran_rpjmd: '#DC2626',
+    tujuan: '#0B3D91', sasaran: '#006EFF', program: '#0E9F8E', kegiatan: '#D98A00', subkegiatan: '#7C5CFC',
+    pk: '#BE185D', rencana_aksi: '#65A30D'
   };
+  EP.isRpjmd = (lv) => ['visi', 'misi', 'tujuan_rpjmd', 'sasaran_rpjmd'].includes(lv);
+  EP.isRenaksi = (lv) => ['pk', 'rencana_aksi'].includes(lv);
+  EP.noPagu = (lv) => EP.isRpjmd(lv) || EP.isRenaksi(lv);
   EP.JENIS = { impact: 'Dampak', outcome: 'Hasil (outcome)', output: 'Keluaran (output)' };
   EP.ROLE = { admin: 'Administrator', editor: 'Editor', viewer: 'Pembaca' };
   EP.hasNomenklatur = (lv) => ['program', 'kegiatan', 'subkegiatan'].includes(lv);
@@ -87,6 +93,7 @@
   };
   EP.path = function (n) { const p = []; let c = n; while (c) { p.unshift(c); c = c.parent; } return p; };
   EP.title = (n) => (EP.hasNomenklatur(n.level) && n.nomenklatur) ? n.nomenklatur : n.kinerja;
+  EP.normName = (s) => String(s || '').toLowerCase().replace(/kabupaten\/kota|kab\.?\/kota/g, 'kabkota').replace(/[^a-z0-9]+/g, ' ').trim();
   EP.can = (...roles) => !!EP.state.user && roles.includes(EP.state.user.role);
   EP.canEdit = () => EP.can('admin', 'editor');
 

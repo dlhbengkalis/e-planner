@@ -5,7 +5,7 @@
 
   EP.RULES = {
     R01: { sev: 'kritis', nama: 'Node tanpa indikator kinerja', saran: 'Tetapkan minimal satu indikator yang mengukur pernyataan kinerja node ini.' },
-    R02: { sev: 'kritis', nama: 'Jenjang cascading melompat / tidak urut', saran: 'Pastikan urutan Sasaran RPJMD → Tujuan → Sasaran → Program → Kegiatan → Sub Kegiatan tidak melewati satu jenjang pun.' },
+    R02: { sev: 'kritis', nama: 'Jenjang cascading melompat / tidak urut', saran: 'Pastikan urutan Visi → Misi → Tujuan RPJMD → Sasaran RPJMD → Tujuan DLH → Sasaran DLH → Program → Kegiatan → Sub Kegiatan tidak melewati satu jenjang pun.' },
     R03: { sev: 'kritis', nama: 'Kode/nomenklatur program–sub kegiatan kosong', saran: 'Lengkapi kode dan nomenklatur sesuai Kepmendagri tentang klasifikasi, kodefikasi, dan nomenklatur (cek versi terbaru) dan data SIPD.' },
     R04: { sev: 'peringatan', nama: 'Kode tidak menurun dari kode induk', saran: 'Kode kegiatan harus diawali kode program induknya; kode sub kegiatan diawali kode kegiatan induknya.' },
     R05: { sev: 'peringatan', nama: 'Ada target tetapi tanpa pagu', saran: 'Sub kegiatan punya target keluaran tahun ini tetapi pagunya 0. Isi pagu indikatif/DPA, atau ubah target menjadi 0/– bila memang tidak dilaksanakan.' },
@@ -18,6 +18,8 @@
     R12: { sev: 'saran', nama: 'Indikator sub kegiatan bukan keluaran', saran: 'Indikator sub kegiatan umumnya berupa keluaran (output) yang dapat dihitung.' },
     R13: { sev: 'saran', nama: 'Rumusan kinerja belum berbentuk kondisi/hasil', saran: 'Rumuskan sebagai kondisi yang ingin dicapai, misalnya “Meningkatnya …”, “Terkendalinya …”, “Tersedianya …”.' },
     R14: { sev: 'saran', nama: 'Penanggung jawab kosong', saran: 'Cantumkan jabatan penanggung jawab (Kepala Dinas/Kabid/Kasi) untuk penyusunan PK.' },
+    R16: { sev: 'saran', nama: 'Sub kegiatan belum diturunkan ke PK & Rencana Aksi', saran: 'Tetapkan pernyataan dan indikator PK, lalu rencana aksi beserta indikator dan targetnya (bisa diimpor dari file RENAKSI).' },
+    R17: { sev: 'peringatan', nama: 'Target tidak terukur (tanpa angka)', saran: 'Ganti target seperti “sesuai target DPA/kebutuhan” dengan angka dan satuan yang jelas agar capaian dapat dihitung.' },
     R15: { sev: 'saran', nama: 'Pernyataan kinerja sama dengan induk', saran: 'Kinerja turunan harus lebih spesifik daripada kinerja induknya (hubungan sebab–akibat).' }
   };
   EP.SEV_ORDER = { kritis: 0, peringatan: 1, saran: 2 };
@@ -35,12 +37,12 @@
     EP.flat().forEach((n) => {
       const li = L.indexOf(n.level);
       // R01
-      if (!n.inds.length) add('R01', n);
+      if (!n.inds.length && !['visi', 'misi'].includes(n.level)) add('R01', n);
       // R02
       if (n.parent) {
         const pi = L.indexOf(n.parent.level);
         if (li - pi !== 1) add('R02', n, `Induk: ${EP.LEVEL_LABEL[n.parent.level]} → ${EP.LEVEL_LABEL[n.level]}`);
-      } else if (li > 1) add('R02', n, 'Tidak memiliki induk');
+      } else if (li > 0) add('R02', n, 'Tidak memiliki induk (puncak pohon seharusnya Visi)');
       // R03 / R04 / R09
       if (EP.hasNomenklatur(n.level)) {
         if (!n.kode || !n.nomenklatur) add('R03', n, !n.kode ? 'Kode kosong' : 'Nomenklatur kosong');
@@ -56,7 +58,8 @@
       // indikator
       n.inds.forEach((i) => {
         const t = i.targets && i.targets[y];
-        if (emptyT(t)) add('R06', n, `${i.nama} (${y})`);
+        if (emptyT(t)) { if (!EP.isRenaksi(n.level) || n.inds.some((x) => !emptyT(x.targets && x.targets[y]))) add('R06', n, `${i.nama} (${y})`); }
+        else if (!/\d/.test(String(t))) add('R17', n, `${i.nama}: “${t}”`);
         if (!i.satuan) add('R07', n, i.nama);
         if (['tujuan', 'sasaran', 'program'].includes(n.level) && (i.jenis === 'output' || isOutputName(i.nama))) add('R11', n, i.nama);
         if (n.level === 'subkegiatan' && i.jenis && i.jenis !== 'output') add('R12', n, i.nama);
@@ -64,14 +67,15 @@
       // R10
       if (n.level === 'subkegiatan' && pagu > 0 && n.inds.length && n.inds.every((i) => zeroT(i.targets && i.targets[y]))) add('R10', n, `Pagu ${EP.rpShort(pagu)}, target ${y} = 0/kosong`);
       // R08
-      if (n.level !== 'subkegiatan' && !n.children.length) add('R08', n, `Belum ada ${EP.LEVEL_LABEL[L[li + 1]]}`);
+      if (!['subkegiatan', 'rencana_aksi'].includes(n.level) && !n.children.length) add('R08', n, `Belum ada ${EP.LEVEL_LABEL[L[li + 1]]}`);
+      if (n.level === 'subkegiatan' && !n.children.some((c) => c.level === 'pk')) add('R16', n);
       // R13
-      if (['sasaran', 'program', 'kegiatan'].includes(n.level)) {
+      if (['sasaran', 'program', 'kegiatan', 'pk'].includes(n.level)) {
         const w = String(n.kinerja || '').trim().split(/\s+/)[0] || '';
         if (!/nya$/i.test(w)) add('R13', n, `“${n.kinerja.slice(0, 60)}${n.kinerja.length > 60 ? '…' : ''}”`);
       }
       // R14
-      if (!n.pj) add('R14', n);
+      if (!n.pj && !EP.isRpjmd(n.level) && !EP.isRenaksi(n.level)) add('R14', n);
       // R15
       if (n.parent && n.parent.kinerja && n.kinerja.trim().toLowerCase() === n.parent.kinerja.trim().toLowerCase()) add('R15', n);
     });
