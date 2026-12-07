@@ -428,7 +428,6 @@
       </div>
       <div class="card tree-view" id="tree-host">
         <div id="tree-empty" class="hidden" style="position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)">Belum ada data pohon kinerja. Tambahkan di menu Pengisian Cascading.</div>
-        <div class="legend">${EP.LEVELS.map((lv) => `<span><i class="dot" style="background:${EP.LEVEL_COLOR[lv]}"></i>${EP.LEVEL_LABEL[lv]}</span>`).join('')}<span class="muted">· Klik kartu untuk detail · ● angka = catatan keselarasan</span></div>
         <div class="zoom-ctl"><button id="z-in" title="Perbesar">+</button><button id="z-out" title="Perkecil">−</button><button id="z-fit" title="Paskan" style="font-size:12px">⤢</button><button id="tr-full" class="z-full" title="${T.isFull() ? 'Keluar layar penuh (Esc)' : 'Layar penuh'}">${EP.icon(T.isFull() ? 'collapse' : 'expand')}</button><button id="z-col" class="z-full" title="Ciutkan ke program">${EP.icon('collapse')}</button></div>
       </div>`;
     EP.$('#top-actions').innerHTML = `
