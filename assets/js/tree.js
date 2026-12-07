@@ -90,7 +90,7 @@
     const prep = (v, depth) => {
       const c = cardRows(v.n);
       v.depth = depth; v.h = c.h; v.rows = c.rows;
-      v.stack = T.st.stack && v.kids.length > 0 && v.kids.every((k) => !k.kids.length) && v.kids.some((k) => ['subkegiatan', 'pk', 'rencana_aksi'].includes(k.n.level));
+      v.stack = T.st.stack && v.kids.length > 0 && v.kids.every((k) => !k.kids.length) && v.kids.some((k) => ['subkegiatan', 'rencana_aksi'].includes(k.n.level));
       all.push(v);
       if (!v.inStack) rowH[depth] = Math.max(rowH[depth] || 0, v.h);
       v.kids.forEach((k) => { k.inStack = v.stack; prep(k, depth + 1); });
@@ -192,6 +192,21 @@
       });
       s.on('click', (e) => { e.stopPropagation(); openDrawer(n); });
 
+      // Tombol tambah: ke bawah (turunan) & ke samping (sejajar)
+      if (EP.canEdit()) {
+        const L = EP.LEVELS, next = L[L.indexOf(n.level) + 1];
+        const addBtn = (x, yy, title, glyph, fn) => {
+          const b = s.append('g').attr('class', 'act').attr('transform', `translate(${x},${yy})`).style('cursor', 'pointer');
+          b.append('circle').attr('r', 10).attr('fill', '#fff').attr('stroke', '#006EFF').attr('stroke-width', 1.6);
+          b.append('path').attr('d', glyph).attr('stroke', '#006EFF').attr('stroke-width', 1.8).attr('fill', 'none').attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round');
+          b.append('title').text(title);
+          b.on('click', (e) => { e.stopPropagation(); fn(); });
+        };
+        const afterSave = (par) => ({ onSaved: () => { if (par) { T.st.collapsed.delete(par.id); let p = par.parent; while (p) { T.st.collapsed.delete(p.id); p = p.parent; } } } });
+        if (next) addBtn(W - 16, v.h, `Tambah ${EP.LEVEL_LABEL[next]} (ke bawah)`, 'M0,-5V4M-3,1L0,4L3,1', () => EP.views.editNode(null, n, afterSave(n)));
+        addBtn(W, v.h / 2, `Tambah ${EP.LEVEL_LABEL[n.level]} sejajar (ke samping)`, 'M-5,0H4M1,-3L4,0L1,3', () => EP.views.editNode(null, n.parent, afterSave(n.parent)));
+      }
+
       if (n.children.length && EP.LEVELS.indexOf(n.level) < T.st.depth) {
         const closed = T.st.collapsed.has(n.id);
         const tg = s.append('g').attr('transform', v.stack && !closedNow(n) ? `translate(${INDENT / 2},${v.h})` : `translate(${W / 2},${v.h})`).style('cursor', 'pointer');
@@ -261,6 +276,7 @@
     const s = EP.state.settings;
     const clone = T.layer.node().cloneNode(true);
     clone.removeAttribute('transform');
+    clone.querySelectorAll('.act').forEach((a) => a.remove());
     clone.setAttribute('transform', `translate(${pad - b.x},${pad + head - b.y})`);
     const w = Math.ceil(b.w + pad * 2), h = Math.ceil(b.h + pad * 2 + head);
     const title = `Pohon Kinerja — ${s.nama_instansi || ''}`;
@@ -362,11 +378,25 @@
   EP.openDrawer = openDrawer;
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') EP.$('#drawer').classList.remove('open'); });
 
+  /* ---------- layar penuh ---------- */
+  T.isFull = () => document.body.classList.contains('tree-full');
+  T.setFull = function (on) {
+    document.body.classList.toggle('tree-full', on);
+    const de = document.documentElement;
+    if (on && de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(() => { });
+    if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => { });
+    const b = EP.$('#tr-full'); if (b) b.innerHTML = on ? `${EP.icon('collapse')} Keluar layar penuh (Esc)` : `${EP.icon('expand')} Layar penuh`;
+    setTimeout(() => { if (EP.$('#tree-host')) { render(false); T.fit(); } }, 120);
+  };
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && T.isFull()) T.setFull(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && T.isFull() && !document.fullscreenElement && !EP.$('.modal-bg')) T.setFull(false); });
+
   /* ---------- tampilan ---------- */
   EP.views.pohon = function (view) {
     const st = T.st;
+    if (st.depth > EP.LEVELS.length - 1) st.depth = EP.LEVELS.length - 1;
     const roots = EP.flat((n) => !EP.isRenaksi(n.level) && n.children.length);
-    if (!st.initDone) { // awal: PK & rencana aksi tersembunyi, klik ⊕ pada sub kegiatan untuk membuka
+    if (!st.initDone) { // awal: rencana aksi tersembunyi, klik ⊕ pada sub kegiatan untuk membuka
       EP.flat((n) => n.level === 'subkegiatan' && n.children.length).forEach((n) => st.collapsed.add(n.id));
       st.initDone = true;
     }
@@ -390,10 +420,11 @@
         <button class="btn sm" id="tr-png">${EP.icon('image')} PNG</button>
         <button class="btn sm" id="tr-svg">${EP.icon('download')} SVG</button>
         <button class="btn sm" id="tr-print">${EP.icon('print')} Cetak</button>
+        <button class="btn sm primary" id="tr-full">${T.isFull() ? `${EP.icon('collapse')} Keluar layar penuh (Esc)` : `${EP.icon('expand')} Layar penuh`}</button>
       </div>
       <div class="card tree-view" id="tree-host">
-        <div id="tree-empty" class="hidden" style="position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)">Belum ada data pohon kinerja. Tambahkan di menu Master Cascading.</div>
-        <div class="legend">${EP.LEVELS.map((lv) => `<span><i class="dot" style="background:${EP.LEVEL_COLOR[lv]}"></i>${EP.LEVEL_LABEL[lv]}</span>`).join('')}<span class="muted">· Klik kartu untuk detail · ● angka = catatan keselarasan</span></div>
+        <div id="tree-empty" class="hidden" style="position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)">Belum ada data pohon kinerja. Tambahkan di menu Pengisian Cascading.</div>
+        <div class="legend">${EP.LEVELS.map((lv) => `<span><i class="dot" style="background:${EP.LEVEL_COLOR[lv]}"></i>${EP.LEVEL_LABEL[lv]}</span>`).join('')}<span class="muted">· Klik kartu untuk detail · ● angka = catatan keselarasan${EP.canEdit() ? ' · ⊕↓ tambah turunan · ⊕→ tambah sejajar' : ''}</span></div>
         <div class="zoom-ctl"><button id="z-in" title="Perbesar">+</button><button id="z-out" title="Perkecil">−</button><button id="z-fit" title="Paskan" style="font-size:12px">⤢</button></div>
       </div>`;
     T.svg = null;
@@ -411,6 +442,7 @@
     EP.$('#tr-png').onclick = T.exportPNG;
     EP.$('#tr-svg').onclick = T.exportSVG;
     EP.$('#tr-print').onclick = T.print;
+    EP.$('#tr-full').onclick = () => T.setFull(!T.isFull());
     EP.$('#z-in').onclick = () => T.svg.transition().call(T.zoom.scaleBy, 1.25);
     EP.$('#z-out').onclick = () => T.svg.transition().call(T.zoom.scaleBy, 0.8);
     EP.$('#z-fit').onclick = T.fit;

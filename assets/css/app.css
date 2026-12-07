@@ -173,7 +173,7 @@ tr:hover .row-actions{opacity:1}
 .issue-list li{display:flex;gap:8px;align-items:flex-start;font-size:13px}
 
 /* ---------- Pengisian cascading ---------- */
-.isian{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:16px;align-items:start}
+.isian{display:grid;grid-template-columns:minmax(320px,460px) 1fr;gap:16px;align-items:start}
 .isi-tree{position:sticky;top:76px;display:flex;flex-direction:column;max-height:calc(100vh - 100px)}
 .isi-search{padding:10px 12px;border-bottom:1px solid var(--line-2)}
 .isi-search .search .input{width:100%}
@@ -182,6 +182,15 @@ tr:hover .row-actions{opacity:1}
 .isi-row:hover{background:#F5F8FD}
 .isi-row.on{background:var(--primary-soft);border-left-color:var(--primary)}
 .isi-row .caret-sp{width:20px;flex:none}
+/* tombol tambah di kartu pohon & layar penuh */
+.tree-view g.node .act{opacity:0;transition:opacity .15s}
+.tree-view g.node:hover .act{opacity:1}
+.tree-view g.node .act:hover circle{fill:#E8F1FF}
+@media (hover:none){.tree-view g.node .act{opacity:1}}
+body.tree-full .side,body.tree-full .top{display:none}
+body.tree-full .shell,body.tree-full .shell.side-mini{grid-template-columns:1fr}
+body.tree-full .content{padding:12px 14px}
+.isi-lv{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;border-radius:5px;padding:1px 6px;flex:none;white-space:nowrap}
 .isi-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .isi-t b{font-weight:600;color:var(--ink-2)}
 .isi-n{font-size:11px;color:var(--muted);background:var(--line-2);border-radius:99px;padding:1px 7px;flex:none}
