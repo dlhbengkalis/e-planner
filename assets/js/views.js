@@ -148,7 +148,8 @@
   };
 
   /* ---------- Editor node + indikator ---------- */
-  EP.views.editNode = function (node, parent) {
+  EP.views.editNode = function (node, parent, opts) {
+    opts = opts || {};
     const years = EP.years(), isNew = !node;
     const L = EP.LEVELS;
     let level = node ? node.level : parent ? L[L.indexOf(parent.level) + 1] : 'visi';
@@ -200,7 +201,7 @@
       <button class="btn sm" id="f-addind">${EP.icon('plus')} Tambah indikator</button>
       <div class="err" id="f-err" style="margin-top:12px"></div>`;
 
-    EP.modal({
+    const cfg = {
       title: isNew ? 'Tambah node cascading' : 'Edit ' + EP.LEVEL_LABEL[level],
       body,
       foot: `<button class="btn" data-close>Batal</button><button class="btn primary" id="f-save">Simpan</button>`,
@@ -248,11 +249,118 @@
             const r = await EP.api('node_save', payload);
             for (const id of removed) await EP.api('ind_delete', { id });
             for (let k = 0; k < inds.length; k++) await EP.api('ind_save', { ...inds[k], node_id: r.id, urutan: k + 1 });
-            m.close(); EP.toast('Tersimpan'); await EP.refresh();
+            m.close(); EP.toast('Tersimpan'); if (opts.onSaved) opts.onSaved(r.id); await EP.refresh();
           } catch (e) { err.textContent = e.message; btn.disabled = false; btn.textContent = 'Simpan'; }
         };
       }
+    };
+    if (!opts.target) return EP.modal(cfg);
+    // Mode isian langsung (panel Detail)
+    const t = opts.target;
+    t.innerHTML = `<div class="isi-form">${cfg.body}</div><div class="isi-foot">${opts.canEdit === false ? '' : `<button class="btn" data-close>${isNew ? 'Batal' : 'Kembalikan'}</button><button class="btn primary" id="f-save">Simpan</button>`}</div>`;
+    const m = { el: t, close: () => { } };
+    t.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => opts.onCancel && opts.onCancel()));
+    cfg.onMount(m);
+    if (opts.canEdit === false) t.querySelectorAll('input,select,textarea,button').forEach((x) => { x.disabled = true; });
+    return m;
+  };
+
+  /* ===================== PENGISIAN CASCADING (pohon + detail) ===================== */
+  const IS = { sel: null, add: null, q: '', open: new Set(), init: false };
+  EP.views.isian = function (view) {
+    const L = EP.LEVELS, canEdit = EP.canEdit();
+    if (!IS.init) { IS.init = true; EP.flat((n) => L.indexOf(n.level) < L.indexOf('program')).forEach((n) => IS.open.add(n.id)); }
+    if (IS.sel && !EP.model.byId.get(IS.sel)) IS.sel = null;
+    if (!IS.sel && !IS.add && EP.model.roots[0]) IS.sel = EP.model.roots[0].id;
+    view.innerHTML = `
+      <div class="isian">
+        <div class="card isi-tree">
+          <div class="card-h"><h3>Pohon Kinerja</h3><div class="spacer"></div>
+            <button class="icon-btn" id="is-open" title="Buka semua">${EP.icon('expand')}</button>
+            <button class="icon-btn" id="is-close" title="Tutup semua">${EP.icon('collapse')}</button>
+            ${canEdit ? `<button class="icon-btn" id="is-root" title="Tambah node puncak">${EP.icon('plus')}</button>` : ''}</div>
+          <div class="isi-search"><div class="search">${EP.icon('search')}<input class="input" id="is-q" placeholder="Cari kode / uraian…" value="${esc(IS.q)}"></div></div>
+          <div class="isi-list" id="is-list"></div>
+        </div>
+        <div class="card isi-detail">
+          <div class="card-h" id="is-dh"></div>
+          <div class="card-b" id="is-db"></div>
+        </div>
+      </div>`;
+    const list = EP.$('#is-list');
+    const drawTree = () => {
+      const q = IS.q.trim().toLowerCase();
+      const hit = (n) => !q || [n.kode, n.nomenklatur, n.kinerja, ...n.inds.map((i) => i.nama)].some((x) => x && String(x).toLowerCase().includes(q));
+      const keep = new Set();
+      if (q) EP.flat(hit).forEach((n) => EP.path(n).forEach((p) => keep.add(p.id)));
+      const rows = [];
+      const walk = (n, d) => {
+        if (q && !keep.has(n.id)) return;
+        const open = q ? true : IS.open.has(n.id);
+        const iss = (EP.issuesByNode.get(n.id) || []).filter((i) => i.sev !== 'saran').length;
+        rows.push(`<div class="isi-row ${IS.sel === n.id ? 'on' : ''}" data-id="${n.id}" style="padding-left:${8 + d * 16}px">
+          ${n.children.length ? `<button class="caret ${open ? '' : 'closed'}" data-tog="${n.id}" aria-label="Buka/tutup">${EP.icon('chev')}</button>` : '<span class="caret-sp"></span>'}
+          <span class="dot" style="background:${EP.LEVEL_COLOR[n.level]}" title="${EP.LEVEL_LABEL[n.level]}"></span>
+          <span class="isi-t">${n.kode ? `<b class="mono">${esc(n.kode)}</b> ` : ''}${esc(EP.title(n))}</span>
+          ${iss ? `<span class="isi-iss" title="${iss} catatan keselarasan">${iss}</span>` : ''}
+          ${n.children.length ? `<span class="isi-n">${n.children.length}</span>` : ''}
+        </div>`);
+        if (open) n.children.forEach((c) => walk(c, d + 1));
+      };
+      EP.model.roots.forEach((r) => walk(r, 0));
+      list.innerHTML = rows.join('') || '<p class="muted" style="padding:16px">Belum ada data. Klik + untuk menambah Visi.</p>';
+    };
+    const select = (id) => { IS.sel = id; IS.add = null; drawTree(); drawDetail(); };
+    const drawDetail = () => {
+      const dh = EP.$('#is-dh'), db = EP.$('#is-db');
+      if (IS.add) {
+        const par = IS.add.parent ? EP.model.byId.get(IS.add.parent) : null;
+        const lv = par ? L[L.indexOf(par.level) + 1] : 'visi';
+        dh.innerHTML = `<h3>Tambah ${EP.LEVEL_LABEL[lv]}</h3>`;
+        db.innerHTML = `${par ? `<div class="crumbs">di bawah: ${EP.path(par).map((p) => esc(EP.title(p).slice(0, 60))).join(' › ')}</div>` : ''}<div id="is-form"></div>`;
+        EP.views.editNode(null, par, { target: EP.$('#is-form'), onCancel: () => { IS.add = null; drawDetail(); }, onSaved: (id) => { IS.add = null; IS.sel = id; if (par) IS.open.add(par.id); } });
+        return;
+      }
+      const n = IS.sel && EP.model.byId.get(IS.sel);
+      if (!n) { dh.innerHTML = '<h3>Detail</h3>'; db.innerHTML = '<p class="muted">Pilih node di pohon kinerja.</p>'; return; }
+      const next = L[L.indexOf(n.level) + 1];
+      dh.innerHTML = `${EP.lvBadge(n.level)}<h3 style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${n.kode ? esc(n.kode) + ' · ' : ''}Detail</h3><div class="spacer"></div>
+        <button class="btn sm" id="is-view" title="Lihat ringkasan">${EP.icon('open')} Ringkasan</button>
+        ${canEdit && next ? `<button class="btn sm primary" id="is-add">${EP.icon('plus')} Tambah ${EP.LEVEL_LABEL[next]}</button>` : ''}
+        ${canEdit ? `<button class="btn sm danger" id="is-del">${EP.icon('trash')} Hapus</button>` : ''}`;
+      const iss = EP.issuesByNode.get(n.id) || [];
+      db.innerHTML = `
+        <div class="crumbs">${EP.path(n).map((p) => p === n ? `<b>${esc(EP.title(p).slice(0, 70))}</b>` : `<a href="#" data-go="${p.id}">${esc(EP.title(p).slice(0, 50))}</a>`).join(' › ')}</div>
+        ${iss.length ? `<ul class="issue-list" style="margin-bottom:14px">${iss.map((i) => `<li><span class="sev ${i.sev}">${i.sev}</span><span>${esc(EP.RULES[i.rule].nama)}${i.detail ? ' — ' + esc(i.detail) : ''}</span></li>`).join('')}</ul>` : ''}
+        <div id="is-form"></div>
+        ${n.children.length ? `<div class="sec-title" style="margin-top:18px">Turunan (${n.children.length} ${EP.LEVEL_LABEL[n.children[0].level]})</div>
+          <div class="isi-kids">${n.children.map((c) => `<a href="#" data-go="${c.id}"><span class="dot" style="background:${EP.LEVEL_COLOR[c.level]}"></span><span>${c.kode ? `<b class="mono">${esc(c.kode)}</b> ` : ''}${esc(EP.title(c))}</span><span class="muted">${c.inds.length} indikator</span></a>`).join('')}</div>` : ''}`;
+      EP.views.editNode(n, null, { target: EP.$('#is-form'), canEdit, onCancel: () => drawDetail() });
+      EP.$('#is-view').onclick = () => EP.openDrawer(n);
+      const a = EP.$('#is-add'); if (a) a.onclick = () => { IS.add = { parent: n.id }; drawDetail(); };
+      const dl = EP.$('#is-del'); if (dl) dl.onclick = async () => {
+        const desc = EP.flat().filter((x) => EP.path(x).includes(n)).length - 1;
+        if (!confirm(`Hapus "${EP.title(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Tindakan ini tidak dapat dibatalkan.`)) return;
+        try { await EP.api('node_delete', { id: n.id }); IS.sel = n.parent ? n.parent.id : null; EP.toast('Node dihapus'); await EP.refresh(); } catch (err) { EP.toast(err.message, true); }
+      };
+    };
+    drawTree(); drawDetail();
+    const on = list.querySelector('.isi-row.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+    list.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-tog]');
+      if (t) { const id = +t.dataset.tog; IS.open.has(id) ? IS.open.delete(id) : IS.open.add(id); drawTree(); return; }
+      const r = e.target.closest('.isi-row'); if (r) select(+r.dataset.id);
     });
+    EP.$('#is-db').addEventListener('click', (e) => {
+      const g = e.target.closest('[data-go]'); if (!g) return;
+      e.preventDefault(); const n = EP.model.byId.get(+g.dataset.go);
+      EP.path(n).slice(0, -1).forEach((p) => IS.open.add(p.id)); select(n.id);
+      const on2 = list.querySelector('.isi-row.on'); if (on2) on2.scrollIntoView({ block: 'nearest' });
+    });
+    let tm; EP.$('#is-q').oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => { IS.q = e.target.value; drawTree(); }, 200); };
+    EP.$('#is-open').onclick = () => { EP.flat().forEach((n) => IS.open.add(n.id)); drawTree(); };
+    EP.$('#is-close').onclick = () => { IS.open.clear(); drawTree(); };
+    const rt = EP.$('#is-root'); if (rt) rt.onclick = () => { IS.add = { parent: null }; drawDetail(); };
   };
 
   /* ===================== UJI KESELARASAN ===================== */
@@ -556,17 +664,19 @@
         title: 'Impor PK & Rencana Aksi', size: 'sm',
         body: `<p style="margin-top:0">Lembar <b>${esc(sheet)}</b>: <b>${subs.length}</b> sub kegiatan, <b>${nPk}</b> PK, <b>${nRa}</b> rencana aksi.</p>
           <div class="field"><label>Tahun target</label><select class="input" id="ri-y">${EP.years().map((y) => `<option ${y === EP.state.year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
-          <p class="muted" style="font-size:13px;line-height:1.5">${subs.length - miss.length} sub kegiatan cocok dengan data e-planner; PK &amp; rencana aksi lamanya akan <b>diganti</b>.${miss.length ? ` <b>${miss.length}</b> belum ada dan akan dibuat sebagai sub kegiatan <b>tanpa induk</b> (tandai di Uji Keselarasan → tetapkan kegiatannya lewat Edit).` : ''}</p>
-          ${miss.length ? `<details style="font-size:12.5px"><summary>Lihat ${miss.length} sub kegiatan baru</summary><ul>${miss.map((m) => `<li>${esc(m.nama)}</li>`).join('')}</ul></details>` : ''}
+          <p class="muted" style="font-size:13px;line-height:1.5">${subs.length - miss.length} sub kegiatan cocok dengan data e-planner; PK &amp; rencana aksi lamanya akan <b>diganti</b>.${miss.length ? ` <b>${miss.length}</b> tidak ditemukan di cascading dan <b>dilewati</b> — buat dulu sub kegiatannya di bawah kegiatan yang tepat (nama sama persis), lalu impor ulang.` : ''}</p>
+          ${miss.length ? `<details style="font-size:12.5px"><summary>Lihat ${miss.length} sub kegiatan yang dilewati</summary><ul>${miss.map((m) => `<li>${esc(m.nama)}</li>`).join('')}</ul></details>` : ''}
           <div class="err" id="ri-err"></div>`,
         foot: `<button class="btn" data-close>Batal</button><button class="btn primary" id="ri-go">Impor</button>`,
         onMount: (m) => {
           m.el.querySelector('#ri-go').onclick = async (ev) => {
             ev.target.disabled = true; ev.target.textContent = 'Mengimpor…';
             try {
-              const r = await EP.api('import_renaksi', { tahun: m.el.querySelector('#ri-y').value, subs });
+              const ok = subs.filter((x) => known.has(EP.normName(x.nama)));
+              if (!ok.length) throw new Error('Tidak ada sub kegiatan yang cocok dengan cascading.');
+              const r = await EP.api('import_renaksi', { tahun: m.el.querySelector('#ri-y').value, subs: ok });
               m.close(); EP.tree.st.initDone = false;
-              EP.toast(`Impor selesai: ${r.matched} cocok, ${r.created.length} baru, ${r.pk} PK, ${r.ra} rencana aksi`);
+              EP.toast(`Impor selesai: ${r.matched} sub kegiatan, ${r.pk} PK, ${r.ra} rencana aksi${miss.length ? ` · ${miss.length} dilewati` : ''}`);
               await EP.refresh();
             } catch (e) { m.el.querySelector('#ri-err').textContent = e.message; ev.target.disabled = false; ev.target.textContent = 'Impor'; }
           };

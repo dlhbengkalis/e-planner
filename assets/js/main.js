@@ -7,6 +7,7 @@
     { path: 'dashboard', label: 'Dashboard', icon: 'dashboard', sec: 'Kinerja' },
     { path: 'pohon', label: 'Pohon Kinerja', icon: 'tree' },
     { path: 'master', label: 'Master Cascading', icon: 'table' },
+    { path: 'isian', label: 'Pengisian Cascading', icon: 'edit' },
     { path: 'keselarasan', label: 'Uji Keselarasan', icon: 'check' },
     { path: 'ekspor', label: 'Cetak & Ekspor', icon: 'print', sec: 'Keluaran' },
     { path: 'pengaturan', label: 'Pengaturan', icon: 'settings', sec: 'Sistem', admin: true }
