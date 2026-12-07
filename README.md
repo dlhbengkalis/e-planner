@@ -1,8 +1,8 @@
 # e-planner — DLH Kabupaten Bengkalis
 
 Aplikasi web perencanaan kinerja: **Pohon Kinerja** atas → bawah
-(Visi → Misi → Tujuan RPJMD → Sasaran RPJMD → Tujuan DLH → Sasaran DLH → Program → Kegiatan → Sub Kegiatan → PK → Rencana Aksi),
-**Master Cascading** (indikator, target per tahun, pagu, PJ), **Impor/Ekspor RENAKSI (.xlsx)**, **Dashboard**,
+(Visi → Misi → Tujuan RPJMD → Sasaran RPJMD → Tujuan DLH → Sasaran DLH → Program → Kegiatan → Sub Kegiatan → Rencana Aksi),
+**Pengisian Cascading** (indikator, target per tahun, pagu, PJ), **Impor/Ekspor RENAKSI (.xlsx)**, **Dashboard**,
 **Uji Keselarasan** (17 aturan otomatis, indikatif) dan **Cetak & Ekspor** (Excel, PNG/SVG, cetak A3, cadangan JSON).
 
 ## Arsitektur
