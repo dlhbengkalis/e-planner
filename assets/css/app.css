@@ -278,3 +278,5 @@ body.tree-full .content{padding:12px 14px}
 .tt-box:hover{border-color:var(--primary);color:var(--primary);background:#EEF4FF}
 .tt-dot{width:6px;height:6px;border-radius:50%;display:block}
 .isi-list .tt-row.on{border-left:0;box-shadow:inset 3px 0 0 var(--primary)}
+.tt-main .isi-t{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;padding:5px 0;line-height:1.4}
+.tt-main .isi-lv{align-self:center}
