@@ -213,6 +213,7 @@
             ${canEdit ? `<label class="icon-btn" title="Impor Rencana Aksi dari file RENAKSI (.xlsx)" style="cursor:pointer">${EP.icon('upload')}<input type="file" id="is-imp" accept=".xlsx,.xls" hidden></label>
             <button class="icon-btn" id="is-root" title="Tambah node puncak">${EP.icon('plus')}</button>` : ''}</div>
           <div class="isi-search"><div class="search">${EP.icon('search')}<input class="input" id="is-q" placeholder="Cari kode / uraian…" value="${esc(IS.q)}"></div></div>
+          <div class="tt-head"><div>Uraian</div><div class="tt-num" title="Jumlah indikator">Ind.</div><div class="tt-pagu">Pagu ${EP.state.year}</div></div>
           <div class="isi-list" id="is-list"></div>
         </div>
         <div class="card isi-detail">
@@ -227,21 +228,33 @@
       const keep = new Set();
       if (q) EP.flat(hit).forEach((n) => EP.path(n).forEach((p) => keep.add(p.id)));
       const rows = [];
-      const walk = (n, d) => {
-        if (q && !keep.has(n.id)) return;
+      const y = EP.state.year;
+      // Nested Tree-Table: garis hubung (siku/vertikal) + kotak [+]/[−] untuk buka-tutup
+      const walk = (n, d, lasts) => {
         const open = q ? true : IS.open.has(n.id);
+        const kids = n.children.filter((c) => !q || keep.has(c.id));
         const iss = (EP.issuesByNode.get(n.id) || []).filter((i) => i.sev !== 'saran').length;
-        rows.push(`<div class="isi-row ${IS.sel === n.id ? 'on' : ''}" data-id="${n.id}" style="padding-left:${8 + d * 16}px">
-          ${n.children.length ? `<button class="caret ${open ? '' : 'closed'}" data-tog="${n.id}" aria-label="Buka/tutup">${EP.icon('chev')}</button>` : '<span class="caret-sp"></span>'}
-          <span class="dot" style="background:${EP.LEVEL_COLOR[n.level]}" title="${EP.LEVEL_LABEL[n.level]}"></span>
-          <span class="isi-lv" style="color:${EP.LEVEL_COLOR[n.level]};background:${EP.LEVEL_COLOR[n.level]}14">${EP.LEVEL_LABEL[n.level]}</span>
-          <span class="isi-t">${n.kode ? `<b class="mono">${esc(n.kode)}</b> ` : n.level === 'rencana_aksi' ? `<b class="mono">${n.urutan}.</b> ` : ''}${esc(EP.title(n))}</span>
-          ${iss ? `<span class="isi-iss" title="${iss} catatan keselarasan">${iss}</span>` : ''}
-          ${n.children.length ? `<span class="isi-n">${n.children.length}</span>` : ''}
+        let guides = '';
+        for (let j = 0; j < d - 1; j++) guides += `<span class="tt-g${lasts[j + 1] ? '' : ' v'}"></span>`;
+        if (d > 0) guides += `<span class="tt-g e ${lasts[d] ? 'last' : 'mid'}"></span>`;
+        const hasKids = n.children.length > 0;
+        const own = hasKids
+          ? `<span class="tt-g own${d > 0 ? ' arm' : ''}${open ? ' s' : ''}"><button class="tt-box" data-tog="${n.id}" aria-label="${open ? 'Tutup' : 'Buka'}" title="${open ? 'Tutup' : 'Buka'} ${n.children.length} turunan">${open ? '−' : '+'}</button></span>`
+          : `<span class="tt-g own${d > 0 ? ' arm' : ''} leaf"><i class="tt-dot" style="background:${EP.LEVEL_COLOR[n.level]}"></i></span>`;
+        const pagu = !EP.noPagu(n.level) ? EP.rp((n.paguTotal || {})[y] || 0) : '';
+        rows.push(`<div class="isi-row tt-row ${IS.sel === n.id ? 'on' : ''}" data-id="${n.id}">
+          <div class="tt-main">${guides}${own}
+            <span class="isi-lv" style="color:${EP.LEVEL_COLOR[n.level]};background:${EP.LEVEL_COLOR[n.level]}14">${EP.LEVEL_LABEL[n.level]}</span>
+            <span class="isi-t" title="${esc(EP.title(n))}">${n.kode ? `<b class="mono">${esc(n.kode)}</b> ` : n.level === 'rencana_aksi' ? `<b class="mono">${n.urutan}.</b> ` : ''}${esc(EP.title(n))}</span>
+            ${iss ? `<span class="isi-iss" title="${iss} catatan keselarasan">${iss}</span>` : ''}
+          </div>
+          <div class="tt-num">${n.inds.length || ''}</div>
+          <div class="tt-pagu">${pagu}</div>
         </div>`);
-        if (open) n.children.forEach((c) => walk(c, d + 1));
+        if (open) kids.forEach((c, i) => walk(c, d + 1, lasts.concat([i === kids.length - 1])));
       };
-      EP.model.roots.forEach((r) => walk(r, 0));
+      const rts = EP.model.roots.filter((r) => !q || keep.has(r.id));
+      rts.forEach((r, i) => walk(r, 0, [i === rts.length - 1]));
       list.innerHTML = rows.join('') || '<p class="muted" style="padding:16px">Belum ada data. Klik + untuk menambah Visi.</p>';
     };
     const select = (id) => { IS.sel = id; IS.add = null; drawTree(); drawDetail(); };
