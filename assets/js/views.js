@@ -24,7 +24,7 @@
 
     view.innerHTML = `
       <div class="kpis">
-        ${['tujuan', 'sasaran', 'program', 'kegiatan', 'subkegiatan'].map((lv) => `<div class="card kpi"><div class="lbl"><i class="dot" style="background:${EP.LEVEL_COLOR[lv]}"></i>${EP.LEVEL_LABEL[lv]}</div><div class="val mono">${cnt[lv]}</div></div>`).join('')}
+        ${['tujuan', 'sasaran', 'program', 'kegiatan', 'subkegiatan', 'pk', 'rencana_aksi'].map((lv) => `<div class="card kpi"><div class="lbl"><i class="dot" style="background:${EP.LEVEL_COLOR[lv]}"></i>${EP.LEVEL_LABEL[lv]}</div><div class="val mono">${cnt[lv]}</div></div>`).join('')}
         <div class="card kpi"><div class="lbl">Indikator kinerja</div><div class="val mono">${nInd}</div></div>
         <div class="card kpi"><div class="lbl">Pagu ${y}</div><div class="val mono" style="font-size:21px">${EP.rpShort(total)}</div><div class="sub">${subs.length} sub kegiatan</div></div>
       </div>
@@ -78,6 +78,7 @@
         <button class="btn sm ghost" id="m-open">${EP.icon('expand')} Buka semua</button>
         <button class="btn sm ghost" id="m-close">${EP.icon('collapse')} Ciutkan ke program</button>
         <div class="spacer"></div>
+        ${EP.canEdit() ? `<label class="btn" title="Impor PK & Rencana Aksi dari file RENAKSI (.xlsx)">${EP.icon('upload')} Impor RENAKSI<input type="file" id="m-imp" accept=".xlsx,.xls" hidden></label>` : ''}
         ${EP.canEdit() ? `<button class="btn primary" id="m-add">${EP.icon('plus')} Tambah node puncak</button>` : ''}
       </div>
       <div class="card"><div class="tbl-wrap" style="max-height:calc(100vh - 190px)">
@@ -112,7 +113,7 @@
           <td><ul class="ind-list">${ind.map((i) => `<li>${i ? esc(i.nama) : '<span class="muted">–</span>'}</li>`).join('')}</ul></td>
           <td><ul class="ind-list">${ind.map((i) => `<li>${i ? esc(i.satuan || '–') : ''}</li>`).join('')}</ul></td>
           <td class="num"><ul class="ind-list">${ind.map((i) => `<li>${i ? esc((i.targets && i.targets[y]) || '–') : ''}</li>`).join('')}</ul></td>
-          <td class="num">${n.level === 'sasaran_rpjmd' ? '' : `<span style="${n.level === 'subkegiatan' ? 'font-weight:600' : 'color:var(--muted)'}">${EP.rp(n.paguTotal[y])}</span>`}</td>
+          <td class="num">${EP.noPagu(n.level) ? '' : `<span style="${n.level === 'subkegiatan' ? 'font-weight:600' : 'color:var(--muted)'}">${EP.rp(n.paguTotal[y])}</span>`}</td>
           <td style="font-size:12.5px">${esc(n.pj || '–')}</td>
           <td><div class="row-actions">
             <button class="icon-btn" data-view="${n.id}" title="Detail">${EP.icon('open')}</button>
@@ -129,6 +130,7 @@
     EP.$('#m-open').onclick = () => { M.closed.clear(); draw(); };
     EP.$('#m-close').onclick = () => { M.closed.clear(); EP.flat((n) => n.level === 'program').forEach((n) => M.closed.add(n.id)); draw(); };
     const add = EP.$('#m-add'); if (add) add.onclick = () => EP.views.editNode(null, null);
+    const imp = EP.$('#m-imp'); if (imp) imp.onchange = (e) => { EP.importRenaksi(e.target.files[0]); e.target.value = ''; };
     body.addEventListener('click', async (e) => {
       const b = e.target.closest('button'); if (!b) return;
       const id = +(b.dataset.tog || b.dataset.view || b.dataset.add || b.dataset.edit || b.dataset.del);
@@ -149,7 +151,7 @@
   EP.views.editNode = function (node, parent) {
     const years = EP.years(), isNew = !node;
     const L = EP.LEVELS;
-    let level = node ? node.level : parent ? L[L.indexOf(parent.level) + 1] : 'tujuan';
+    let level = node ? node.level : parent ? L[L.indexOf(parent.level) + 1] : 'visi';
     const parentId = node ? node.parent_id : parent ? parent.id : null;
     let inds = node ? node.inds.map((i) => ({ ...i, targets: { ...i.targets } })) : [];
     const removed = [];
@@ -184,7 +186,7 @@
         <div class="field"><label>Kode</label><input class="input mono" id="f-kode" value="${esc(node ? node.kode || '' : (parent && parent.kode ? parent.kode + '.' : ''))}" placeholder="mis. 2.11.11.1.01"></div>
         <div class="field"><label>Nomenklatur</label><input class="input" id="f-nom" value="${esc(node ? node.nomenklatur || '' : '')}" placeholder="Sesuai Kepmendagri/SIPD"></div>
       </div>
-      <div class="field"><label>Pernyataan kinerja</label><textarea class="input" id="f-kinerja" rows="2" placeholder="mis. Meningkatnya penanganan sampah rumah tangga">${esc(node ? node.kinerja : '')}</textarea><span class="hint">Rumuskan sebagai kondisi/hasil yang ingin dicapai.</span></div>
+      <div class="field"><label>Pernyataan kinerja / uraian (visi, misi, tujuan, sasaran)</label><textarea class="input" id="f-kinerja" rows="2" placeholder="mis. Meningkatnya penanganan sampah rumah tangga">${esc(node ? node.kinerja : '')}</textarea><span class="hint">Rumuskan sebagai kondisi/hasil yang ingin dicapai.</span></div>
       <div class="grid2">
         <div class="field"><label>Penanggung jawab (jabatan)</label><input class="input" id="f-pj" value="${esc(node ? node.pj || '' : '')}"></div>
         <div class="field"><label>Urutan tampil</label><input class="input mono" id="f-urut" type="number" value="${node ? node.urutan : (parent ? parent.children.length + 1 : EP.model.roots.length + 1)}"></div>
@@ -306,7 +308,7 @@
         'Penanggung Jawab': n.pj || ''
       };
       const paguCols = {};
-      years.forEach((y) => (paguCols['Pagu ' + y] = n.level === 'sasaran_rpjmd' ? '' : Math.round(n.paguTotal[y] || 0)));
+      years.forEach((y) => (paguCols['Pagu ' + y] = EP.noPagu(n.level) ? '' : Math.round(n.paguTotal[y] || 0)));
       (n.inds.length ? n.inds : [null]).forEach((i, k) => {
         const r = Object.assign({}, k === 0 ? base : { Level: '', Kode: '', Nomenklatur: '', 'Pernyataan Kinerja': '', 'Penanggung Jawab': '' });
         r.Indikator = i ? i.nama : ''; r.Jenis = i && i.jenis ? EP.JENIS[i.jenis] : ''; r.Satuan = i ? i.satuan || '' : ''; r.Baseline = i ? i.baseline || '' : '';
@@ -337,6 +339,7 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">
         ${item('x-matrix', 'table', 'Matriks cascading (Excel)', `Satu baris per indikator: level, kode, nomenklatur, pernyataan kinerja, jenis, satuan, baseline, target ${years[0]}–${years[years.length - 1]}, pagu per tahun, dan PJ.`)}
         ${item('x-pk', 'file', `Bahan Perjanjian Kinerja ${y} (Excel)`, `Sasaran, program, kegiatan, dan sub kegiatan dengan indikator & target tahun ${y} serta pagu — bahan penyusunan PK/Renja.`)}
+        ${item('x-renaksi', 'table', `Rencana Aksi & PK ${y} (Excel)`, 'Format seperti file RENAKSI: sub kegiatan, pernyataan/indikator/target PK, nomor & uraian rencana aksi, indikator, target, DSSD.')}
         ${item('x-print', 'print', `Cetak matriks cascading ${y}`, 'Tabel siap cetak (A3 landscape) — gunakan “Simpan sebagai PDF” di dialog cetak browser.')}
         ${item('x-png', 'image', 'Gambar pohon kinerja (PNG)', 'Pohon sesuai tampilan terakhir di menu Pohon Kinerja (cabang terbuka/tertutup, indikator, pagu).')}
         ${item('x-svg', 'tree', 'Pohon kinerja vektor (SVG)', 'Tajam di semua ukuran; dapat dibuka di browser, Inkscape, atau disisipkan ke dokumen.')}
@@ -356,11 +359,36 @@
       });
       xlsxOut([{ name: 'Bahan PK ' + y, rows, widths: [14, 20, 55, 50, 50, 12, 12, 18, 30] }], `bahan-pk_${y}_${EP.stamp()}.xlsx`);
     };
+    EP.$('#x-renaksi').onclick = () => {
+      const rows = []; let no = 0;
+      EP.flat((n) => n.level === 'subkegiatan').forEach((s) => {
+        no++;
+        const pks = s.children.filter((c) => c.level === 'pk');
+        const base = { No: no, 'Sub Kegiatan': EP.title(s), 'Indikator Sub Kegiatan': s.inds.map((i) => i.nama).join('; '), 'Kinerja Sub Kegiatan': s.nomenklatur && EP.normName(s.kinerja) !== EP.normName(s.nomenklatur) ? s.kinerja : '' };
+        const blank = { No: '', 'Sub Kegiatan': '', 'Indikator Sub Kegiatan': '', 'Kinerja Sub Kegiatan': '' };
+        let first = true;
+        if (!pks.length) rows.push(Object.assign({}, base, { 'Pernyataan PK': '', 'Indikator PK': '', 'Target PK': '', 'No. RA': '', 'Rencana Aksi': '', 'Indikator Rencana Aksi': '', Target: '', DSSD: '' }));
+        pks.forEach((pk) => {
+          const pi = pk.inds[0];
+          const ras = pk.children.filter((c) => c.level === 'rencana_aksi');
+          (ras.length ? ras : [null]).forEach((ra, k) => {
+            const ri = ra && ra.inds[0];
+            rows.push(Object.assign({}, first ? base : blank, {
+              'Pernyataan PK': k ? '' : pk.kinerja, 'Indikator PK': k ? '' : (pi ? pi.nama : ''), 'Target PK': k ? '' : (pi ? (pi.targets && pi.targets[y]) || '' : ''),
+              'No. RA': ra ? ra.urutan : '', 'Rencana Aksi': ra ? ra.kinerja : '', 'Indikator Rencana Aksi': ri ? ri.nama : '', Target: ri ? (ri.targets && ri.targets[y]) || '' : '',
+              DSSD: ra && ra.catatan ? ra.catatan.replace(/^DSSD:\s*/, '') : ''
+            }));
+            first = false;
+          });
+        });
+      });
+      xlsxOut([{ name: 'RENAKSI ' + y, rows, widths: [5, 40, 40, 30, 45, 45, 10, 7, 55, 45, 14, 14] }], `renaksi-pk_${y}_${EP.stamp()}.xlsx`);
+    };
     EP.$('#x-print').onclick = () => {
       const s = EP.state.settings, pa = EP.$('#print-area');
       pa.innerHTML = `<h2>Matriks Cascading Kinerja — ${esc(s.nama_instansi)}</h2><div class="meta">${esc(s.dokumen || '')} · Tahun ${y} · dicetak ${new Date().toLocaleString('id-ID')}</div>
         <table><thead><tr><th>Level</th><th>Kode</th><th>Uraian / Pernyataan Kinerja</th><th>Indikator</th><th>Satuan</th><th>Target ${y}</th><th>Pagu ${y} (Rp)</th><th>Penanggung Jawab</th></tr></thead><tbody>
-        ${EP.flat().map((n) => { const ii = n.inds.length ? n.inds : [null]; return ii.map((i, k) => `<tr>${k === 0 ? `<td rowspan="${ii.length}">${EP.LEVEL_LABEL[n.level]}</td><td rowspan="${ii.length}">${esc(n.kode || '')}</td><td rowspan="${ii.length}" style="padding-left:${6 + n.depth * 8}px"><b>${esc(EP.title(n))}</b>${EP.hasNomenklatur(n.level) && n.nomenklatur ? `<br><i>${esc(n.kinerja)}</i>` : ''}</td>` : ''}<td>${i ? esc(i.nama) : '–'}</td><td>${i ? esc(i.satuan || '') : ''}</td><td style="text-align:right">${i ? esc((i.targets && i.targets[y]) || '–') : ''}</td>${k === 0 ? `<td rowspan="${ii.length}" style="text-align:right">${n.level === 'sasaran_rpjmd' ? '' : Math.round(n.paguTotal[y] || 0).toLocaleString('id-ID')}</td><td rowspan="${ii.length}">${esc(n.pj || '')}</td>` : ''}</tr>`).join(''); }).join('')}
+        ${EP.flat().map((n) => { const ii = n.inds.length ? n.inds : [null]; return ii.map((i, k) => `<tr>${k === 0 ? `<td rowspan="${ii.length}">${EP.LEVEL_LABEL[n.level]}</td><td rowspan="${ii.length}">${esc(n.kode || '')}</td><td rowspan="${ii.length}" style="padding-left:${6 + n.depth * 8}px"><b>${esc(EP.title(n))}</b>${EP.hasNomenklatur(n.level) && n.nomenklatur ? `<br><i>${esc(n.kinerja)}</i>` : ''}</td>` : ''}<td>${i ? esc(i.nama) : '–'}</td><td>${i ? esc(i.satuan || '') : ''}</td><td style="text-align:right">${i ? esc((i.targets && i.targets[y]) || '–') : ''}</td>${k === 0 ? `<td rowspan="${ii.length}" style="text-align:right">${EP.noPagu(n.level) ? '' : Math.round(n.paguTotal[y] || 0).toLocaleString('id-ID')}</td><td rowspan="${ii.length}">${esc(n.pj || '')}</td>` : ''}</tr>`).join(''); }).join('')}
         </tbody></table>`;
       setTimeout(() => { window.print(); setTimeout(() => (pa.innerHTML = ''), 1000); }, 50);
     };
@@ -404,8 +432,8 @@
           </div>
         </div></div>
 
-        <div class="card" style="grid-column:1/-1"><div class="card-h"><h3>Pengguna</h3><div class="spacer"></div><button class="btn sm primary" id="u-add">${EP.icon('plus')} Tambah pengguna</button></div>
-          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nama pengguna</th><th>Nama</th><th>Jabatan</th><th>Peran</th><th>Status</th><th>Login terakhir</th><th></th></tr></thead><tbody id="u-body"><tr><td colspan="7" class="muted">Memuat…</td></tr></tbody></table></div>
+        <div class="card" style="grid-column:1/-1"><div class="card-h"><h3>Pengguna</h3><div class="spacer"></div><span class="muted" style="font-size:12.5px">Pengguna mendaftar sendiri lewat halaman masuk → admin mengaktifkan &amp; memberi peran di sini.</span></div>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Email</th><th>Nama</th><th>Jabatan</th><th>Peran</th><th>Status</th><th>Login terakhir</th><th></th></tr></thead><tbody id="u-body"><tr><td colspan="7" class="muted">Memuat…</td></tr></tbody></table></div>
         </div>
 
         <div class="card" style="grid-column:1/-1"><div class="card-h"><h3>Log aktivitas (200 terakhir)</h3></div>
@@ -440,18 +468,17 @@
 
     const userForm = (u) => EP.modal({
       title: u ? 'Edit pengguna' : 'Tambah pengguna', size: 'sm',
-      body: `<div class="field"><label>Nama pengguna</label><input class="input" id="u-un" value="${esc(u ? u.username : '')}" autocomplete="off"></div>
+      body: `<div class="field"><label>Email</label><input class="input" id="u-un" value="${esc(u ? u.username : '')}" readonly></div>
         <div class="field"><label>Nama lengkap</label><input class="input" id="u-nm" value="${esc(u ? u.nama : '')}"></div>
         <div class="field"><label>Jabatan</label><input class="input" id="u-jb" value="${esc(u ? u.jabatan || '' : '')}"></div>
         <div class="grid2"><div class="field"><label>Peran</label><select class="input" id="u-rl">${Object.entries(EP.ROLE).map(([k, v]) => `<option value="${k}" ${u && u.role === k ? 'selected' : (!u && k === 'editor' ? 'selected' : '')}>${v}</option>`).join('')}</select></div>
         <div class="field"><label>Status</label><select class="input" id="u-ak"><option value="1">Aktif</option><option value="0" ${u && !+u.aktif ? 'selected' : ''}>Nonaktif</option></select></div></div>
-        <div class="field"><label>Kata sandi ${u ? '(kosongkan bila tidak diubah)' : ''}</label><input class="input" id="u-pw" type="password" autocomplete="new-password"><span class="hint">Minimal 8 karakter.</span></div>
         <div class="err" id="u-err"></div>`,
       foot: `<button class="btn" data-close>Batal</button><button class="btn primary" id="u-save">Simpan</button>`,
       onMount: (m) => {
         m.el.querySelector('#u-save').onclick = async () => {
           try {
-            await EP.api('user_save', { id: u ? u.id : 0, username: m.el.querySelector('#u-un').value, nama: m.el.querySelector('#u-nm').value, jabatan: m.el.querySelector('#u-jb').value, role: m.el.querySelector('#u-rl').value, aktif: m.el.querySelector('#u-ak').value === '1', password: m.el.querySelector('#u-pw').value });
+            await EP.api('user_save', { id: u ? u.id : 0, username: m.el.querySelector('#u-un').value, nama: m.el.querySelector('#u-nm').value, jabatan: m.el.querySelector('#u-jb').value, role: m.el.querySelector('#u-rl').value, aktif: m.el.querySelector('#u-ak').value === '1' });
             m.close(); EP.toast('Pengguna disimpan'); loadUsers();
           } catch (e) { m.el.querySelector('#u-err').textContent = e.message; }
         };
@@ -462,17 +489,16 @@
       try {
         users = (await EP.api('users')).users;
         EP.$('#u-body').innerHTML = users.map((u) => `<tr><td class="mono">${esc(u.username)}</td><td>${esc(u.nama)}</td><td>${esc(u.jabatan || '–')}</td><td>${EP.ROLE[u.role]}</td><td>${+u.aktif ? '<span class="tag" style="background:#E7F7EF;color:#0E7A4F">Aktif</span>' : '<span class="tag">Nonaktif</span>'}</td><td class="muted">${esc(u.last_login || '–')}</td>
-          <td><div class="row-actions"><button class="icon-btn" data-ue="${u.id}">${EP.icon('edit')}</button>${u.id !== EP.state.user.id ? `<button class="icon-btn danger" data-ud="${u.id}">${EP.icon('trash')}</button>` : ''}</div></td></tr>`).join('');
+          <td><div class="row-actions"><button class="icon-btn" data-ue="${u.id}">${EP.icon('edit')}</button>${u.id !== EP.state.user.id && +u.aktif ? `<button class="icon-btn danger" data-ud="${u.id}" title="Nonaktifkan">${EP.icon('x')}</button>` : ''}</div></td></tr>`).join('');
         const log = (await EP.api('log')).log;
         EP.$('#l-body').innerHTML = log.map((l) => `<tr><td class="mono muted" style="white-space:nowrap">${esc(l.at)}</td><td>${esc(l.username || '–')}</td><td>${esc(l.aksi)}</td><td class="muted">${esc(l.detail || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Belum ada aktivitas.</td></tr>';
       } catch (e) { EP.toast(e.message, true); }
     };
-    EP.$('#u-add').onclick = () => userForm(null);
     EP.$('#u-body').addEventListener('click', async (e) => {
       const b = e.target.closest('button'); if (!b) return;
-      const u = users.find((x) => x.id === +(b.dataset.ue || b.dataset.ud));
+      const u = users.find((x) => String(x.id) === String(b.dataset.ue || b.dataset.ud));
       if (b.dataset.ue) userForm(u);
-      else if (confirm(`Hapus pengguna ${u.username}?`)) { try { await EP.api('user_delete', { id: u.id }); loadUsers(); } catch (err) { EP.toast(err.message, true); } }
+      else if (confirm(`Nonaktifkan pengguna ${u.username}?`)) { try { await EP.api('user_delete', { id: u.id }); loadUsers(); } catch (err) { EP.toast(err.message, true); } }
     });
     loadUsers();
   };
@@ -493,5 +519,59 @@
         };
       }
     });
+  };
+
+  /* ===================== IMPOR RENAKSI (.xlsx) ===================== */
+  // Kolom: No | Sub Kegiatan | Indikator Sub Kegiatan | Kinerja Sub Kegiatan | Pernyataan PK | Indikator PK | Target PK | No. RA | Rencana Aksi | Indikator RA | Target | DSSD
+  EP.parseRenaksi = function (wb) {
+    const name = wb.SheetNames.find((n) => /renaksi/i.test(n)) || wb.SheetNames[0];
+    const ws = wb.Sheets[name], ref = XLSX.utils.decode_range(ws['!ref']);
+    const cell = (r, c) => { const x = ws[XLSX.utils.encode_cell({ r, c })]; return x ? String(x.w != null ? x.w : x.v).trim() : ''; };
+    let head = -1;
+    for (let r = ref.s.r; r <= Math.min(ref.e.r, 15) && head < 0; r++) if (/sub\s*kegiatan/i.test(cell(r, 1)) && /rencana\s*aksi/i.test(cell(r, 8))) head = r;
+    if (head < 0) throw new Error('Header tidak dikenali. Pastikan kolom B = "Sub Kegiatan" dan kolom I = "Rencana Aksi" seperti format RENAKSI.');
+    const subs = []; let cur = null, pk = null;
+    for (let r = head + 1; r <= ref.e.r; r++) {
+      const v = (c) => cell(r, c);
+      if (v(1)) { cur = { nama: v(1), ind: v(2), kin: v(3), pks: [] }; subs.push(cur); pk = null; }
+      if (!cur) continue;
+      if (v(4)) { pk = { pernyataan: v(4), ind: v(5), target: v(6), ras: [] }; cur.pks.push(pk); }
+      if (v(8) || v(9)) {
+        if (!pk) { pk = { pernyataan: '', ind: v(5), target: v(6), ras: [] }; cur.pks.push(pk); }
+        pk.ras.push({ no: v(7), ra: v(8), ind: v(9), target: v(10), dssd: v(11) });
+      }
+    }
+    return { sheet: name, subs };
+  };
+  EP.importRenaksi = async function (file) {
+    if (!file) return;
+    if (!window.XLSX) return EP.toast('Pustaka Excel belum termuat, coba lagi sebentar.', true);
+    try {
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const { sheet, subs } = EP.parseRenaksi(wb);
+      const nPk = subs.reduce((a, s) => a + s.pks.length, 0), nRa = subs.reduce((a, s) => a + s.pks.reduce((b, p) => b + p.ras.length, 0), 0);
+      const known = new Set(EP.flat((n) => n.level === 'subkegiatan').map((n) => EP.normName(EP.title(n))));
+      const miss = subs.filter((s) => !known.has(EP.normName(s.nama)));
+      EP.modal({
+        title: 'Impor PK & Rencana Aksi', size: 'sm',
+        body: `<p style="margin-top:0">Lembar <b>${esc(sheet)}</b>: <b>${subs.length}</b> sub kegiatan, <b>${nPk}</b> PK, <b>${nRa}</b> rencana aksi.</p>
+          <div class="field"><label>Tahun target</label><select class="input" id="ri-y">${EP.years().map((y) => `<option ${y === EP.state.year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
+          <p class="muted" style="font-size:13px;line-height:1.5">${subs.length - miss.length} sub kegiatan cocok dengan data e-planner; PK &amp; rencana aksi lamanya akan <b>diganti</b>.${miss.length ? ` <b>${miss.length}</b> belum ada dan akan dibuat sebagai sub kegiatan <b>tanpa induk</b> (tandai di Uji Keselarasan → tetapkan kegiatannya lewat Edit).` : ''}</p>
+          ${miss.length ? `<details style="font-size:12.5px"><summary>Lihat ${miss.length} sub kegiatan baru</summary><ul>${miss.map((m) => `<li>${esc(m.nama)}</li>`).join('')}</ul></details>` : ''}
+          <div class="err" id="ri-err"></div>`,
+        foot: `<button class="btn" data-close>Batal</button><button class="btn primary" id="ri-go">Impor</button>`,
+        onMount: (m) => {
+          m.el.querySelector('#ri-go').onclick = async (ev) => {
+            ev.target.disabled = true; ev.target.textContent = 'Mengimpor…';
+            try {
+              const r = await EP.api('import_renaksi', { tahun: m.el.querySelector('#ri-y').value, subs });
+              m.close(); EP.tree.st.initDone = false;
+              EP.toast(`Impor selesai: ${r.matched} cocok, ${r.created.length} baru, ${r.pk} PK, ${r.ra} rencana aksi`);
+              await EP.refresh();
+            } catch (e) { m.el.querySelector('#ri-err').textContent = e.message; ev.target.disabled = false; ev.target.textContent = 'Impor'; }
+          };
+        }
+      });
+    } catch (e) { EP.toast(e.message || 'Berkas tidak dapat dibaca.', true); }
   };
 })();
