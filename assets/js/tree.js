@@ -5,7 +5,7 @@
   const FONT = '"SF Pro Display","SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif';
   const W = 280, PAD = 12, HGAP = 22, VGAP = 64, INDENT = 26, STACKGAP = 32, SINDENT = W / 2 + 26; // sub kegiatan bertumpuk bergeser ke kanan tengah induk agar garis tetap dari tengah kartu
   const T = {
-    st: { collapsed: new Set(), showInd: true, showPagu: true, showPj: false, stack: false, depth: 10, rootId: '', q: '', initDone: false },
+    st: { collapsed: new Set(), showInd: true, showPagu: true, showPj: false, hideZero: false, stack: false, depth: 10, rootId: '', q: '', initDone: false },
     zoom: null, svg: null, layer: null, last: null
   };
   EP.tree = T;
@@ -91,13 +91,15 @@
   }
 
   /* ---------- hierarki terlihat ---------- */
+  // program/kegiatan/sub kegiatan dengan pagu Rp 0 pada tahun terpilih disembunyikan (beserta turunannya) bila opsinya dicentang
+  const zeroPagu = (n) => T.st.hideZero && ['program', 'kegiatan', 'subkegiatan'].includes(n.level) && !((+(n.paguTotal || {})[EP.state.year] || 0) > 0);
   function visibleRoots() {
     let roots = EP.model.roots;
     if (T.st.rootId) { const r = EP.model.byId.get(+T.st.rootId); roots = r ? [r] : roots; }
     const maxLv = T.st.depth;
     const mk = (n) => {
       const lvIdx = EP.LEVELS.indexOf(n.level);
-      const kids = (!T.st.collapsed.has(n.id) && lvIdx < maxLv) ? n.children.filter((c) => EP.LEVELS.indexOf(c.level) <= maxLv) : [];
+      const kids = (!T.st.collapsed.has(n.id) && lvIdx < maxLv) ? n.children.filter((c) => EP.LEVELS.indexOf(c.level) <= maxLv && !zeroPagu(c)) : [];
       return { n, kids: kids.map(mk), hidden: n.children.length - kids.length };
     };
     return roots.map(mk);
@@ -426,6 +428,7 @@
         <label class="check"><input type="checkbox" id="tr-ind" ${st.showInd ? 'checked' : ''}> Indikator</label>
         <label class="check"><input type="checkbox" id="tr-pagu" ${st.showPagu ? 'checked' : ''}> Pagu</label>
         <label class="check"><input type="checkbox" id="tr-pj" ${st.showPj ? 'checked' : ''}> Penanggung Jawab</label>
+        <label class="check" title="Sembunyikan program, kegiatan, dan sub kegiatan yang pagunya Rp 0 pada tahun terpilih"><input type="checkbox" id="tr-zero" ${st.hideZero ? 'checked' : ''}> Sembunyikan pagu Rp 0</label>
         <label class="check" title="Sub kegiatan disusun bertumpuk di bawah kegiatan"><input type="checkbox" id="tr-stack" ${st.stack ? 'checked' : ''}> Sub kegiatan bertumpuk</label>
         <div class="spacer"></div>
         <button class="btn sm" id="tr-exp" title="Buka semua">${EP.icon('expand')} Buka semua</button>
@@ -447,6 +450,7 @@
     EP.$('#tr-ind').onchange = (e) => { st.showInd = e.target.checked; render(false); };
     EP.$('#tr-pagu').onchange = (e) => { st.showPagu = e.target.checked; render(false); };
     EP.$('#tr-pj').onchange = (e) => { st.showPj = e.target.checked; render(false); };
+    EP.$('#tr-zero').onchange = (e) => { st.hideZero = e.target.checked; render(true); };
     EP.$('#tr-stack').onchange = (e) => { st.stack = e.target.checked; render(true); };
     EP.$('#tr-exp').onclick = T.expandAll;
     EP.$('#z-col').onclick = () => T.collapseTo('program');
