@@ -280,6 +280,4 @@ body.tree-full .content{padding:12px 14px}
 .isi-list .tt-row.on{border-left:0;box-shadow:inset 3px 0 0 var(--primary)}
 .tt-main .isi-t{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;padding:5px 0;line-height:1.4}
 .tt-main .isi-lv{align-self:center}
-.tt-add{flex:none;margin-left:auto;align-self:center;width:20px;height:20px;padding:0;border:1px solid #C5D2E3;border-radius:6px;background:#fff;color:var(--primary);font-size:15px;line-height:17px;font-weight:700;cursor:pointer;display:grid;place-items:center}
-.tt-add:hover{background:var(--primary);border-color:var(--primary);color:#fff}
 .tt-main .isi-t{flex:1;min-width:0}
