@@ -61,6 +61,7 @@
   function cardRows(n) {
     const y = EP.state.year, inner = W - PAD * 2 - 6, rows = [];
     const push = (lines, size, weight, color, lh, italic) => lines.forEach((l) => rows.push({ t: l, size, weight, color, lh, italic }));
+    if (n.kode) { push(wrap(n.kode, 12, 700, inner), 12, 700, EP.LEVEL_COLOR[n.level], 16); rows.push({ gap: 2 }); }
     push(wrap(EP.title(n), 13.5, 650, inner), 13.5, 650, '#0F172A', 18);
     if (EP.hasNomenklatur(n.level) && n.nomenklatur && n.kinerja) {
       rows.push({ gap: 3 });
@@ -77,7 +78,7 @@
     if (T.st.showPagu && ['program', 'kegiatan', 'subkegiatan', 'sasaran', 'tujuan'].includes(n.level)) {
       const p = n.paguTotal[y] || 0;
       rows.push({ gap: 5 });
-      rows.push({ t: `Pagu ${y}: ${EP.rpShort(p)}`, size: 11.5, weight: 700, color: p ? '#0050BC' : '#B45309', lh: 15 });
+      rows.push({ t: `Pagu ${y}: ${EP.rp(p)}`, size: 11.5, weight: 700, color: p ? '#0050BC' : '#B45309', lh: 15 });
     }
     if (T.st.showPj && n.pj) {
       rows.push({ gap: 3 });
@@ -192,7 +193,7 @@
       s.append('path').attr('d', `M12,0 H${W - 12} Q${W},0 ${W},12 V14 H0 V12 Q0,0 12,0 Z`).attr('fill', col);
       s.append('rect').attr('x', 0).attr('y', 14).attr('width', W).attr('height', 14).attr('fill', col);
       s.append('text').attr('x', W / 2).attr('text-anchor', 'middle').attr('y', 18.5).attr('fill', '#fff').attr('font-size', 10.5).attr('font-weight', 700).attr('letter-spacing', 0.6)
-        .text(EP.LEVEL_LABEL[n.level].toUpperCase() + (n.kode ? '  ·  ' + n.kode : n.level === 'rencana_aksi' ? '  ·  ' + n.urutan : ''));
+        .text(EP.LEVEL_LABEL[n.level].toUpperCase() + (n.level === 'rencana_aksi' ? '  ·  ' + n.urutan : ''));
       if (crit || warn) {
         const bx = W - 14;
         s.append('circle').attr('cx', bx).attr('cy', 14).attr('r', 8).attr('fill', crit ? '#DC2626' : '#F59E0B').attr('stroke', '#fff').attr('stroke-width', 1.5);
