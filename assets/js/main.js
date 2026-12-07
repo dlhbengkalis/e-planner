@@ -51,6 +51,7 @@
     $('#modal-root').innerHTML = '';
     const view = $('#view');
     if (r.path !== 'pohon' && EP.tree.isFull && EP.tree.isFull()) EP.tree.setFull(false);
+    $('#top-actions').innerHTML = '';
     view.innerHTML = '';
     const inner = document.createElement('div');
     view.appendChild(inner);
