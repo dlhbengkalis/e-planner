@@ -128,7 +128,7 @@
     host.style.height = Math.max(460, window.innerHeight - host.getBoundingClientRect().top - window.scrollY - 24) + 'px';
     const vroots = visibleRoots(), nodes = layout(vroots);
     T.last = nodes;
-    const svg = d3.select(host).selectAll('svg').data([0]).join('svg').attr('role', 'img').attr('aria-label', 'Pohon kinerja');
+    const svg = d3.select(host).selectAll('svg.tree-svg').data([0]).join('svg').attr('class', 'tree-svg').attr('role', 'img').attr('aria-label', 'Pohon kinerja');
     T.svg = svg;
     let layer = svg.select('g.layer');
     if (layer.empty()) {
@@ -385,7 +385,7 @@
     const de = document.documentElement;
     if (on && de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(() => { });
     if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => { });
-    const b = EP.$('#tr-full'); if (b) b.innerHTML = on ? `${EP.icon('collapse')} Keluar layar penuh (Esc)` : `${EP.icon('expand')} Layar penuh`;
+    const b = EP.$('#tr-full'); if (b) { b.innerHTML = EP.icon(on ? 'collapse' : 'expand'); b.title = on ? 'Keluar layar penuh (Esc)' : 'Layar penuh'; }
     setTimeout(() => { if (EP.$('#tree-host')) { render(false); T.fit(); } }, 120);
   };
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && T.isFull()) T.setFull(false); });
@@ -420,12 +420,11 @@
         <button class="btn sm" id="tr-png">${EP.icon('image')} PNG</button>
         <button class="btn sm" id="tr-svg">${EP.icon('download')} SVG</button>
         <button class="btn sm" id="tr-print">${EP.icon('print')} Cetak</button>
-        <button class="btn sm primary" id="tr-full">${T.isFull() ? `${EP.icon('collapse')} Keluar layar penuh (Esc)` : `${EP.icon('expand')} Layar penuh`}</button>
       </div>
       <div class="card tree-view" id="tree-host">
         <div id="tree-empty" class="hidden" style="position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)">Belum ada data pohon kinerja. Tambahkan di menu Pengisian Cascading.</div>
         <div class="legend">${EP.LEVELS.map((lv) => `<span><i class="dot" style="background:${EP.LEVEL_COLOR[lv]}"></i>${EP.LEVEL_LABEL[lv]}</span>`).join('')}<span class="muted">· Klik kartu untuk detail · ● angka = catatan keselarasan${EP.canEdit() ? ' · ⊕↓ tambah turunan · ⊕→ tambah sejajar' : ''}</span></div>
-        <div class="zoom-ctl"><button id="z-in" title="Perbesar">+</button><button id="z-out" title="Perkecil">−</button><button id="z-fit" title="Paskan" style="font-size:12px">⤢</button></div>
+        <div class="zoom-ctl"><button id="z-in" title="Perbesar">+</button><button id="z-out" title="Perkecil">−</button><button id="z-fit" title="Paskan" style="font-size:12px">⤢</button><button id="tr-full" class="z-full" title="${T.isFull() ? 'Keluar layar penuh (Esc)' : 'Layar penuh'}">${EP.icon(T.isFull() ? 'collapse' : 'expand')}</button><button id="z-col" class="z-full" title="Ciutkan ke program">${EP.icon('collapse')}</button></div>
       </div>`;
     T.svg = null;
     render(true);
@@ -439,6 +438,7 @@
     EP.$('#tr-stack').onchange = (e) => { st.stack = e.target.checked; render(true); };
     EP.$('#tr-exp').onclick = T.expandAll;
     EP.$('#tr-col').onclick = () => T.collapseTo('program');
+    EP.$('#z-col').onclick = () => T.collapseTo('program');
     EP.$('#tr-png').onclick = T.exportPNG;
     EP.$('#tr-svg').onclick = T.exportSVG;
     EP.$('#tr-print').onclick = T.print;
