@@ -82,7 +82,7 @@
     }
     if (T.st.showPj && n.pj) {
       rows.push({ gap: 3 });
-      push(wrap(n.pj, 11, 400, inner), 11, 400, '#64748B', 14);
+      n.pj.split(/\r?\n/).filter(Boolean).forEach((pj) => push(wrap(pj, 11, 400, inner), 11, 400, '#64748B', 14));
     }
     let h = PAD + 18 + 4;
     rows.forEach((r) => (h += r.gap != null ? r.gap : r.lh));
@@ -352,7 +352,7 @@
       <div class="drawer-b">
         <dl class="kv">
           ${EP.hasNomenklatur(n.level) ? `<dt>Kinerja</dt><dd>${EP.esc(n.kinerja)}</dd>` : ''}
-          <dt>Penanggung jawab</dt><dd>${EP.esc(n.pj || '–')}</dd>
+          <dt>Penanggung jawab</dt><dd>${EP.esc(n.pj || '–').replace(/\n/g, '<br>')}</dd>
           <dt>Jumlah turunan</dt><dd>${n.children.length}</dd>
           ${n.catatan ? `<dt>Catatan</dt><dd>${EP.esc(n.catatan)}</dd>` : ''}
         </dl>

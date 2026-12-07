@@ -109,7 +109,7 @@
       </div>
       <div class="field"><label>Pernyataan kinerja / uraian (visi, misi, tujuan, sasaran)</label><textarea class="input" id="f-kinerja" rows="2" placeholder="mis. Meningkatnya penanganan sampah rumah tangga">${esc(node ? node.kinerja : '')}</textarea><span class="hint">Rumuskan sebagai kondisi/hasil yang ingin dicapai.</span></div>
       <div class="grid2">
-        <div class="field"><label>Penanggung jawab (jabatan)</label><input class="input" id="f-pj" value="${esc(node ? node.pj || '' : '')}"></div>
+        <div class="field"><label>Penanggung jawab (jabatan)</label><textarea class="input" id="f-pj" rows="2" placeholder="Satu jabatan per baris">${esc(node ? node.pj || '' : '')}</textarea><span class="hint">Boleh lebih dari satu — tulis satu jabatan per baris (Enter).</span></div>
         <div class="field"><label>Urutan tampil</label><input class="input mono" id="f-urut" type="number" value="${node ? node.urutan : (parent ? parent.children.length + 1 : EP.model.roots.length + 1)}"></div>
       </div>
       <div id="f-paguwrap"><div class="sec-title">Pagu sub kegiatan (Rp)</div>
@@ -160,7 +160,7 @@
           const payload = {
             id: node ? node.id : undefined, level: lv, parent_id: $('#f-parent').value || null,
             kode: EP.hasNomenklatur(lv) ? $('#f-kode').value : '', nomenklatur: EP.hasNomenklatur(lv) ? $('#f-nom').value : '',
-            kinerja: $('#f-kinerja').value, pj: $('#f-pj').value, urutan: +$('#f-urut').value || 0, catatan: $('#f-cat').value, pagu
+            kinerja: $('#f-kinerja').value, pj: $('#f-pj').value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).join('\n'), urutan: +$('#f-urut').value || 0, catatan: $('#f-cat').value, pagu
           };
           if (!payload.kinerja.trim()) { err.textContent = 'Pernyataan kinerja wajib diisi.'; return; }
           if (inds.some((i) => !String(i.nama || '').trim())) { err.textContent = 'Nama indikator tidak boleh kosong (hapus baris yang tidak dipakai).'; return; }
@@ -340,7 +340,7 @@
     EP.flat().forEach((n) => {
       const base = {
         Level: EP.LEVEL_LABEL[n.level], Kode: n.kode || '', Nomenklatur: n.nomenklatur || '', 'Pernyataan Kinerja': n.kinerja,
-        'Penanggung Jawab': n.pj || ''
+        'Penanggung Jawab': (n.pj || '').split('\n').join('; ')
       };
       const paguCols = {};
       years.forEach((y) => (paguCols['Pagu ' + y] = EP.noPagu(n.level) ? '' : Math.round(n.paguTotal[y] || 0)));
@@ -402,7 +402,7 @@
       const s = EP.state.settings, pa = EP.$('#print-area');
       pa.innerHTML = `<h2>Matriks Cascading Kinerja — ${esc(s.nama_instansi)}</h2><div class="meta">${esc(s.dokumen || '')} · Tahun ${y} · dicetak ${new Date().toLocaleString('id-ID')}</div>
         <table><thead><tr><th>Level</th><th>Kode</th><th>Uraian / Pernyataan Kinerja</th><th>Indikator</th><th>Satuan</th><th>Target ${y}</th><th>Pagu ${y} (Rp)</th><th>Penanggung Jawab</th></tr></thead><tbody>
-        ${EP.flat().map((n) => { const ii = n.inds.length ? n.inds : [null]; return ii.map((i, k) => `<tr>${k === 0 ? `<td rowspan="${ii.length}">${EP.LEVEL_LABEL[n.level]}</td><td rowspan="${ii.length}">${esc(n.kode || '')}</td><td rowspan="${ii.length}" style="padding-left:${6 + n.depth * 8}px"><b>${esc(EP.title(n))}</b>${EP.hasNomenklatur(n.level) && n.nomenklatur ? `<br><i>${esc(n.kinerja)}</i>` : ''}</td>` : ''}<td>${i ? esc(i.nama) : '–'}</td><td>${i ? esc(i.satuan || '') : ''}</td><td style="text-align:right">${i ? esc((i.targets && i.targets[y]) || '–') : ''}</td>${k === 0 ? `<td rowspan="${ii.length}" style="text-align:right">${EP.noPagu(n.level) ? '' : Math.round(n.paguTotal[y] || 0).toLocaleString('id-ID')}</td><td rowspan="${ii.length}">${esc(n.pj || '')}</td>` : ''}</tr>`).join(''); }).join('')}
+        ${EP.flat().map((n) => { const ii = n.inds.length ? n.inds : [null]; return ii.map((i, k) => `<tr>${k === 0 ? `<td rowspan="${ii.length}">${EP.LEVEL_LABEL[n.level]}</td><td rowspan="${ii.length}">${esc(n.kode || '')}</td><td rowspan="${ii.length}" style="padding-left:${6 + n.depth * 8}px"><b>${esc(EP.title(n))}</b>${EP.hasNomenklatur(n.level) && n.nomenklatur ? `<br><i>${esc(n.kinerja)}</i>` : ''}</td>` : ''}<td>${i ? esc(i.nama) : '–'}</td><td>${i ? esc(i.satuan || '') : ''}</td><td style="text-align:right">${i ? esc((i.targets && i.targets[y]) || '–') : ''}</td>${k === 0 ? `<td rowspan="${ii.length}" style="text-align:right">${EP.noPagu(n.level) ? '' : Math.round(n.paguTotal[y] || 0).toLocaleString('id-ID')}</td><td rowspan="${ii.length}">${esc(n.pj || '').replace(/\n/g, '<br>')}</td>` : ''}</tr>`).join(''); }).join('')}
         </tbody></table>`;
       setTimeout(() => { window.print(); setTimeout(() => (pa.innerHTML = ''), 1000); }, 50);
     };
