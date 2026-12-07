@@ -1,0 +1,7 @@
+_private/
+eplanner-config.php
+config.php
+.env*
+node_modules/
+.DS_Store
+*.zip
