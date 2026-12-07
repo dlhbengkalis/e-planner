@@ -81,7 +81,7 @@
     }
     if (T.st.showPj && n.pj) {
       rows.push({ gap: 3 });
-      push(wrap('PJ: ' + n.pj, 11, 400, inner), 11, 400, '#64748B', 14);
+      push(wrap(n.pj, 11, 400, inner), 11, 400, '#64748B', 14);
     }
     let h = PAD + 18 + 4;
     rows.forEach((r) => (h += r.gap != null ? r.gap : r.lh));
@@ -421,7 +421,7 @@
         </select>
         <label class="check"><input type="checkbox" id="tr-ind" ${st.showInd ? 'checked' : ''}> Indikator</label>
         <label class="check"><input type="checkbox" id="tr-pagu" ${st.showPagu ? 'checked' : ''}> Pagu</label>
-        <label class="check"><input type="checkbox" id="tr-pj" ${st.showPj ? 'checked' : ''}> PJ</label>
+        <label class="check"><input type="checkbox" id="tr-pj" ${st.showPj ? 'checked' : ''}> Penanggung Jawab</label>
         <label class="check" title="Sub kegiatan disusun bertumpuk di bawah kegiatan"><input type="checkbox" id="tr-stack" ${st.stack ? 'checked' : ''}> Sub kegiatan bertumpuk</label>
         <div class="spacer"></div>
         <button class="btn sm" id="tr-exp" title="Buka semua">${EP.icon('expand')} Buka semua</button>
