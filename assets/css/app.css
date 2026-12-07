@@ -281,3 +281,10 @@ body.tree-full .content{padding:12px 14px}
 .tt-main .isi-t{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;padding:5px 0;line-height:1.4}
 .tt-main .isi-lv{align-self:center}
 .tt-main .isi-t{flex:1;min-width:0}
+
+.input.bad{border-color:#dc2626;background:#fef2f2}
+.input.bad:focus{box-shadow:0 0 0 3px rgba(220,38,38,.18)}
+.btn.bad{background:#dc2626;border-color:#dc2626;color:#fff}
+.btn.bad:hover{background:#b91c1c}
+.btn.danger-solid{background:#b42318;border-color:#b42318;color:#fff}
+.btn.danger-solid:hover{background:#912018}
