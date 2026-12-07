@@ -112,8 +112,10 @@
     const prep = (v, depth) => {
       const c = cardRows(v.n);
       v.depth = depth; v.h = c.h; v.rows = c.rows;
-      v.stack = T.st.stack && v.kids.length > 1 && // satu anak: lurus tengah ke tengah, tidak perlu bertumpuk
-       v.kids.every((k) => !k.kids.length) && v.kids.some((k) => ['subkegiatan', 'rencana_aksi'].includes(k.n.level));
+      // rencana aksi selalu bertumpuk ke bawah; sub kegiatan bertumpuk hanya jika opsinya dicentang.
+      // satu anak: lurus tengah ke tengah, tidak perlu bertumpuk
+      v.stack = v.kids.length > 1 && v.kids.every((k) => !k.kids.length) &&
+        (v.kids.some((k) => k.n.level === 'rencana_aksi') || (T.st.stack && v.kids.some((k) => k.n.level === 'subkegiatan')));
       all.push(v);
       if (!v.inStack) rowH[depth] = Math.max(rowH[depth] || 0, v.h);
       v.kids.forEach((k) => { k.inStack = v.stack; prep(k, depth + 1); });
