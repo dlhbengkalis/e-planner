@@ -340,7 +340,6 @@
   function openDrawer(n) {
     const d = EP.$('#drawer'), years = EP.years(), y = EP.state.year;
     const iss = EP.issuesByNode.get(n.id) || [];
-    const path = EP.path(n).slice(0, -1);
     d.innerHTML = `
       <div class="drawer-h">
         <div style="flex:1;min-width:0">
@@ -350,7 +349,6 @@
         <button class="icon-btn" data-dclose aria-label="Tutup">${EP.icon('x')}</button>
       </div>
       <div class="drawer-b">
-        ${path.length ? `<div class="crumbs">${path.map((p) => EP.esc(EP.LEVEL_LABEL[p.level] + ': ' + (p.kode ? p.kode + ' ' : '') + EP.title(p).slice(0, 70))).join('<br>↳ ')}</div>` : ''}
         <dl class="kv">
           ${EP.hasNomenklatur(n.level) ? `<dt>Kinerja</dt><dd>${EP.esc(n.kinerja)}</dd>` : ''}
           <dt>Penanggung jawab</dt><dd>${EP.esc(n.pj || '–')}</dd>
@@ -362,7 +360,7 @@
           ${n.inds.map((i) => `<tr><td>${EP.esc(i.nama)}${i.jenis ? `<br><span class="tag">${EP.JENIS[i.jenis]}</span>` : ''}</td><td>${EP.esc(i.satuan || '–')}</td><td class="num">${EP.esc(i.baseline || '–')}</td>${years.map((yy) => `<td class="num" style="${yy === y ? 'font-weight:700' : ''}">${EP.esc((i.targets && i.targets[yy]) || '–')}</td>`).join('')}</tr>`).join('')}
         </tbody></table></div>` : '<p class="muted">Belum ada indikator.</p>'}
         ${!EP.noPagu(n.level) ? `<div class="sec-title">Pagu ${n.level === 'subkegiatan' ? '' : '(akumulasi sub kegiatan)'}</div>
-        <div class="tbl-wrap" style="margin-bottom:14px"><table class="tbl"><tbody>${years.map((yy) => `<tr><td style="${yy === y ? 'font-weight:700' : ''}">${yy}</td><td class="num" style="${yy === y ? 'font-weight:700' : ''}">${EP.rp(n.paguTotal[yy])}</td></tr>`).join('')}</tbody></table></div>` : ''}
+        <div class="tbl-wrap" style="margin-bottom:14px"><table class="tbl"><tbody>${years.map((yy) => `<tr><td style="${yy === y ? 'font-weight:700' : ''}">${yy}</td><td class="num" style="${yy === y ? 'font-weight:700' : ''}">${EP.rp(n.paguTotal[yy])}</td></tr>`).join('')}<tr><td style="font-weight:700;border-top:2px solid var(--line)">Total ${years[0]}–${years[years.length - 1]}</td><td class="num" style="font-weight:700;border-top:2px solid var(--line)">${EP.rp(years.reduce((a, yy) => a + (+n.paguTotal[yy] || 0), 0))}</td></tr></tbody></table></div>` : ''}
         <div class="sec-title">Uji keselarasan</div>
         ${iss.length ? `<ul class="issue-list">${iss.map((i) => `<li><span class="sev ${i.sev}">${EP.SEV_LABEL[i.sev]}</span><span>${EP.esc(EP.RULES[i.rule].nama)}${i.detail ? `<br><span class="muted">${EP.esc(i.detail)}</span>` : ''}</span></li>`).join('')}</ul>` : '<p class="muted">Tidak ada catatan untuk tahun ' + y + '.</p>'}
       </div>

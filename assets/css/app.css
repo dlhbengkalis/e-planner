@@ -164,7 +164,7 @@ tr:hover .row-actions{opacity:1}
 .zoom-ctl button:hover{background:var(--line-2)}
 .zoom-ctl .z-full{display:grid;place-items:center}
 .zoom-ctl .z-full svg{width:16px;height:16px}
-.drawer{position:fixed;right:0;top:0;bottom:0;width:440px;max-width:100vw;background:#fff;border-left:1px solid var(--line);box-shadow:-8px 0 30px rgba(15,23,42,.10);z-index:40;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .22s ease}
+.drawer{position:fixed;right:0;top:0;bottom:0;width:780px;max-width:100vw;background:#fff;border-left:1px solid var(--line);box-shadow:-8px 0 30px rgba(15,23,42,.10);z-index:40;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .22s ease}
 .drawer.open{transform:none}
 .drawer-h{padding:16px 18px;border-bottom:1px solid var(--line-2);display:flex;gap:10px;align-items:flex-start}
 .drawer-b{padding:16px 18px;overflow:auto;flex:1}
