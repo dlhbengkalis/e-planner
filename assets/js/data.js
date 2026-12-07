@@ -149,26 +149,21 @@
       const tahun = String(b.tahun || EP.state.year);
       const existing = new Map();
       EP.flat((n) => n.level === 'subkegiatan').forEach((n) => existing.set(EP.normName(EP.title(n)), n.id));
-      let nPk = 0, nRa = 0; const created = [];
+      let nRa = 0; const created = [];
       const ind = (nama, target, jenis) => { if (!nul(nama)) return []; const [tv, sat] = splitUnit(target); return [{ nama: nama.trim(), satuan: sat, jenis, targets: { [tahun]: tv }, urutan: 1 }]; };
       const items = b.subs.filter((s) => nul(s.nama)).map((s) => {
-        const pks = s.pks.map((pk, i) => {
-          nPk++;
-          return {
-            level: 'pk', kinerja: nul(pk.pernyataan) || '(Pernyataan PK belum diisi)', urutan: i + 1, inds: ind(pk.ind, pk.target, 'outcome'),
-            children: pk.ras.map((ra, j) => {
-              nRa++;
-              return { level: 'rencana_aksi', kinerja: nul(ra.ra) || '(Uraian rencana aksi belum diisi)', urutan: parseInt(String(ra.no).replace(/\D/g, ''), 10) || j + 1, catatan: nul(ra.dssd) ? 'DSSD: ' + ra.dssd.trim() : null, inds: ind(ra.ind, ra.target, 'output') };
-            })
-          };
+        // Rencana aksi langsung di bawah sub kegiatan (tanpa jenjang PK)
+        const ras = [].concat(...s.pks.map((pk) => pk.ras)).filter((ra) => nul(ra.ra) || nul(ra.ind)).map((ra, j) => {
+          nRa++;
+          return { level: 'rencana_aksi', kinerja: nul(ra.ra) || '(Uraian rencana aksi belum diisi)', urutan: j + 1, catatan: nul(ra.dssd) ? 'DSSD: ' + ra.dssd.trim() : null, inds: ind(ra.ind, ra.target, 'output') };
         });
         const sid = existing.get(EP.normName(s.nama));
         if (!sid) created.push(s.nama);
-        return { sub_id: sid || null, sub: { nomenklatur: s.nama.trim(), kinerja: nul(s.kin) || s.nama.trim(), indikator: nul(s.ind) }, pks };
+        return { sub_id: sid || null, sub: { nomenklatur: s.nama.trim(), kinerja: nul(s.kin) || s.nama.trim(), indikator: nul(s.ind) }, ras };
       });
-      const r = await q(sb.rpc('ep_import_renaksi', { p_items: items }));
-      logx('impor_renaksi', `${r.matched} cocok, ${r.created} baru, ${nPk} PK, ${nRa} RA`);
-      return { ok: true, matched: r.matched, created, pk: nPk, ra: nRa };
+      const r = await q(sb.rpc('ep_import_renaksi', { p_items: items.filter((it) => it.sub_id) }));
+      logx('impor_renaksi', `${r.matched} sub kegiatan, ${nRa} RA`);
+      return { ok: true, matched: r.matched, created, ra: nRa };
     },
     async users() {
       const rows = await q(sb.from('ep_profiles').select('*').order('created_at'));

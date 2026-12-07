@@ -6,7 +6,6 @@
   const ROUTES = [
     { path: 'dashboard', label: 'Dashboard', icon: 'dashboard', sec: 'Kinerja' },
     { path: 'pohon', label: 'Pohon Kinerja', icon: 'tree' },
-    { path: 'master', label: 'Master Cascading', icon: 'table' },
     { path: 'isian', label: 'Pengisian Cascading', icon: 'edit' },
     { path: 'keselarasan', label: 'Uji Keselarasan', icon: 'check' },
     { path: 'ekspor', label: 'Cetak & Ekspor', icon: 'print', sec: 'Keluaran' },
@@ -51,11 +50,9 @@
     $('#drawer').classList.remove('open');
     $('#modal-root').innerHTML = '';
     const view = $('#view');
-    const banner = EP.state.settings.data_contoh === '1'
-      ? `<div class="banner">⚠️<div><b>DATA CONTOH.</b> Kode, nomenklatur, baseline, target, dan pagu yang tampil hanya ilustrasi — bukan data resmi DLH. Ganti melalui Master Cascading, impor cadangan, atau kosongkan di Pengaturan. Verifikasi kode/nomenklatur dengan Kepmendagri kodefikasi terbaru dan SIPD.</div></div>` : '';
+    if (r.path !== 'pohon' && EP.tree.isFull && EP.tree.isFull()) EP.tree.setFull(false);
     view.innerHTML = '';
     const inner = document.createElement('div');
-    view.innerHTML = banner;
     view.appendChild(inner);
     try { await EP.views[r.path](inner); }
     catch (e) { console.error(e); inner.innerHTML = `<div class="card card-b">Terjadi kesalahan saat menampilkan halaman: ${EP.esc(e.message)}</div>`; }

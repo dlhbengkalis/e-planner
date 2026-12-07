@@ -18,7 +18,7 @@
     R12: { sev: 'saran', nama: 'Indikator sub kegiatan bukan keluaran', saran: 'Indikator sub kegiatan umumnya berupa keluaran (output) yang dapat dihitung.' },
     R13: { sev: 'saran', nama: 'Rumusan kinerja belum berbentuk kondisi/hasil', saran: 'Rumuskan sebagai kondisi yang ingin dicapai, misalnya “Meningkatnya …”, “Terkendalinya …”, “Tersedianya …”.' },
     R14: { sev: 'saran', nama: 'Penanggung jawab kosong', saran: 'Cantumkan jabatan penanggung jawab (Kepala Dinas/Kabid/Kasi) untuk penyusunan PK.' },
-    R16: { sev: 'saran', nama: 'Sub kegiatan belum diturunkan ke PK & Rencana Aksi', saran: 'Tetapkan pernyataan dan indikator PK, lalu rencana aksi beserta indikator dan targetnya (bisa diimpor dari file RENAKSI).' },
+    R16: { sev: 'saran', nama: 'Sub kegiatan belum diturunkan ke Rencana Aksi', saran: 'Tetapkan rencana aksi beserta indikator dan targetnya (bisa diimpor dari file RENAKSI).' },
     R17: { sev: 'peringatan', nama: 'Target tidak terukur (tanpa angka)', saran: 'Ganti target seperti “sesuai target DPA/kebutuhan” dengan angka dan satuan yang jelas agar capaian dapat dihitung.' },
     R15: { sev: 'saran', nama: 'Pernyataan kinerja sama dengan induk', saran: 'Kinerja turunan harus lebih spesifik daripada kinerja induknya (hubungan sebab–akibat).' }
   };
@@ -68,9 +68,9 @@
       if (n.level === 'subkegiatan' && pagu > 0 && n.inds.length && n.inds.every((i) => zeroT(i.targets && i.targets[y]))) add('R10', n, `Pagu ${EP.rpShort(pagu)}, target ${y} = 0/kosong`);
       // R08
       if (!['subkegiatan', 'rencana_aksi'].includes(n.level) && !n.children.length) add('R08', n, `Belum ada ${EP.LEVEL_LABEL[L[li + 1]]}`);
-      if (n.level === 'subkegiatan' && !n.children.some((c) => c.level === 'pk')) add('R16', n);
+      if (n.level === 'subkegiatan' && !n.children.some((c) => c.level === 'rencana_aksi')) add('R16', n);
       // R13
-      if (['sasaran', 'program', 'kegiatan', 'pk'].includes(n.level)) {
+      if (['sasaran', 'program', 'kegiatan'].includes(n.level)) {
         const w = String(n.kinerja || '').trim().split(/\s+/)[0] || '';
         if (!/nya$/i.test(w)) add('R13', n, `“${n.kinerja.slice(0, 60)}${n.kinerja.length > 60 ? '…' : ''}”`);
       }

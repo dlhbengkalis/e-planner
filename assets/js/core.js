@@ -4,19 +4,19 @@
   const EP = (window.EP = { state: { user: null, settings: {}, nodes: [], ind: [], year: null }, views: {} });
 
   // Jenjang cascading: RPJMD (visi s.d. sasaran) → Renstra DLH (tujuan s.d. sub kegiatan)
-  EP.LEVELS = ['visi', 'misi', 'tujuan_rpjmd', 'sasaran_rpjmd', 'tujuan', 'sasaran', 'program', 'kegiatan', 'subkegiatan', 'pk', 'rencana_aksi'];
+  EP.LEVELS = ['visi', 'misi', 'tujuan_rpjmd', 'sasaran_rpjmd', 'tujuan', 'sasaran', 'program', 'kegiatan', 'subkegiatan', 'rencana_aksi'];
   EP.LEVEL_LABEL = {
     visi: 'Visi', misi: 'Misi', tujuan_rpjmd: 'Tujuan RPJMD', sasaran_rpjmd: 'Sasaran RPJMD',
     tujuan: 'Tujuan DLH', sasaran: 'Sasaran DLH', program: 'Program', kegiatan: 'Kegiatan', subkegiatan: 'Sub Kegiatan',
-    pk: 'Perjanjian Kinerja', rencana_aksi: 'Rencana Aksi'
+    rencana_aksi: 'Rencana Aksi'
   };
   EP.LEVEL_COLOR = {
     visi: '#0F172A', misi: '#475569', tujuan_rpjmd: '#9D174D', sasaran_rpjmd: '#DC2626',
     tujuan: '#0B3D91', sasaran: '#006EFF', program: '#0E9F8E', kegiatan: '#D98A00', subkegiatan: '#7C5CFC',
-    pk: '#BE185D', rencana_aksi: '#65A30D'
+    rencana_aksi: '#65A30D'
   };
   EP.isRpjmd = (lv) => ['visi', 'misi', 'tujuan_rpjmd', 'sasaran_rpjmd'].includes(lv);
-  EP.isRenaksi = (lv) => ['pk', 'rencana_aksi'].includes(lv);
+  EP.isRenaksi = (lv) => lv === 'rencana_aksi';
   EP.noPagu = (lv) => EP.isRpjmd(lv) || EP.isRenaksi(lv);
   EP.JENIS = { impact: 'Dampak', outcome: 'Hasil (outcome)', output: 'Keluaran (output)' };
   EP.ROLE = { admin: 'Administrator', editor: 'Editor', viewer: 'Pembaca' };
@@ -121,6 +121,7 @@
   EP.toast = function (msg, isErr) {
     let t = EP.$('.toast');
     if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+    (document.fullscreenElement || document.body).appendChild(t);
     t.textContent = msg; t.classList.toggle('err', !!isErr); t.style.display = 'block';
     clearTimeout(toastT); toastT = setTimeout(() => (t.style.display = 'none'), isErr ? 5000 : 2600);
   };
