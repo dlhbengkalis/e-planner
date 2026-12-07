@@ -3,7 +3,7 @@
   'use strict';
   const EP = window.EP;
   const FONT = '"SF Pro Display","SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif';
-  const W = 280, PAD = 12, HGAP = 22, VGAP = 64, INDENT = 26, STACKGAP = 32;
+  const W = 280, PAD = 12, HGAP = 22, VGAP = 64, INDENT = 26, STACKGAP = 32, SINDENT = W / 2 + 26; // sub kegiatan bertumpuk bergeser ke kanan tengah induk agar garis tetap dari tengah kartu
   const T = {
     st: { collapsed: new Set(), showInd: true, showPagu: true, showPj: false, stack: false, depth: 10, rootId: '', q: '', initDone: false },
     zoom: null, svg: null, layer: null, last: null
@@ -123,14 +123,14 @@
       if (v.stack) {
         v.x = xStart;
         let y = rowY[v.depth + 1];
-        v.kids.forEach((k) => { k.x = xStart + INDENT; k.y = y; y += k.h + STACKGAP; });
-        return xStart + W + INDENT + HGAP;
+        v.kids.forEach((k) => { k.x = xStart + SINDENT; k.y = y; y += k.h + STACKGAP; });
+        return xStart + SINDENT + W + HGAP;
       }
       if (!v.kids.length) { v.x = xStart; return xStart + W + HGAP; }
       let x = xStart;
       v.kids.forEach((k) => (x = place(k, x)));
       const first = v.kids[0], last = v.kids[v.kids.length - 1];
-      const lastW = last.stack ? W + INDENT : W;
+      const lastW = last.stack ? W + SINDENT : W;
       v.x = (first.x + last.x + lastW) / 2 - W / 2;
       if (v.x < xStart) v.x = xStart;
       return Math.max(x, v.x + W + HGAP);
@@ -166,7 +166,7 @@
     layer.append('g').attr('fill', 'none').selectAll('path').data(links).join('path')
       .attr('d', ([a, b]) => {
         if (b.inStack) { // garis siku dari sisi kiri induk ke tumpukan anak
-          const x0 = a.x + INDENT / 2, y0 = a.y + a.h, cy = b.y + 22;
+          const x0 = a.x + W / 2, y0 = a.y + a.h, cy = b.y + 22;
           return `M${x0},${y0} V${cy} H${b.x}`;
         }
         const x1 = a.x + W / 2, y1 = a.y + a.h, x2 = b.x + W / 2, y2 = b.y, ym = T.rowY[b.depth] - VGAP / 2;
@@ -214,7 +214,7 @@
 
       if (n.children.length && EP.LEVELS.indexOf(n.level) < T.st.depth) {
         const closed = T.st.collapsed.has(n.id);
-        const tg = s.append('g').attr('transform', v.stack && !closedNow(n) ? `translate(${INDENT / 2},${v.h})` : `translate(${W / 2},${v.h})`).style('cursor', 'pointer');
+        const tg = s.append('g').attr('transform', `translate(${W / 2},${v.h})`).style('cursor', 'pointer');
         tg.append('circle').attr('r', 11).attr('fill', closed ? col : '#fff').attr('stroke', col).attr('stroke-width', 2);
         tg.append('text').attr('text-anchor', 'middle').attr('y', 4).attr('font-size', closed ? 10 : 13).attr('font-weight', 700)
           .attr('fill', closed ? '#fff' : col).text(closed ? n.children.length : '−');
