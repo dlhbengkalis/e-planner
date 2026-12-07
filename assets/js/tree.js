@@ -5,7 +5,7 @@
   const FONT = '"SF Pro Display","SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif';
   const W = 280, PAD = 12, HGAP = 22, VGAP = 64, INDENT = 26, STACKGAP = 32;
   const T = {
-    st: { collapsed: new Set(), showInd: true, showPagu: true, showPj: false, stack: true, depth: 10, rootId: '', q: '', initDone: false },
+    st: { collapsed: new Set(), showInd: true, showPagu: true, showPj: false, stack: false, depth: 10, rootId: '', q: '', initDone: false },
     zoom: null, svg: null, layer: null, last: null
   };
   EP.tree = T;
