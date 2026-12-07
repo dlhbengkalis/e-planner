@@ -82,6 +82,7 @@
       const cands = EP.flat((n) => L.indexOf(n.level) === li - 1 && (!node || !EP.path(n).includes(node)));
       return `<option value="">— tanpa induk (puncak) —</option>` + cands.map((n) => `<option value="${n.id}" ${n.id === parentId ? 'selected' : ''}>${esc((n.kode ? n.kode + ' ' : '') + EP.title(n).slice(0, 90))}</option>`).join('');
     };
+    const sumT = (arr) => { let t = 0, ok = false; arr.forEach((v) => { const x = parseFloat(String(v == null ? '' : v).replace(/\./g, '').replace(',', '.')); if (!isNaN(x)) { t += x; ok = true; } }); return ok ? t.toLocaleString('id-ID', { maximumFractionDigits: 2 }) : ''; };
     const indHtml = (i, k) => `
       <div class="ind-edit" data-k="${k}">
         <div class="head"><input class="input" data-f="nama" placeholder="Nama indikator" value="${esc(i.nama || '')}">
@@ -91,7 +92,7 @@
           <div class="field"><label>Jenis</label><select class="input" data-f="jenis"><option value="">–</option>${Object.entries(EP.JENIS).map(([k2, v]) => `<option value="${k2}" ${i.jenis === k2 ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
           <div class="field"><label>Baseline</label><input class="input" data-f="baseline" value="${esc(i.baseline || '')}"></div>
         </div>
-        <div class="years">${years.map((yy) => `<div class="field"><label>Target ${yy}</label><input class="input mono" data-t="${yy}" value="${esc((i.targets && i.targets[yy]) || '')}"></div>`).join('')}</div>
+        <div class="years">${years.map((yy) => `<div class="field"><label>Target ${yy}</label><input class="input mono" data-t="${yy}" value="${esc((i.targets && i.targets[yy]) || '')}"></div>`).join('')}<div class="field"><label>Total target</label><input class="input mono tot" data-tot readonly tabindex="-1" value="${sumT(years.map((yy) => i.targets && i.targets[yy]))}"></div></div>
         <div class="grid2" style="margin-top:10px">
           <div class="field"><label>Formula / cara ukur</label><input class="input" data-f="formula" value="${esc(i.formula || '')}"></div>
           <div class="field"><label>Sumber data</label><input class="input" data-f="sumber_data" value="${esc(i.sumber_data || '')}"></div>
@@ -108,7 +109,7 @@
       <div class="field" id="f-nomfield" style="${hasNm ? '' : 'display:none'}"><label>Nomenklatur</label><input class="input" id="f-nom" value="${esc(node ? node.nomenklatur || '' : '')}" placeholder="Sesuai Kepmendagri/SIPD"></div>
       <div class="field"><label>Pernyataan Kinerja</label><textarea class="input" id="f-kinerja" rows="2" placeholder="mis. Meningkatnya penanganan sampah rumah tangga">${esc(node ? node.kinerja : '')}</textarea></div>
       <div id="f-paguwrap" style="${level === 'subkegiatan' ? '' : 'display:none'}"><div class="sec-title">Pagu sub kegiatan (Rp)</div>
-        <div class="years" style="margin-bottom:14px">${years.map((yy) => `<div class="field"><label>${yy}</label><input class="input mono" data-p="${yy}" inputmode="numeric" value="${node && node.pagu && node.pagu[yy] ? Math.round(node.pagu[yy]).toLocaleString('id-ID') : ''}"></div>`).join('')}</div>
+        <div class="years" style="margin-bottom:14px">${years.map((yy) => `<div class="field"><label>${yy}</label><input class="input mono num-r" data-p="${yy}" inputmode="numeric" value="${node && node.pagu && node.pagu[yy] ? Math.round(node.pagu[yy]).toLocaleString('id-ID') : ''}"></div>`).join('')}<div class="field"><label>Total</label><input class="input mono num-r tot" id="f-pagutot" readonly tabindex="-1"></div></div>
       </div>
       <div class="sec-title" style="margin-top:8px">Indikator kinerja <span class="muted" style="font-weight:400">(target per tahun periode ${years[0]}–${years[years.length - 1]})</span></div>
       <div id="f-inds"></div>
@@ -163,7 +164,14 @@
           const b = e.target.closest('[data-rm]'); if (!b) return;
           readInds(); const [x] = inds.splice(+b.dataset.rm, 1); if (x && x.id) removed.push(x.id); drawInds(); mark();
         });
-        m.el.querySelectorAll('[data-p]').forEach((inp) => inp.addEventListener('blur', () => { const v = EP.parseNum(inp.value); inp.value = v ? Math.round(v).toLocaleString('id-ID') : ''; }));
+        const paguTot = () => { let t = 0; m.el.querySelectorAll('[data-p]').forEach((x) => { t += Number(String(x.value).replace(/\D/g, '')) || 0; }); const o = $('#f-pagutot'); if (o) o.value = t ? t.toLocaleString('id-ID') : ''; };
+        m.el.querySelectorAll('[data-p]').forEach((inp) => inp.addEventListener('input', () => { const d = String(inp.value).replace(/\D/g, ''); inp.value = d ? Number(d).toLocaleString('id-ID') : ''; paguTot(); }));
+        paguTot();
+        $('#f-inds').addEventListener('input', (e) => {
+          if (!e.target.matches('[data-t]')) return;
+          const box = e.target.closest('.ind-edit'), tot = box.querySelector('[data-tot]');
+          if (tot) tot.value = sumT(Array.from(box.querySelectorAll('[data-t]')).map((x) => x.value));
+        });
 
         $('#f-save').onclick = async () => {
           readInds();
@@ -269,9 +277,8 @@
       const n = IS.sel && EP.model.byId.get(IS.sel);
       if (!n) { dh.innerHTML = '<h3>Detail</h3>'; db.innerHTML = '<p class="muted">Pilih node di pohon kinerja.</p>'; return; }
       const next = L[L.indexOf(n.level) + 1];
-      dh.innerHTML = `${EP.lvBadge(n.level)}<h3 style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${n.kode ? esc(n.kode) + ' · ' : ''}Detail</h3><div class="spacer"></div>
+      dh.innerHTML = `<h3 style="font-size:16px;font-weight:700;color:${EP.LEVEL_COLOR[n.level]};margin:0">${EP.LEVEL_LABEL[n.level]}</h3><div class="spacer"></div>
         <button class="btn sm" id="is-view" title="Lihat ringkasan">${EP.icon('open')} Ringkasan</button>
-        ${canEdit && next ? `<button class="btn sm primary" id="is-add">${EP.icon('plus')} Tambah ${EP.LEVEL_LABEL[next]}</button>` : ''}
         ${canEdit ? `<button class="btn sm" id="is-right" title="Tambah sejajar (ke samping)">${(EP.tree || {}).ARROW_R || '→'} Tambah ${EP.LEVEL_LABEL[n.level]}</button>` : ''}
         ${canEdit && next ? `<button class="btn sm" id="is-down" title="Tambah turunan (ke bawah)">${(EP.tree || {}).ARROW_D || '↓'} Tambah ${EP.LEVEL_LABEL[next]}</button>` : ''}`;
       db.innerHTML = `
@@ -286,7 +293,6 @@
       };
       EP.views.editNode(n, null, { target: EP.$('#is-form'), canEdit, onCancel: () => drawDetail(), onDelete: canEdit ? doDel : null, noteHint: noKids ? `Kinerja belum diturunkan (cascading terputus) — belum ada ${EP.LEVEL_LABEL[next]}.` : '' });
       EP.$('#is-view').onclick = () => EP.openDrawer(n);
-      const a = EP.$('#is-add'); if (a) a.onclick = () => { IS.add = { parent: n.id }; drawDetail(); };
       const ad = EP.$('#is-down'); if (ad) ad.onclick = () => { IS.add = { parent: n.id }; drawDetail(); };
       const ar = EP.$('#is-right'); if (ar) ar.onclick = () => { IS.add = { parent: n.parent ? n.parent.id : null }; drawDetail(); };
     };

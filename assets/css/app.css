@@ -293,3 +293,10 @@ body.tree-full .content{padding:12px 14px}
 .isi-row.dnd-before::before{top:-1px}.isi-row.dnd-after::after{bottom:-1px}
 .isi-row.dnd-in{outline:2px solid #2563eb;outline-offset:-2px;background:#eff6ff}
 .btn.bad{background:#b42318;border-color:#b42318;color:#fff}.btn.bad:hover{background:#912018}
+
+.num-r{text-align:right}.input.tot{background:#f1f5f9;font-weight:700;color:#0f172a}
+.isi-detail{position:sticky;top:76px;display:flex;flex-direction:column;max-height:calc(100vh - 100px)}
+.isi-detail .card-h{flex:none}
+#is-db{overflow:auto;flex:1;padding-bottom:0}
+#is-db .isi-foot{padding-bottom:14px;z-index:3}
+@media (max-width:1000px){.isi-detail{position:static;max-height:none}}
