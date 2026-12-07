@@ -10,6 +10,23 @@
   };
   EP.tree = T;
 
+  // ikon panah & gaya layar penuh dipasang di sini (tanpa mengubah core.js / app.css)
+  const arrow = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const ARROW_R = arrow('<path d="M5 12h14M13 6l6 6-6 6"/>'), ARROW_D = arrow('<path d="M12 5v14M6 13l6 6 6-6"/>');
+  if (!document.getElementById('tree-extra-css')) {
+    const st = document.createElement('style');
+    st.id = 'tree-extra-css';
+    st.textContent = 'body.tree-full .toolbar{gap:6px;margin-bottom:8px}' +
+      'body.tree-full .toolbar .input,body.tree-full .toolbar .btn,body.tree-full .toolbar .check{font-size:11.5px}' +
+      'body.tree-full .toolbar .input{padding:4px 8px;border-radius:7px}' +
+      'body.tree-full .toolbar .btn{padding:4px 9px}' +
+      'body.tree-full .search .input{padding-left:26px;width:190px}' +
+      'body.tree-full .search svg{left:8px;width:12px}' +
+      'body.tree-full .toolbar select.input{max-width:220px!important}' +
+      'body.tree-full .check input{width:12px;height:12px}';
+    document.head.appendChild(st);
+  }
+
   /* ---------- pengukuran teks ---------- */
   const ctx = document.createElement('canvas').getContext('2d');
   function wrap(text, size, weight, maxW, maxLines) {
@@ -349,8 +366,8 @@
       </div>
       <div class="drawer-f">
         ${EP.canEdit() ? `<button class="btn primary" data-dedit>${EP.icon('edit')} Edit</button>` : ''}
-        ${EP.canEdit() && n.level !== 'rencana_aksi' ? `<button class="btn" data-dadd title="Tambah turunan (ke bawah)">${EP.icon('arrowd')} Tambah ${EP.LEVEL_LABEL[EP.LEVELS[EP.LEVELS.indexOf(n.level) + 1]]}</button>` : ''}
-        ${EP.canEdit() ? `<button class="btn" data-dright title="Tambah sejajar (ke samping)">${EP.icon('arrowr')} Tambah ${EP.LEVEL_LABEL[n.level]}</button>` : ''}
+        ${EP.canEdit() && n.level !== 'rencana_aksi' ? `<button class="btn" data-dadd title="Tambah turunan (ke bawah)">${ARROW_D} Tambah ${EP.LEVEL_LABEL[EP.LEVELS[EP.LEVELS.indexOf(n.level) + 1]]}</button>` : ''}
+        ${EP.canEdit() ? `<button class="btn" data-dright title="Tambah sejajar (ke samping)">${ARROW_R} Tambah ${EP.LEVEL_LABEL[n.level]}</button>` : ''}
         <button class="btn" data-dfocus>${EP.icon('tree')} Fokus cabang ini</button>
       </div>`;
     d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
@@ -409,7 +426,7 @@
       </div>
       <div class="card tree-view" id="tree-host">
         <div id="tree-empty" class="hidden" style="position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)">Belum ada data pohon kinerja. Tambahkan di menu Pengisian Cascading.</div>
-        <div class="legend">${EP.LEVELS.map((lv) => `<span><i class="dot" style="background:${EP.LEVEL_COLOR[lv]}"></i>${EP.LEVEL_LABEL[lv]}</span>`).join('')}<span class="muted">· Klik kartu untuk detail · ● angka = catatan keselarasan${EP.canEdit() ? '' : ''}</span></div>
+        <div class="legend">${EP.LEVELS.map((lv) => `<span><i class="dot" style="background:${EP.LEVEL_COLOR[lv]}"></i>${EP.LEVEL_LABEL[lv]}</span>`).join('')}<span class="muted">· Klik kartu untuk detail · ● angka = catatan keselarasan</span></div>
         <div class="zoom-ctl"><button id="z-in" title="Perbesar">+</button><button id="z-out" title="Perkecil">−</button><button id="z-fit" title="Paskan" style="font-size:12px">⤢</button><button id="tr-full" class="z-full" title="${T.isFull() ? 'Keluar layar penuh (Esc)' : 'Layar penuh'}">${EP.icon(T.isFull() ? 'collapse' : 'expand')}</button><button id="z-col" class="z-full" title="Ciutkan ke program">${EP.icon('collapse')}</button></div>
       </div>`;
     EP.$('#top-actions').innerHTML = `
