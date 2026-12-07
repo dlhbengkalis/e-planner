@@ -43,17 +43,17 @@
   function cardRows(n) {
     const y = EP.state.year, inner = W - PAD * 2 - 6, rows = [];
     const push = (lines, size, weight, color, lh, italic) => lines.forEach((l) => rows.push({ t: l, size, weight, color, lh, italic }));
-    push(wrap(EP.title(n), 13.5, 650, inner, 5), 13.5, 650, '#0F172A', 18);
+    push(wrap(EP.title(n), 13.5, 650, inner), 13.5, 650, '#0F172A', 18);
     if (EP.hasNomenklatur(n.level) && n.nomenklatur && n.kinerja) {
       rows.push({ gap: 3 });
-      push(wrap(n.kinerja, 12, 400, inner, 4), 12, 400, '#475569', 16, true);
+      push(wrap(n.kinerja, 12, 400, inner), 12, 400, '#475569', 16, true);
     }
     if (T.st.showInd && n.inds.length) {
       rows.push({ gap: 6, line: true });
       n.inds.forEach((i) => {
         const tgt = i.targets && i.targets[y];
         const tail = (tgt != null && String(tgt).trim() !== '') ? ` → ${tgt}${i.satuan ? ' ' + i.satuan : ''}` : ' → (target kosong)';
-        push(wrap('▸ ' + i.nama + tail, 11.5, 400, inner, 4), 11.5, 400, '#1E293B', 15);
+        push(wrap('▸ ' + i.nama + tail, 11.5, 400, inner), 11.5, 400, '#1E293B', 15);
       });
     }
     if (T.st.showPagu && ['program', 'kegiatan', 'subkegiatan', 'sasaran', 'tujuan'].includes(n.level)) {
@@ -63,7 +63,7 @@
     }
     if (T.st.showPj && n.pj) {
       rows.push({ gap: 3 });
-      push(wrap('PJ: ' + n.pj, 11, 400, inner, 2), 11, 400, '#64748B', 14);
+      push(wrap('PJ: ' + n.pj, 11, 400, inner), 11, 400, '#64748B', 14);
     }
     let h = PAD + 18 + 4;
     rows.forEach((r) => (h += r.gap != null ? r.gap : r.lh));
@@ -172,7 +172,7 @@
         .attr('stroke', hit ? '#006EFF' : '#E2E8F0').attr('stroke-width', hit ? 3 : 1);
       s.append('path').attr('d', `M12,0 H${W - 12} Q${W},0 ${W},12 V14 H0 V12 Q0,0 12,0 Z`).attr('fill', col);
       s.append('rect').attr('x', 0).attr('y', 14).attr('width', W).attr('height', 14).attr('fill', col);
-      s.append('text').attr('x', PAD).attr('y', 18.5).attr('fill', '#fff').attr('font-size', 10.5).attr('font-weight', 700).attr('letter-spacing', 0.6)
+      s.append('text').attr('x', W / 2).attr('text-anchor', 'middle').attr('y', 18.5).attr('fill', '#fff').attr('font-size', 10.5).attr('font-weight', 700).attr('letter-spacing', 0.6)
         .text(EP.LEVEL_LABEL[n.level].toUpperCase() + (n.kode ? '  ·  ' + n.kode : n.level === 'rencana_aksi' ? '  ·  ' + n.urutan : ''));
       if (crit || warn) {
         const bx = W - 14;
@@ -187,25 +187,10 @@
           y += r.gap; return;
         }
         y += r.lh;
-        s.append('text').attr('x', PAD + 3).attr('y', y - 4).attr('font-size', r.size).attr('font-weight', r.weight)
+        s.append('text').attr('x', W / 2).attr('text-anchor', 'middle').attr('y', y - 4).attr('font-size', r.size).attr('font-weight', r.weight)
           .attr('fill', r.color).attr('font-style', r.italic ? 'italic' : null).text(r.t);
       });
       s.on('click', (e) => { e.stopPropagation(); openDrawer(n); });
-
-      // Tombol tambah: ke bawah (turunan) & ke samping (sejajar)
-      if (EP.canEdit()) {
-        const L = EP.LEVELS, next = L[L.indexOf(n.level) + 1];
-        const addBtn = (x, yy, title, glyph, fn) => {
-          const b = s.append('g').attr('class', 'act').attr('transform', `translate(${x},${yy})`).style('cursor', 'pointer');
-          b.append('circle').attr('r', 10).attr('fill', '#fff').attr('stroke', '#006EFF').attr('stroke-width', 1.6);
-          b.append('path').attr('d', glyph).attr('stroke', '#006EFF').attr('stroke-width', 1.8).attr('fill', 'none').attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round');
-          b.append('title').text(title);
-          b.on('click', (e) => { e.stopPropagation(); fn(); });
-        };
-        const afterSave = (par) => ({ onSaved: () => { if (par) { T.st.collapsed.delete(par.id); let p = par.parent; while (p) { T.st.collapsed.delete(p.id); p = p.parent; } } } });
-        if (next) addBtn(W - 16, v.h, `Tambah ${EP.LEVEL_LABEL[next]} (ke bawah)`, 'M0,-5V4M-3,1L0,4L3,1', () => EP.views.editNode(null, n, afterSave(n)));
-        addBtn(W, v.h / 2, `Tambah ${EP.LEVEL_LABEL[n.level]} sejajar (ke samping)`, 'M-5,0H4M1,-3L4,0L1,3', () => EP.views.editNode(null, n.parent, afterSave(n.parent)));
-      }
 
       if (n.children.length && EP.LEVELS.indexOf(n.level) < T.st.depth) {
         const closed = T.st.collapsed.has(n.id);
@@ -329,6 +314,9 @@
     } catch (e) { EP.toast(e.message, true); }
   };
 
+  // setelah simpan: buka cabang induk yang sedang diciutkan
+  T.afterSave = (par) => ({ onSaved: () => { if (par) { T.st.collapsed.delete(par.id); let p = par.parent; while (p) { T.st.collapsed.delete(p.id); p = p.parent; } } } });
+
   /* ---------- drawer detail ---------- */
   function openDrawer(n) {
     const d = EP.$('#drawer'), years = EP.years(), y = EP.state.year;
@@ -361,14 +349,16 @@
       </div>
       <div class="drawer-f">
         ${EP.canEdit() ? `<button class="btn primary" data-dedit>${EP.icon('edit')} Edit</button>` : ''}
-        ${EP.canEdit() && n.level !== 'rencana_aksi' ? `<button class="btn" data-dadd>${EP.icon('plus')} Tambah ${EP.LEVEL_LABEL[EP.LEVELS[EP.LEVELS.indexOf(n.level) + 1]]}</button>` : ''}
+        ${EP.canEdit() && n.level !== 'rencana_aksi' ? `<button class="btn" data-dadd title="Tambah turunan (ke bawah)">${EP.icon('arrowd')} Tambah ${EP.LEVEL_LABEL[EP.LEVELS[EP.LEVELS.indexOf(n.level) + 1]]}</button>` : ''}
+        ${EP.canEdit() ? `<button class="btn" data-dright title="Tambah sejajar (ke samping)">${EP.icon('arrowr')} Tambah ${EP.LEVEL_LABEL[n.level]}</button>` : ''}
         <button class="btn" data-dfocus>${EP.icon('tree')} Fokus cabang ini</button>
       </div>`;
     d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
     const close = () => { d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); };
     d.querySelector('[data-dclose]').onclick = close;
     const e1 = d.querySelector('[data-dedit]'); if (e1) e1.onclick = () => { close(); EP.views.editNode(n); };
-    const e2 = d.querySelector('[data-dadd]'); if (e2) e2.onclick = () => { close(); EP.views.editNode(null, n); };
+    const e2 = d.querySelector('[data-dadd]'); if (e2) e2.onclick = () => { close(); EP.views.editNode(null, n, T.afterSave(n)); };
+    const e3 = d.querySelector('[data-dright]'); if (e3) e3.onclick = () => { close(); EP.views.editNode(null, n.parent, T.afterSave(n.parent)); };
     d.querySelector('[data-dfocus]').onclick = () => {
       close();
       if (location.hash !== '#/pohon') { T.st.rootId = String(n.id); location.hash = '#/pohon'; return; }
@@ -419,7 +409,7 @@
       </div>
       <div class="card tree-view" id="tree-host">
         <div id="tree-empty" class="hidden" style="position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)">Belum ada data pohon kinerja. Tambahkan di menu Pengisian Cascading.</div>
-        <div class="legend">${EP.LEVELS.map((lv) => `<span><i class="dot" style="background:${EP.LEVEL_COLOR[lv]}"></i>${EP.LEVEL_LABEL[lv]}</span>`).join('')}<span class="muted">· Klik kartu untuk detail · ● angka = catatan keselarasan${EP.canEdit() ? ' · ⊕↓ tambah turunan · ⊕→ tambah sejajar' : ''}</span></div>
+        <div class="legend">${EP.LEVELS.map((lv) => `<span><i class="dot" style="background:${EP.LEVEL_COLOR[lv]}"></i>${EP.LEVEL_LABEL[lv]}</span>`).join('')}<span class="muted">· Klik kartu untuk detail · ● angka = catatan keselarasan${EP.canEdit() ? '' : ''}</span></div>
         <div class="zoom-ctl"><button id="z-in" title="Perbesar">+</button><button id="z-out" title="Perkecil">−</button><button id="z-fit" title="Paskan" style="font-size:12px">⤢</button><button id="tr-full" class="z-full" title="${T.isFull() ? 'Keluar layar penuh (Esc)' : 'Layar penuh'}">${EP.icon(T.isFull() ? 'collapse' : 'expand')}</button><button id="z-col" class="z-full" title="Ciutkan ke program">${EP.icon('collapse')}</button></div>
       </div>`;
     EP.$('#top-actions').innerHTML = `

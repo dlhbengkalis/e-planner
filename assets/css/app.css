@@ -187,14 +187,18 @@ tr:hover .row-actions{opacity:1}
 .isi-row:hover{background:#F5F8FD}
 .isi-row.on{background:var(--primary-soft);border-left-color:var(--primary)}
 .isi-row .caret-sp{width:20px;flex:none}
-/* tombol tambah di kartu pohon & layar penuh */
-.tree-view g.node .act{opacity:0;transition:opacity .15s}
-.tree-view g.node:hover .act{opacity:1}
-.tree-view g.node .act:hover circle{fill:#E8F1FF}
-@media (hover:none){.tree-view g.node .act{opacity:1}}
+/* layar penuh */
 body.tree-full .side,body.tree-full .top{display:none}
 body.tree-full .shell,body.tree-full .shell.side-mini{grid-template-columns:1fr}
 body.tree-full .content{padding:12px 14px}
+body.tree-full .toolbar{gap:6px;margin-bottom:8px}
+body.tree-full .toolbar .input,body.tree-full .toolbar .btn,body.tree-full .toolbar .check{font-size:11.5px}
+body.tree-full .toolbar .input{padding:4px 8px;border-radius:7px}
+body.tree-full .toolbar .btn{padding:4px 9px}
+body.tree-full .search .input{padding-left:26px;width:190px}
+body.tree-full .search svg{left:8px;width:12px}
+body.tree-full .toolbar select.input{max-width:220px!important}
+body.tree-full .check input{width:12px;height:12px}
 .isi-lv{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;border-radius:5px;padding:1px 6px;flex:none;white-space:nowrap}
 .isi-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .isi-t b{font-weight:600;color:var(--ink-2)}
