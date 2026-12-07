@@ -416,16 +416,16 @@
         <label class="check" title="Sub kegiatan disusun bertumpuk di bawah kegiatan"><input type="checkbox" id="tr-stack" ${st.stack ? 'checked' : ''}> Sub kegiatan bertumpuk</label>
         <div class="spacer"></div>
         <button class="btn sm" id="tr-exp" title="Buka semua">${EP.icon('expand')} Buka semua</button>
-        <button class="btn sm" id="tr-col" title="Ciutkan ke program">${EP.icon('collapse')} Ciutkan</button>
-        <button class="btn sm" id="tr-png">${EP.icon('image')} PNG</button>
-        <button class="btn sm" id="tr-svg">${EP.icon('download')} SVG</button>
-        <button class="btn sm" id="tr-print">${EP.icon('print')} Cetak</button>
       </div>
       <div class="card tree-view" id="tree-host">
         <div id="tree-empty" class="hidden" style="position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)">Belum ada data pohon kinerja. Tambahkan di menu Pengisian Cascading.</div>
         <div class="legend">${EP.LEVELS.map((lv) => `<span><i class="dot" style="background:${EP.LEVEL_COLOR[lv]}"></i>${EP.LEVEL_LABEL[lv]}</span>`).join('')}<span class="muted">· Klik kartu untuk detail · ● angka = catatan keselarasan${EP.canEdit() ? ' · ⊕↓ tambah turunan · ⊕→ tambah sejajar' : ''}</span></div>
         <div class="zoom-ctl"><button id="z-in" title="Perbesar">+</button><button id="z-out" title="Perkecil">−</button><button id="z-fit" title="Paskan" style="font-size:12px">⤢</button><button id="tr-full" class="z-full" title="${T.isFull() ? 'Keluar layar penuh (Esc)' : 'Layar penuh'}">${EP.icon(T.isFull() ? 'collapse' : 'expand')}</button><button id="z-col" class="z-full" title="Ciutkan ke program">${EP.icon('collapse')}</button></div>
       </div>`;
+    EP.$('#top-actions').innerHTML = `
+      <button class="btn sm" id="tr-png">${EP.icon('image')} PNG</button>
+      <button class="btn sm" id="tr-svg">${EP.icon('download')} SVG</button>
+      <button class="btn sm" id="tr-print">${EP.icon('print')} Cetak</button>`;
     T.svg = null;
     render(true);
     let qt;
@@ -437,7 +437,6 @@
     EP.$('#tr-pj').onchange = (e) => { st.showPj = e.target.checked; render(false); };
     EP.$('#tr-stack').onchange = (e) => { st.stack = e.target.checked; render(true); };
     EP.$('#tr-exp').onclick = T.expandAll;
-    EP.$('#tr-col').onclick = () => T.collapseTo('program');
     EP.$('#z-col').onclick = () => T.collapseTo('program');
     EP.$('#tr-png').onclick = T.exportPNG;
     EP.$('#tr-svg').onclick = T.exportSVG;
