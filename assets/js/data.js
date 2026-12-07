@@ -152,8 +152,8 @@
       let nRa = 0; const created = [];
       const ind = (nama, target, jenis) => { if (!nul(nama)) return []; const [tv, sat] = splitUnit(target); return [{ nama: nama.trim(), satuan: sat, jenis, targets: { [tahun]: tv }, urutan: 1 }]; };
       const items = b.subs.filter((s) => nul(s.nama)).map((s) => {
-        // Rencana aksi langsung di bawah sub kegiatan (tanpa jenjang PK)
-        const ras = [].concat(...s.pks.map((pk) => pk.ras)).filter((ra) => nul(ra.ra) || nul(ra.ind)).map((ra, j) => {
+        // Rencana aksi langsung di bawah sub kegiatan
+        const ras = s.ras.filter((ra) => nul(ra.ra) || nul(ra.ind)).map((ra, j) => {
           nRa++;
           return { level: 'rencana_aksi', kinerja: nul(ra.ra) || '(Uraian rencana aksi belum diisi)', urutan: j + 1, catatan: nul(ra.dssd) ? 'DSSD: ' + ra.dssd.trim() : null, inds: ind(ra.ind, ra.target, 'output') };
         });

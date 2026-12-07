@@ -1,4 +1,4 @@
-/* e-planner — Dashboard, Master Cascading, Uji Keselarasan, Cetak & Ekspor, Pengaturan */
+/* e-planner — Dashboard, Pengisian Cascading, Uji Keselarasan, Cetak & Ekspor, Pengaturan */
 (function () {
   'use strict';
   const EP = window.EP, esc = EP.esc;
@@ -24,13 +24,13 @@
 
     view.innerHTML = `
       <div class="kpis">
-        ${['tujuan', 'sasaran', 'program', 'kegiatan', 'subkegiatan', 'pk', 'rencana_aksi'].map((lv) => `<div class="card kpi"><div class="lbl"><i class="dot" style="background:${EP.LEVEL_COLOR[lv]}"></i>${EP.LEVEL_LABEL[lv]}</div><div class="val mono">${cnt[lv]}</div></div>`).join('')}
+        ${['tujuan', 'sasaran', 'program', 'kegiatan', 'subkegiatan', 'rencana_aksi'].map((lv) => `<div class="card kpi"><div class="lbl"><i class="dot" style="background:${EP.LEVEL_COLOR[lv]}"></i>${EP.LEVEL_LABEL[lv]}</div><div class="val mono">${cnt[lv]}</div></div>`).join('')}
         <div class="card kpi"><div class="lbl">Indikator kinerja</div><div class="val mono">${nInd}</div></div>
         <div class="card kpi"><div class="lbl">Pagu ${y}</div><div class="val mono" style="font-size:21px">${EP.rpShort(total)}</div><div class="sub">${subs.length} sub kegiatan</div></div>
       </div>
       <div class="dash-grid">
         <div class="card">
-          <div class="card-h"><h3>Pagu per program · ${y}</h3><div class="spacer"></div><a href="#/master" class="btn sm ghost">Master ${EP.icon('open')}</a></div>
+          <div class="card-h"><h3>Pagu per program · ${y}</h3><div class="spacer"></div><a href="#/isian" class="btn sm ghost">Pengisian ${EP.icon('open')}</a></div>
           <div class="card-b">
             ${progs.length ? progs.map((p) => `<div class="hbar" title="${esc(p.n.nomenklatur || p.n.kinerja)}"><div class="name"><span class="mono muted">${esc(p.n.kode || '')}</span> ${esc((p.n.nomenklatur || p.n.kinerja).replace(/^Program\s+/i, ''))}</div><div class="track"><div class="fill" style="width:${(p.v / maxP) * 100}%;background:${EP.LEVEL_COLOR.program}"></div></div><div class="mono" style="font-weight:600">${EP.rpShort(p.v)}</div></div>`).join('') : '<p class="muted">Belum ada program.</p>'}
           </div>
@@ -65,86 +65,6 @@
         </div>
       </div>`;
     view.querySelectorAll('[data-node]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); EP.openDrawer(EP.model.byId.get(+a.dataset.node)); }));
-  };
-
-  /* ===================== MASTER CASCADING ===================== */
-  const M = { closed: new Set(), q: '', lv: '' };
-  EP.views.master = function (view) {
-    const y = EP.state.year;
-    view.innerHTML = `
-      <div class="toolbar">
-        <div class="search">${EP.icon('search')}<input class="input" id="m-q" placeholder="Cari kode, uraian, indikator, PJ…" value="${esc(M.q)}"></div>
-        <select class="input" id="m-lv"><option value="">Semua level</option>${EP.LEVELS.map((lv) => `<option value="${lv}" ${M.lv === lv ? 'selected' : ''}>${EP.LEVEL_LABEL[lv]}</option>`).join('')}</select>
-        <button class="btn sm ghost" id="m-open">${EP.icon('expand')} Buka semua</button>
-        <button class="btn sm ghost" id="m-close">${EP.icon('collapse')} Ciutkan ke program</button>
-        <div class="spacer"></div>
-        ${EP.canEdit() ? `<label class="btn" title="Impor PK & Rencana Aksi dari file RENAKSI (.xlsx)">${EP.icon('upload')} Impor RENAKSI<input type="file" id="m-imp" accept=".xlsx,.xls" hidden></label>` : ''}
-        ${EP.canEdit() ? `<button class="btn primary" id="m-add">${EP.icon('plus')} Tambah node puncak</button>` : ''}
-      </div>
-      <div class="card"><div class="tbl-wrap" style="max-height:calc(100vh - 190px)">
-        <table class="tbl" id="m-tbl"><thead><tr>
-          <th style="min-width:360px">Uraian cascading</th><th style="min-width:300px">Indikator</th><th>Satuan</th>
-          <th class="num">Target ${y}</th><th class="num">Pagu ${y}</th><th style="min-width:150px">Penanggung jawab</th><th></th>
-        </tr></thead><tbody></tbody></table>
-      </div></div>`;
-    const body = EP.$('#m-tbl tbody');
-    const draw = () => {
-      const q = M.q.trim().toLowerCase(), rows = [];
-      const matches = (n) => (!M.lv || n.level === M.lv) && (!q || [n.kode, n.nomenklatur, n.kinerja, n.pj, ...n.inds.map((i) => i.nama)].some((s) => s && String(s).toLowerCase().includes(q)));
-      const filtering = !!(q || M.lv);
-      const walk = (n) => {
-        if (filtering) { if (matches(n)) rows.push(n); n.children.forEach(walk); return; }
-        rows.push(n);
-        if (!M.closed.has(n.id)) n.children.forEach(walk);
-      };
-      EP.model.roots.forEach(walk);
-      body.innerHTML = rows.map((n) => {
-        const iss = (EP.issuesByNode.get(n.id) || []).filter((i) => i.sev !== 'saran');
-        const ind = n.inds.length ? n.inds : [null];
-        const pad = filtering ? 0 : n.depth * 18;
-        const nextLv = EP.LEVELS[EP.LEVELS.indexOf(n.level) + 1];
-        return `<tr>
-          <td><div class="tree-cell" style="padding-left:${pad}px">
-            ${!filtering && n.children.length ? `<button class="caret ${M.closed.has(n.id) ? 'closed' : ''}" data-tog="${n.id}" aria-label="Buka/tutup">${EP.icon('chev')}</button>` : '<span style="width:20px;flex:none"></span>'}
-            <div style="min-width:0">
-              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:3px">${EP.lvBadge(n.level)}${n.kode ? `<span class="tag mono">${esc(n.kode)}</span>` : ''}${iss.length ? `<span class="sev ${iss.some((i) => i.sev === 'kritis') ? 'kritis' : 'peringatan'}" title="${esc(iss.map((i) => EP.RULES[i.rule].nama).join('; '))}">${iss.length} catatan</span>` : ''}</div>
-              ${EP.hasNomenklatur(n.level) && n.nomenklatur ? `<div style="font-weight:600">${esc(n.nomenklatur)}</div><div class="muted" style="font-size:12.5px">${esc(n.kinerja)}</div>` : `<div style="font-weight:600">${esc(n.kinerja)}</div>`}
-            </div></div></td>
-          <td><ul class="ind-list">${ind.map((i) => `<li>${i ? esc(i.nama) : '<span class="muted">–</span>'}</li>`).join('')}</ul></td>
-          <td><ul class="ind-list">${ind.map((i) => `<li>${i ? esc(i.satuan || '–') : ''}</li>`).join('')}</ul></td>
-          <td class="num"><ul class="ind-list">${ind.map((i) => `<li>${i ? esc((i.targets && i.targets[y]) || '–') : ''}</li>`).join('')}</ul></td>
-          <td class="num">${EP.noPagu(n.level) ? '' : `<span style="${n.level === 'subkegiatan' ? 'font-weight:600' : 'color:var(--muted)'}">${EP.rp(n.paguTotal[y])}</span>`}</td>
-          <td style="font-size:12.5px">${esc(n.pj || '–')}</td>
-          <td><div class="row-actions">
-            <button class="icon-btn" data-view="${n.id}" title="Detail">${EP.icon('open')}</button>
-            ${EP.canEdit() ? `${nextLv ? `<button class="icon-btn" data-add="${n.id}" title="Tambah ${EP.LEVEL_LABEL[nextLv]}">${EP.icon('plus')}</button>` : ''}
-            <button class="icon-btn" data-edit="${n.id}" title="Edit">${EP.icon('edit')}</button>
-            <button class="icon-btn danger" data-del="${n.id}" title="Hapus">${EP.icon('trash')}</button>` : ''}
-          </div></td></tr>`;
-      }).join('') || `<tr><td colspan="7" class="muted" style="text-align:center;padding:30px">Tidak ada data.</td></tr>`;
-    };
-    draw();
-    let t;
-    EP.$('#m-q').oninput = (e) => { clearTimeout(t); t = setTimeout(() => { M.q = e.target.value; draw(); }, 200); };
-    EP.$('#m-lv').onchange = (e) => { M.lv = e.target.value; draw(); };
-    EP.$('#m-open').onclick = () => { M.closed.clear(); draw(); };
-    EP.$('#m-close').onclick = () => { M.closed.clear(); EP.flat((n) => n.level === 'program').forEach((n) => M.closed.add(n.id)); draw(); };
-    const add = EP.$('#m-add'); if (add) add.onclick = () => EP.views.editNode(null, null);
-    const imp = EP.$('#m-imp'); if (imp) imp.onchange = (e) => { EP.importRenaksi(e.target.files[0]); e.target.value = ''; };
-    body.addEventListener('click', async (e) => {
-      const b = e.target.closest('button'); if (!b) return;
-      const id = +(b.dataset.tog || b.dataset.view || b.dataset.add || b.dataset.edit || b.dataset.del);
-      const n = EP.model.byId.get(id);
-      if (b.dataset.tog) { M.closed.has(id) ? M.closed.delete(id) : M.closed.add(id); draw(); }
-      else if (b.dataset.view) EP.openDrawer(n);
-      else if (b.dataset.add) EP.views.editNode(null, n);
-      else if (b.dataset.edit) EP.views.editNode(n);
-      else if (b.dataset.del) {
-        const desc = EP.flat().filter((x) => EP.path(x).includes(n)).length - 1;
-        if (!confirm(`Hapus "${EP.title(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Tindakan ini tidak dapat dibatalkan.`)) return;
-        try { await EP.api('node_delete', { id }); EP.toast('Node dihapus'); await EP.refresh(); } catch (err) { EP.toast(err.message, true); }
-      }
-    });
   };
 
   /* ---------- Editor node + indikator ---------- */
@@ -278,7 +198,8 @@
           <div class="card-h"><h3>Pohon Kinerja</h3><div class="spacer"></div>
             <button class="icon-btn" id="is-open" title="Buka semua">${EP.icon('expand')}</button>
             <button class="icon-btn" id="is-close" title="Tutup semua">${EP.icon('collapse')}</button>
-            ${canEdit ? `<button class="icon-btn" id="is-root" title="Tambah node puncak">${EP.icon('plus')}</button>` : ''}</div>
+            ${canEdit ? `<label class="icon-btn" title="Impor Rencana Aksi dari file RENAKSI (.xlsx)" style="cursor:pointer">${EP.icon('upload')}<input type="file" id="is-imp" accept=".xlsx,.xls" hidden></label>
+            <button class="icon-btn" id="is-root" title="Tambah node puncak">${EP.icon('plus')}</button>` : ''}</div>
           <div class="isi-search"><div class="search">${EP.icon('search')}<input class="input" id="is-q" placeholder="Cari kode / uraian…" value="${esc(IS.q)}"></div></div>
           <div class="isi-list" id="is-list"></div>
         </div>
@@ -301,7 +222,8 @@
         rows.push(`<div class="isi-row ${IS.sel === n.id ? 'on' : ''}" data-id="${n.id}" style="padding-left:${8 + d * 16}px">
           ${n.children.length ? `<button class="caret ${open ? '' : 'closed'}" data-tog="${n.id}" aria-label="Buka/tutup">${EP.icon('chev')}</button>` : '<span class="caret-sp"></span>'}
           <span class="dot" style="background:${EP.LEVEL_COLOR[n.level]}" title="${EP.LEVEL_LABEL[n.level]}"></span>
-          <span class="isi-t">${n.kode ? `<b class="mono">${esc(n.kode)}</b> ` : ''}${esc(EP.title(n))}</span>
+          <span class="isi-lv" style="color:${EP.LEVEL_COLOR[n.level]};background:${EP.LEVEL_COLOR[n.level]}14">${EP.LEVEL_LABEL[n.level]}</span>
+          <span class="isi-t">${n.kode ? `<b class="mono">${esc(n.kode)}</b> ` : n.level === 'rencana_aksi' ? `<b class="mono">${n.urutan}.</b> ` : ''}${esc(EP.title(n))}</span>
           ${iss ? `<span class="isi-iss" title="${iss} catatan keselarasan">${iss}</span>` : ''}
           ${n.children.length ? `<span class="isi-n">${n.children.length}</span>` : ''}
         </div>`);
@@ -361,6 +283,7 @@
     EP.$('#is-open').onclick = () => { EP.flat().forEach((n) => IS.open.add(n.id)); drawTree(); };
     EP.$('#is-close').onclick = () => { IS.open.clear(); drawTree(); };
     const rt = EP.$('#is-root'); if (rt) rt.onclick = () => { IS.add = { parent: null }; drawDetail(); };
+    const im = EP.$('#is-imp'); if (im) im.onchange = (e) => { EP.importRenaksi(e.target.files[0]); e.target.value = ''; };
   };
 
   /* ===================== UJI KESELARASAN ===================== */
@@ -446,8 +369,7 @@
     view.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">
         ${item('x-matrix', 'table', 'Matriks cascading (Excel)', `Satu baris per indikator: level, kode, nomenklatur, pernyataan kinerja, jenis, satuan, baseline, target ${years[0]}–${years[years.length - 1]}, pagu per tahun, dan PJ.`)}
-        ${item('x-pk', 'file', `Bahan Perjanjian Kinerja ${y} (Excel)`, `Sasaran, program, kegiatan, dan sub kegiatan dengan indikator & target tahun ${y} serta pagu — bahan penyusunan PK/Renja.`)}
-        ${item('x-renaksi', 'table', `Rencana Aksi & PK ${y} (Excel)`, 'Format seperti file RENAKSI: sub kegiatan, pernyataan/indikator/target PK, nomor & uraian rencana aksi, indikator, target, DSSD.')}
+        ${item('x-renaksi', 'table', `Rencana Aksi ${y} (Excel)`, 'Per sub kegiatan: indikator sub kegiatan, nomor & uraian rencana aksi, indikator, target, DSSD.')}
         ${item('x-print', 'print', `Cetak matriks cascading ${y}`, 'Tabel siap cetak (A3 landscape) — gunakan “Simpan sebagai PDF” di dialog cetak browser.')}
         ${item('x-png', 'image', 'Gambar pohon kinerja (PNG)', 'Pohon sesuai tampilan terakhir di menu Pohon Kinerja (cabang terbuka/tertutup, indikator, pagu).')}
         ${item('x-svg', 'tree', 'Pohon kinerja vektor (SVG)', 'Tajam di semua ukuran; dapat dibuka di browser, Inkscape, atau disisipkan ke dokumen.')}
@@ -456,41 +378,21 @@
     EP.$('#x-matrix').onclick = () => {
       xlsxOut([{ name: 'Matriks Cascading', rows: matrixRows(), widths: [14, 20, 45, 55, 30, 50, 16, 12, 10, ...years.map(() => 10), ...years.map(() => 16)] }], `matriks-cascading_${EP.stamp()}.xlsx`);
     };
-    EP.$('#x-pk').onclick = () => {
-      const rows = [];
-      EP.flat((n) => ['sasaran', 'program', 'kegiatan', 'subkegiatan'].includes(n.level)).forEach((n) => {
-        (n.inds.length ? n.inds : [null]).forEach((i, k) => rows.push({
-          Level: k ? '' : EP.LEVEL_LABEL[n.level], Kode: k ? '' : n.kode || '', Uraian: k ? '' : EP.title(n), 'Pernyataan Kinerja': k ? '' : n.kinerja,
-          Indikator: i ? i.nama : '', Satuan: i ? i.satuan || '' : '', ['Target ' + y]: i ? (i.targets && i.targets[y]) || '' : '',
-          ['Pagu ' + y]: k || n.level === 'sasaran' ? '' : Math.round(n.paguTotal[y] || 0), 'Penanggung Jawab': k ? '' : n.pj || ''
-        }));
-      });
-      xlsxOut([{ name: 'Bahan PK ' + y, rows, widths: [14, 20, 55, 50, 50, 12, 12, 18, 30] }], `bahan-pk_${y}_${EP.stamp()}.xlsx`);
-    };
     EP.$('#x-renaksi').onclick = () => {
       const rows = []; let no = 0;
       EP.flat((n) => n.level === 'subkegiatan').forEach((s) => {
         no++;
-        const pks = s.children.filter((c) => c.level === 'pk');
-        const base = { No: no, 'Sub Kegiatan': EP.title(s), 'Indikator Sub Kegiatan': s.inds.map((i) => i.nama).join('; '), 'Kinerja Sub Kegiatan': s.nomenklatur && EP.normName(s.kinerja) !== EP.normName(s.nomenklatur) ? s.kinerja : '' };
-        const blank = { No: '', 'Sub Kegiatan': '', 'Indikator Sub Kegiatan': '', 'Kinerja Sub Kegiatan': '' };
-        let first = true;
-        if (!pks.length) rows.push(Object.assign({}, base, { 'Pernyataan PK': '', 'Indikator PK': '', 'Target PK': '', 'No. RA': '', 'Rencana Aksi': '', 'Indikator Rencana Aksi': '', Target: '', DSSD: '' }));
-        pks.forEach((pk) => {
-          const pi = pk.inds[0];
-          const ras = pk.children.filter((c) => c.level === 'rencana_aksi');
-          (ras.length ? ras : [null]).forEach((ra, k) => {
-            const ri = ra && ra.inds[0];
-            rows.push(Object.assign({}, first ? base : blank, {
-              'Pernyataan PK': k ? '' : pk.kinerja, 'Indikator PK': k ? '' : (pi ? pi.nama : ''), 'Target PK': k ? '' : (pi ? (pi.targets && pi.targets[y]) || '' : ''),
-              'No. RA': ra ? ra.urutan : '', 'Rencana Aksi': ra ? ra.kinerja : '', 'Indikator Rencana Aksi': ri ? ri.nama : '', Target: ri ? (ri.targets && ri.targets[y]) || '' : '',
-              DSSD: ra && ra.catatan ? ra.catatan.replace(/^DSSD:\s*/, '') : ''
-            }));
-            first = false;
+        const ras = s.children.filter((c) => c.level === 'rencana_aksi');
+        (ras.length ? ras : [null]).forEach((ra, k) => {
+          const ri = ra && ra.inds[0];
+          rows.push({
+            No: k ? '' : no, 'Sub Kegiatan': k ? '' : EP.title(s), 'Indikator Sub Kegiatan': k ? '' : s.inds.map((i) => i.nama).join('; '),
+            'No. RA': ra ? ra.urutan : '', 'Rencana Aksi': ra ? ra.kinerja : '', 'Indikator Rencana Aksi': ri ? ri.nama : '',
+            Target: ri ? [(ri.targets && ri.targets[y]) || '', ri.satuan || ''].join(' ').trim() : '', DSSD: ra && ra.catatan ? ra.catatan.replace(/^DSSD:\s*/, '') : ''
           });
         });
       });
-      xlsxOut([{ name: 'RENAKSI ' + y, rows, widths: [5, 40, 40, 30, 45, 45, 10, 7, 55, 45, 14, 14] }], `renaksi-pk_${y}_${EP.stamp()}.xlsx`);
+      xlsxOut([{ name: 'Rencana Aksi ' + y, rows, widths: [5, 45, 45, 7, 60, 50, 16, 16] }], `rencana-aksi_${y}_${EP.stamp()}.xlsx`);
     };
     EP.$('#x-print').onclick = () => {
       const s = EP.state.settings, pa = EP.$('#print-area');
@@ -630,7 +532,7 @@
   };
 
   /* ===================== IMPOR RENAKSI (.xlsx) ===================== */
-  // Kolom: No | Sub Kegiatan | Indikator Sub Kegiatan | Kinerja Sub Kegiatan | Pernyataan PK | Indikator PK | Target PK | No. RA | Rencana Aksi | Indikator RA | Target | DSSD
+  // Kolom: No | Sub Kegiatan | Indikator Sub Kegiatan | Kinerja Sub Kegiatan | (kolom E–G diabaikan) | No. RA | Rencana Aksi | Indikator RA | Target | DSSD
   EP.parseRenaksi = function (wb) {
     const name = wb.SheetNames.find((n) => /renaksi/i.test(n)) || wb.SheetNames[0];
     const ws = wb.Sheets[name], ref = XLSX.utils.decode_range(ws['!ref']);
@@ -638,16 +540,12 @@
     let head = -1;
     for (let r = ref.s.r; r <= Math.min(ref.e.r, 15) && head < 0; r++) if (/sub\s*kegiatan/i.test(cell(r, 1)) && /rencana\s*aksi/i.test(cell(r, 8))) head = r;
     if (head < 0) throw new Error('Header tidak dikenali. Pastikan kolom B = "Sub Kegiatan" dan kolom I = "Rencana Aksi" seperti format RENAKSI.');
-    const subs = []; let cur = null, pk = null;
+    const subs = []; let cur = null;
     for (let r = head + 1; r <= ref.e.r; r++) {
       const v = (c) => cell(r, c);
-      if (v(1)) { cur = { nama: v(1), ind: v(2), kin: v(3), pks: [] }; subs.push(cur); pk = null; }
+      if (v(1)) { cur = { nama: v(1), ind: v(2), kin: v(3), ras: [] }; subs.push(cur); }
       if (!cur) continue;
-      if (v(4)) { pk = { pernyataan: v(4), ind: v(5), target: v(6), ras: [] }; cur.pks.push(pk); }
-      if (v(8) || v(9)) {
-        if (!pk) { pk = { pernyataan: '', ind: v(5), target: v(6), ras: [] }; cur.pks.push(pk); }
-        pk.ras.push({ no: v(7), ra: v(8), ind: v(9), target: v(10), dssd: v(11) });
-      }
+      if (v(8) || v(9)) cur.ras.push({ no: v(7), ra: v(8), ind: v(9), target: v(10), dssd: v(11) });
     }
     return { sheet: name, subs };
   };
@@ -657,14 +555,14 @@
     try {
       const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
       const { sheet, subs } = EP.parseRenaksi(wb);
-      const nPk = subs.reduce((a, s) => a + s.pks.length, 0), nRa = subs.reduce((a, s) => a + s.pks.reduce((b, p) => b + p.ras.length, 0), 0);
+      const nRa = subs.reduce((a, s) => a + s.ras.length, 0);
       const known = new Set(EP.flat((n) => n.level === 'subkegiatan').map((n) => EP.normName(EP.title(n))));
       const miss = subs.filter((s) => !known.has(EP.normName(s.nama)));
       EP.modal({
-        title: 'Impor PK & Rencana Aksi', size: 'sm',
-        body: `<p style="margin-top:0">Lembar <b>${esc(sheet)}</b>: <b>${subs.length}</b> sub kegiatan, <b>${nPk}</b> PK, <b>${nRa}</b> rencana aksi.</p>
+        title: 'Impor Rencana Aksi', size: 'sm',
+        body: `<p style="margin-top:0">Lembar <b>${esc(sheet)}</b>: <b>${subs.length}</b> sub kegiatan, <b>${nRa}</b> rencana aksi.</p>
           <div class="field"><label>Tahun target</label><select class="input" id="ri-y">${EP.years().map((y) => `<option ${y === EP.state.year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
-          <p class="muted" style="font-size:13px;line-height:1.5">${subs.length - miss.length} sub kegiatan cocok dengan data e-planner; PK &amp; rencana aksi lamanya akan <b>diganti</b>.${miss.length ? ` <b>${miss.length}</b> tidak ditemukan di cascading dan <b>dilewati</b> — buat dulu sub kegiatannya di bawah kegiatan yang tepat (nama sama persis), lalu impor ulang.` : ''}</p>
+          <p class="muted" style="font-size:13px;line-height:1.5">${subs.length - miss.length} sub kegiatan cocok dengan data e-planner; rencana aksi lamanya akan <b>diganti</b>.${miss.length ? ` <b>${miss.length}</b> tidak ditemukan di cascading dan <b>dilewati</b> — buat dulu sub kegiatannya di bawah kegiatan yang tepat (nama sama persis), lalu impor ulang.` : ''}</p>
           ${miss.length ? `<details style="font-size:12.5px"><summary>Lihat ${miss.length} sub kegiatan yang dilewati</summary><ul>${miss.map((m) => `<li>${esc(m.nama)}</li>`).join('')}</ul></details>` : ''}
           <div class="err" id="ri-err"></div>`,
         foot: `<button class="btn" data-close>Batal</button><button class="btn primary" id="ri-go">Impor</button>`,
@@ -676,7 +574,7 @@
               if (!ok.length) throw new Error('Tidak ada sub kegiatan yang cocok dengan cascading.');
               const r = await EP.api('import_renaksi', { tahun: m.el.querySelector('#ri-y').value, subs: ok });
               m.close(); EP.tree.st.initDone = false;
-              EP.toast(`Impor selesai: ${r.matched} sub kegiatan, ${r.pk} PK, ${r.ra} rencana aksi${miss.length ? ` · ${miss.length} dilewati` : ''}`);
+              EP.toast(`Impor selesai: ${r.matched} sub kegiatan, ${r.ra} rencana aksi${miss.length ? ` · ${miss.length} dilewati` : ''}`);
               await EP.refresh();
             } catch (e) { m.el.querySelector('#ri-err').textContent = e.message; ev.target.disabled = false; ev.target.textContent = 'Impor'; }
           };
