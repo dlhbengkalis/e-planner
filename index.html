@@ -6,7 +6,7 @@
 <title>e-planner · DLH Kabupaten Bengkalis</title>
 <meta name="theme-color" content="#006EFF">
 <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/app.css?v=2">
+<link rel="stylesheet" href="assets/css/app.css?v=4">
 </head>
 <body>
 
@@ -25,10 +25,21 @@
     <form class="login-card" id="login-form" autocomplete="on">
       <h2>Masuk</h2>
       <p class="muted">Gunakan akun yang diberikan administrator.</p>
-      <div class="field"><label for="lg-user">Nama pengguna</label><input class="input" id="lg-user" name="username" autocomplete="username" required></div>
+      <div class="field"><label for="lg-user">Email</label><input class="input" id="lg-user" name="email" type="email" autocomplete="username" required></div>
       <div class="field"><label for="lg-pass">Kata sandi</label><input class="input" id="lg-pass" name="password" type="password" autocomplete="current-password" required></div>
       <div class="err" id="lg-err"></div>
       <button class="btn primary block" type="submit" id="lg-btn">Masuk</button>
+      <p class="muted" style="margin:16px 0 0;font-size:13px">Belum punya akun? <a href="#" id="to-reg">Daftar</a> — akun aktif setelah disetujui admin.</p>
+    </form>
+    <form class="login-card hidden" id="reg-form" autocomplete="on">
+      <h2>Daftar akun</h2>
+      <p class="muted">Setelah mendaftar, minta administrator e-planner mengaktifkan akun Anda.</p>
+      <div class="field"><label for="rg-nama">Nama lengkap</label><input class="input" id="rg-nama" autocomplete="name" required></div>
+      <div class="field"><label for="rg-email">Email</label><input class="input" id="rg-email" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="rg-pass">Kata sandi (min. 8 karakter)</label><input class="input" id="rg-pass" type="password" minlength="8" autocomplete="new-password" required></div>
+      <div class="err" id="rg-err"></div>
+      <button class="btn primary block" type="submit" id="rg-btn">Daftar</button>
+      <p class="muted" style="margin:16px 0 0;font-size:13px">Sudah punya akun? <a href="#" id="to-login">Masuk</a></p>
     </form>
   </div>
 </section>
@@ -62,10 +73,14 @@
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.2/dist/d3.min.js" integrity="sha384-LxfWGZyh6PaLjBRPf7NWiEYs9Mn0UQ6ZmqbLLZhxlOBBNWF2a2K0Pfc5efkrNnhQ" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous" defer></script>
-<script src="assets/js/core.js?v=2"></script>
-<script src="assets/js/check.js?v=2"></script>
-<script src="assets/js/tree.js?v=2"></script>
-<script src="assets/js/views.js?v=2"></script>
-<script src="assets/js/main.js?v=2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script src="assets/js/config.js?v=4"></script>
+<script src="assets/js/seed.js?v=4"></script>
+<script src="assets/js/core.js?v=4"></script>
+<script src="assets/js/data.js?v=4"></script>
+<script src="assets/js/check.js?v=4"></script>
+<script src="assets/js/tree.js?v=4"></script>
+<script src="assets/js/views.js?v=4"></script>
+<script src="assets/js/main.js?v=4"></script>
 </body>
 </html>

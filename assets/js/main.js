@@ -63,6 +63,11 @@
 
   EP.refresh = async function () {
     await EP.load();
+    // Data contoh dimuat otomatis sekali saat admin pertama kali masuk ke database kosong
+    if (!EP.state.nodes.length && EP.state.settings.data_contoh === '1' && EP.can('admin') && window.EP_SEED && !EP._seeded) {
+      EP._seeded = true;
+      try { await EP.api('data_reset', { mode: 'contoh' }); await EP.load(); EP.toast('Data contoh dimuat'); } catch (e) { EP.toast(e.message, true); }
+    }
     shell();
     await route();
   };
@@ -71,7 +76,7 @@
     try {
       const me = await EP.api('me');
       if (me.settings && me.settings.nama_instansi) $('#login-instansi').textContent = me.settings.nama_instansi;
-      if (!me.user) return EP.showLogin();
+      if (!me.user) return EP.showLogin(me.pending || '');
       EP.state.user = me.user;
       await EP.refresh();
     } catch (e) {
@@ -91,6 +96,23 @@
       await EP.refresh();
     } catch (err) { $('#lg-err').textContent = err.message; }
     btn.disabled = false; btn.textContent = 'Masuk';
+  });
+
+  const showForm = (reg) => { $('#login-form').classList.toggle('hidden', reg); $('#reg-form').classList.toggle('hidden', !reg); };
+  $('#to-reg').addEventListener('click', (e) => { e.preventDefault(); showForm(true); });
+  $('#to-login').addEventListener('click', (e) => { e.preventDefault(); showForm(false); });
+  $('#reg-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#rg-btn'); btn.disabled = true; $('#rg-err').textContent = '';
+    try {
+      const r = await EP.api('register', { nama: $('#rg-nama').value, email: $('#rg-email').value, password: $('#rg-pass').value });
+      showForm(false);
+      $('#lg-user').value = $('#rg-email').value;
+      $('#lg-err').textContent = r.confirm
+        ? 'Pendaftaran berhasil. Buka email Anda dan klik tautan konfirmasi, lalu minta admin mengaktifkan akun.'
+        : 'Pendaftaran berhasil. Minta admin mengaktifkan akun Anda, lalu masuk.';
+    } catch (err) { $('#rg-err').textContent = err.message; }
+    btn.disabled = false;
   });
 
   $('#year-sel').addEventListener('change', (e) => { EP.state.year = e.target.value; EP.buildModel(); route(); });

@@ -1,26 +1,17 @@
 # e-planner — DLH Kabupaten Bengkalis
 
-Aplikasi web perencanaan kinerja: **Pohon Kinerja** (mind map cascading), **Master Cascading**
-(Visi → Misi → Tujuan RPJMD → Sasaran RPJMD → Tujuan DLH → Sasaran DLH → Program → Kegiatan → Sub Kegiatan → PK → Rencana Aksi,
-beserta indikator, target per tahun, pagu, PJ), **Impor/Ekspor RENAKSI (.xlsx)**,
-**Dashboard**, **Uji Keselarasan** (15 aturan otomatis, indikatif) dan **Cetak & Ekspor** (Excel, PNG/SVG, cetak A3, cadangan JSON).
+Aplikasi web perencanaan kinerja: **Pohon Kinerja** atas → bawah
+(Visi → Misi → Tujuan RPJMD → Sasaran RPJMD → Tujuan DLH → Sasaran DLH → Program → Kegiatan → Sub Kegiatan → PK → Rencana Aksi),
+**Master Cascading** (indikator, target per tahun, pagu, PJ), **Impor/Ekspor RENAKSI (.xlsx)**, **Dashboard**,
+**Uji Keselarasan** (17 aturan otomatis, indikatif) dan **Cetak & Ekspor** (Excel, PNG/SVG, cetak A3, cadangan JSON).
 
 ## Arsitektur
-- Frontend statis: `index.html`, `assets/` (JS vanilla; d3 & SheetJS dari jsDelivr + SRI)
-- Backend: `api/index.php` (PHP 8 + PDO MySQL), sesi cookie HttpOnly/SameSite=Strict, header CSRF `X-Eplanner`
-- Database: MySQL/MariaDB Hostinger — tabel dibuat & data contoh diisi otomatis pada permintaan pertama
-- Hosting: Hostinger (paket Premium), deploy dari GitHub
+- Frontend statis di **GitHub Pages** (`eplanner.dlhbengkalis.id`, lihat `CNAME`); JS vanilla, d3, SheetJS & supabase-js dari jsDelivr + SRI.
+- Backend **Supabase** (Postgres + Auth). Skema, RLS, dan fungsi RPC: `supabase/schema.sql`.
+- Kunci di `assets/js/config.js` adalah *publishable key* (memang publik); akses data dijaga Row Level Security.
 
-## Pemasangan pertama
-Buka `/install.php`, masukkan token pemasangan (diberikan terpisah; hanya hash-nya di repo), kredensial database, dan akun admin.
-Halaman ini menulis `public_html/_private/config.php` lalu menonaktifkan dirinya.
-
-## Konfigurasi server (TIDAK di-commit)
-Salin `config.sample.php` ke salah satu lokasi berikut lalu isi kredensial:
-1. `/home/<user>/domains/<domain>/eplanner-config.php` (di luar public_html — disarankan), atau
-2. `public_html/_private/config.php` (diblokir `.htaccess`, di-ignore git)
-
-## Peran
-`admin` (semua + pengguna, pengaturan, reset/impor) · `editor` (ubah data) · `viewer` (baca)
+## Pengguna & peran
+Pengguna mendaftar sendiri dari halaman masuk; akun **tidak aktif** sampai admin mengaktifkan dan memberi peran di menu Pengaturan.
+`admin` (semua + pengguna, pengaturan, reset/impor) · `editor` (ubah data) · `viewer` (baca).
 
 > Data contoh hanya ilustrasi. Kode/nomenklatur wajib diverifikasi dengan Kepmendagri kodefikasi nomenklatur terbaru dan SIPD.
