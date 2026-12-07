@@ -288,3 +288,7 @@ body.tree-full .content{padding:12px 14px}
 .btn.bad:hover{background:#b91c1c}
 .btn.danger-solid{background:#b42318;border-color:#b42318;color:#fff}
 .btn.danger-solid:hover{background:#912018}
+.isi-row[draggable=true]{cursor:grab}.isi-row.dragging{opacity:.4}.isi-row{position:relative}
+.isi-row.dnd-before::before,.isi-row.dnd-after::after{content:'';position:absolute;left:0;right:0;height:3px;background:#2563eb;border-radius:2px;z-index:2}
+.isi-row.dnd-before::before{top:-1px}.isi-row.dnd-after::after{bottom:-1px}
+.isi-row.dnd-in{outline:2px solid #2563eb;outline-offset:-2px;background:#eff6ff}

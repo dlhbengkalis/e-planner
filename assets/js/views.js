@@ -98,26 +98,22 @@
         </div>
       </div>`;
 
+    const hasNm = EP.hasNomenklatur(level);
     const body = `
+      <div class="field"><label>Induk</label><select class="input" id="f-parent" disabled>${parentOpts(level)}</select></div>
       <div class="grid2">
-        <div class="field"><label>Level</label><select class="input" id="f-level">${L.map((lv) => `<option value="${lv}" ${lv === level ? 'selected' : ''}>${EP.LEVEL_LABEL[lv]}</option>`).join('')}</select></div>
-        <div class="field"><label>Induk</label><select class="input" id="f-parent">${parentOpts(level)}</select></div>
+        <div class="field" id="f-kodewrap" style="${hasNm ? '' : 'display:none'}"><label>Kode</label><input class="input mono" id="f-kode" value="${esc(node ? node.kode || '' : (parent && parent.kode ? parent.kode + '.' : ''))}" placeholder="mis. 2.11.11.1.01"></div>
+        <div class="field"><label>Urutan Tampil</label><input class="input mono" id="f-urut" type="number" value="${node ? node.urutan : (parent ? parent.children.length + 1 : EP.model.roots.length + 1)}"></div>
       </div>
-      <div class="grid2" id="f-nomwrap">
-        <div class="field"><label>Kode</label><input class="input mono" id="f-kode" value="${esc(node ? node.kode || '' : (parent && parent.kode ? parent.kode + '.' : ''))}" placeholder="mis. 2.11.11.1.01"></div>
-        <div class="field"><label>Nomenklatur</label><input class="input" id="f-nom" value="${esc(node ? node.nomenklatur || '' : '')}" placeholder="Sesuai Kepmendagri/SIPD"></div>
-      </div>
+      <div class="field" id="f-nomfield" style="${hasNm ? '' : 'display:none'}"><label>Nomenklatur</label><input class="input" id="f-nom" value="${esc(node ? node.nomenklatur || '' : '')}" placeholder="Sesuai Kepmendagri/SIPD"></div>
       <div class="field"><label>Pernyataan Kinerja</label><textarea class="input" id="f-kinerja" rows="2" placeholder="mis. Meningkatnya penanganan sampah rumah tangga">${esc(node ? node.kinerja : '')}</textarea></div>
-      <div class="grid2">
-        <div class="field"><label>Penanggung jawab (jabatan)</label><div id="f-pj-list"></div><div><button type="button" class="btn sm" id="f-addpj">${EP.icon('plus')} Tambah penanggung jawab</button></div><span class="hint">Boleh lebih dari satu.</span></div>
-        <div class="field"><label>Urutan tampil</label><input class="input mono" id="f-urut" type="number" value="${node ? node.urutan : (parent ? parent.children.length + 1 : EP.model.roots.length + 1)}"></div>
-      </div>
-      <div id="f-paguwrap"><div class="sec-title">Pagu sub kegiatan (Rp)</div>
+      <div id="f-paguwrap" style="${level === 'subkegiatan' ? '' : 'display:none'}"><div class="sec-title">Pagu sub kegiatan (Rp)</div>
         <div class="years" style="margin-bottom:14px">${years.map((yy) => `<div class="field"><label>${yy}</label><input class="input mono" data-p="${yy}" inputmode="numeric" value="${node && node.pagu && node.pagu[yy] ? Math.round(node.pagu[yy]).toLocaleString('id-ID') : ''}"></div>`).join('')}</div>
       </div>
       <div class="sec-title" style="margin-top:8px">Indikator kinerja <span class="muted" style="font-weight:400">(target per tahun periode ${years[0]}–${years[years.length - 1]})</span></div>
       <div id="f-inds"></div>
       <button class="btn sm" id="f-addind">${EP.icon('plus')} Tambah indikator</button>
+      <div class="field" style="margin-top:14px"><label>${hasNm ? 'Penanggung Jawab ' + EP.LEVEL_LABEL[level] : 'Pejabat Penanggung Jawab'}</label><div id="f-pj-list"></div><div><button type="button" class="btn sm" id="f-addpj">${EP.icon('plus')} Tambah penanggung jawab</button></div><span class="hint">Boleh lebih dari satu.</span></div>
       <div class="field" style="margin-top:14px"><label>Catatan</label><textarea class="input" id="f-cat" rows="2" placeholder="${esc(opts.noteHint || '')}">${esc(node ? node.catatan || '' : '')}</textarea></div>
       <div class="err" id="f-err" style="margin-top:12px"></div>`;
 
@@ -128,9 +124,6 @@
       onMount: (m) => {
         const $ = (s) => m.el.querySelector(s);
         const sync = () => {
-          const lv = $('#f-level').value;
-          $('#f-nomwrap').style.display = EP.hasNomenklatur(lv) ? '' : 'none';
-          $('#f-paguwrap').style.display = lv === 'subkegiatan' ? '' : 'none';
         };
         const readInds = () => {
           m.el.querySelectorAll('.ind-edit').forEach((el) => {
@@ -143,7 +136,7 @@
           $('#f-inds').innerHTML = inds.map(indHtml).join('') || '<p class="muted" style="margin:0 0 10px">Belum ada indikator.</p>';
         };
         const mark = () => {
-          const lv = $('#f-level').value, ro = opts.canEdit === false;
+          const lv = level, ro = opts.canEdit === false;
           const bad = (el, on) => { if (el) el.classList.toggle('bad', !ro && !!on); };
           if (EP.hasNomenklatur(lv)) { bad($('#f-kode'), !$('#f-kode').value.trim()); bad($('#f-nom'), !$('#f-nom').value.trim()); }
           const needPj = !EP.isRpjmd(lv) && !EP.isRenaksi(lv);
@@ -165,7 +158,6 @@
           const b = e.target.closest('[data-pjrm]'); if (!b) return;
           const v = readPjs(); v.splice(+b.dataset.pjrm, 1); pjs.length = 0; pjs.push(...(v.length ? v : [''])); drawPjs(); mark();
         });
-        $('#f-level').onchange = () => { $('#f-parent').innerHTML = parentOpts($('#f-level').value); sync(); mark(); };
         $('#f-addind').onclick = () => { readInds(); inds.push({ nama: '', satuan: '', jenis: '', baseline: '', targets: {}, urutan: inds.length + 1 }); drawInds(); mark(); };
         $('#f-inds').addEventListener('click', (e) => {
           const b = e.target.closest('[data-rm]'); if (!b) return;
@@ -176,7 +168,7 @@
         $('#f-save').onclick = async () => {
           readInds();
           const err = $('#f-err'); err.textContent = '';
-          const lv = $('#f-level').value;
+          const lv = level;
           const pagu = {};
           if (lv === 'subkegiatan') m.el.querySelectorAll('[data-p]').forEach((inp) => (pagu[inp.dataset.p] = EP.parseNum(inp.value)));
           const payload = {
@@ -250,7 +242,7 @@
         const own = hasKids
           ? `<span class="tt-g own${d > 0 ? ' arm' : ''}${open ? ' s' : ''}"><button class="tt-box" data-tog="${n.id}" aria-label="${open ? 'Tutup' : 'Buka'}" title="${open ? 'Tutup' : 'Buka'} ${n.children.length} turunan">${open ? '−' : '+'}</button></span>`
           : `<span class="tt-g own${d > 0 ? ' arm' : ''} leaf"><i class="tt-dot" style="background:${EP.LEVEL_COLOR[n.level]}"></i></span>`;
-        rows.push(`<div class="isi-row tt-row ${IS.sel === n.id ? 'on' : ''}" data-id="${n.id}">
+        rows.push(`<div class="isi-row tt-row ${IS.sel === n.id ? 'on' : ''}" data-id="${n.id}"${canEdit && !q ? ' draggable="true"' : ''}>
           <div class="tt-main">${guides}${own}
             <span class="isi-lv" style="color:${EP.LEVEL_COLOR[n.level]};background:${EP.LEVEL_COLOR[n.level]}14">${EP.LEVEL_LABEL[n.level]}</span>
             <span class="isi-t" title="${esc(EP.title(n))}">${n.kode ? `<b class="mono">${esc(n.kode)}</b> ` : n.level === 'rencana_aksi' ? `<b class="mono">${n.urutan}.</b> ` : ''}${esc(EP.title(n))}</span>
@@ -298,6 +290,43 @@
       const ad = EP.$('#is-down'); if (ad) ad.onclick = () => { IS.add = { parent: n.id }; drawDetail(); };
       const ar = EP.$('#is-right'); if (ar) ar.onclick = () => { IS.add = { parent: n.parent ? n.parent.id : null }; drawDetail(); };
     };
+    // Drag & drop: pindah/urutkan node langsung di pohon
+    let dragId = null;
+    const dropInfo = (e) => {
+      const row = e.target.closest('.isi-row'); if (!row || dragId == null) return null;
+      const D = EP.model.byId.get(dragId), T = EP.model.byId.get(+row.dataset.id);
+      if (!D || !T || D === T || EP.path(T).includes(D)) return null;
+      const r = row.getBoundingClientRect(), y = (e.clientY - r.top) / r.height;
+      let pos = y < 0.3 ? 'before' : y > 0.7 ? 'after' : 'in';
+      const li = (x) => L.indexOf(x.level);
+      if (pos === 'in' && li(T) + 1 !== li(D)) pos = y < 0.5 ? 'before' : 'after';
+      if (pos !== 'in' && T.level !== D.level) return null;
+      return { row, D, T, pos };
+    };
+    const clearDnd = () => list.querySelectorAll('.dnd-before,.dnd-after,.dnd-in,.dragging').forEach((x) => x.classList.remove('dnd-before', 'dnd-after', 'dnd-in', 'dragging'));
+    list.addEventListener('dragstart', (e) => { const r = e.target.closest('.isi-row'); if (!r) return; dragId = +r.dataset.id; r.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(dragId)); } catch (x) { } });
+    list.addEventListener('dragend', () => { dragId = null; clearDnd(); });
+    list.addEventListener('dragover', (e) => {
+      const d = dropInfo(e); list.querySelectorAll('.dnd-before,.dnd-after,.dnd-in').forEach((x) => x.classList.remove('dnd-before', 'dnd-after', 'dnd-in'));
+      if (!d) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; d.row.classList.add('dnd-' + d.pos);
+    });
+    list.addEventListener('drop', async (e) => {
+      const d = dropInfo(e); clearDnd(); if (!d) return; e.preventDefault(); dragId = null;
+      const { D, T, pos } = d;
+      const newPar = pos === 'in' ? T : T.parent;
+      const sibs = (newPar ? newPar.children : EP.model.roots).filter((x) => x !== D);
+      const at = pos === 'in' ? sibs.length : sibs.indexOf(T) + (pos === 'after' ? 1 : 0);
+      sibs.splice(at, 0, D);
+      try {
+        for (let i = 0; i < sibs.length; i++) {
+          const x = sibs[i], pid = newPar ? newPar.id : null;
+          if (x === D || x.urutan !== i + 1 || (x.parent ? x.parent.id : null) !== pid)
+            await EP.api('node_save', { id: x.id, level: x.level, parent_id: pid, kode: x.kode, nomenklatur: x.nomenklatur, kinerja: x.kinerja, pj: x.pj, pagu: x.pagu, urutan: i + 1, catatan: x.catatan });
+        }
+        if (newPar) IS.open.add(newPar.id);
+        IS.sel = D.id; EP.toast('Node dipindahkan'); await EP.refresh();
+      } catch (err) { EP.toast(err.message, true); }
+    });
     drawTree(); drawDetail();
     const on = list.querySelector('.isi-row.on'); if (on) on.scrollIntoView({ block: 'nearest' });
     list.addEventListener('click', (e) => {
