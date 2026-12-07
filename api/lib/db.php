@@ -9,7 +9,7 @@ declare(strict_types=1);
  *   3. <public_html>/_private/config.php     (diblokir .htaccess, di-ignore git)
  */
 
-const EP_LEVELS = ['sasaran_rpjmd', 'tujuan', 'sasaran', 'program', 'kegiatan', 'subkegiatan'];
+const EP_LEVELS = ['visi', 'misi', 'tujuan_rpjmd', 'sasaran_rpjmd', 'tujuan', 'sasaran', 'program', 'kegiatan', 'subkegiatan', 'pk', 'rencana_aksi'];
 
 function ep_config(): array
 {

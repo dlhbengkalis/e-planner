@@ -1,7 +1,8 @@
 # e-planner — DLH Kabupaten Bengkalis
 
 Aplikasi web perencanaan kinerja: **Pohon Kinerja** (mind map cascading), **Master Cascading**
-(Sasaran RPJMD → Tujuan → Sasaran → Program → Kegiatan → Sub Kegiatan, beserta indikator, target per tahun, pagu, PJ),
+(Visi → Misi → Tujuan RPJMD → Sasaran RPJMD → Tujuan DLH → Sasaran DLH → Program → Kegiatan → Sub Kegiatan → PK → Rencana Aksi,
+beserta indikator, target per tahun, pagu, PJ), **Impor/Ekspor RENAKSI (.xlsx)**,
 **Dashboard**, **Uji Keselarasan** (15 aturan otomatis, indikatif) dan **Cetak & Ekspor** (Excel, PNG/SVG, cetak A3, cadangan JSON).
 
 ## Arsitektur
@@ -9,6 +10,10 @@ Aplikasi web perencanaan kinerja: **Pohon Kinerja** (mind map cascading), **Mast
 - Backend: `api/index.php` (PHP 8 + PDO MySQL), sesi cookie HttpOnly/SameSite=Strict, header CSRF `X-Eplanner`
 - Database: MySQL/MariaDB Hostinger — tabel dibuat & data contoh diisi otomatis pada permintaan pertama
 - Hosting: Hostinger (paket Premium), deploy dari GitHub
+
+## Pemasangan pertama
+Buka `/install.php`, masukkan token pemasangan (diberikan terpisah; hanya hash-nya di repo), kredensial database, dan akun admin.
+Halaman ini menulis `public_html/_private/config.php` lalu menonaktifkan dirinya.
 
 ## Konfigurasi server (TIDAK di-commit)
 Salin `config.sample.php` ke salah satu lokasi berikut lalu isi kredensial:
