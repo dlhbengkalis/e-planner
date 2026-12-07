@@ -249,6 +249,8 @@
       dh.innerHTML = `${EP.lvBadge(n.level)}<h3 style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${n.kode ? esc(n.kode) + ' · ' : ''}Detail</h3><div class="spacer"></div>
         <button class="btn sm" id="is-view" title="Lihat ringkasan">${EP.icon('open')} Ringkasan</button>
         ${canEdit && next ? `<button class="btn sm primary" id="is-add">${EP.icon('plus')} Tambah ${EP.LEVEL_LABEL[next]}</button>` : ''}
+        ${canEdit ? `<button class="btn sm" id="is-right" title="Tambah sejajar (ke samping)">${(EP.tree || {}).ARROW_R || '→'} Tambah ${EP.LEVEL_LABEL[n.level]}</button>` : ''}
+        ${canEdit && next ? `<button class="btn sm" id="is-down" title="Tambah turunan (ke bawah)">${(EP.tree || {}).ARROW_D || '↓'} Tambah ${EP.LEVEL_LABEL[next]}</button>` : ''}
         ${canEdit ? `<button class="btn sm danger" id="is-del">${EP.icon('trash')} Hapus</button>` : ''}`;
       const iss = EP.issuesByNode.get(n.id) || [];
       db.innerHTML = `
@@ -260,6 +262,8 @@
       EP.views.editNode(n, null, { target: EP.$('#is-form'), canEdit, onCancel: () => drawDetail() });
       EP.$('#is-view').onclick = () => EP.openDrawer(n);
       const a = EP.$('#is-add'); if (a) a.onclick = () => { IS.add = { parent: n.id }; drawDetail(); };
+      const ad = EP.$('#is-down'); if (ad) ad.onclick = () => { IS.add = { parent: n.id }; drawDetail(); };
+      const ar = EP.$('#is-right'); if (ar) ar.onclick = () => { IS.add = { parent: n.parent ? n.parent.id : null }; drawDetail(); };
       const dl = EP.$('#is-del'); if (dl) dl.onclick = async () => {
         const desc = EP.flat().filter((x) => EP.path(x).includes(n)).length - 1;
         if (!confirm(`Hapus "${EP.title(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Tindakan ini tidak dapat dibatalkan.`)) return;

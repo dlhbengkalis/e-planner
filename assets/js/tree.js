@@ -3,7 +3,7 @@
   'use strict';
   const EP = window.EP;
   const FONT = '"SF Pro Display","SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif';
-  const W = 280, PAD = 12, HGAP = 22, VGAP = 64, INDENT = 26, STACKGAP = 12;
+  const W = 280, PAD = 12, HGAP = 22, VGAP = 64, INDENT = 26, STACKGAP = 32;
   const T = {
     st: { collapsed: new Set(), showInd: true, showPagu: true, showPj: false, stack: true, depth: 10, rootId: '', q: '', initDone: false },
     zoom: null, svg: null, layer: null, last: null
@@ -13,6 +13,7 @@
   // ikon panah & gaya layar penuh dipasang di sini (tanpa mengubah core.js / app.css)
   const arrow = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const ARROW_R = arrow('<path d="M5 12h14M13 6l6 6-6 6"/>'), ARROW_D = arrow('<path d="M12 5v14M6 13l6 6 6-6"/>');
+  T.ARROW_R = ARROW_R; T.ARROW_D = ARROW_D;
   if (!document.getElementById('tree-extra-css')) {
     const st = document.createElement('style');
     st.id = 'tree-extra-css';
@@ -366,8 +367,9 @@
       </div>
       <div class="drawer-f">
         ${EP.canEdit() ? `<button class="btn primary" data-dedit>${EP.icon('edit')} Edit</button>` : ''}
-        ${EP.canEdit() && n.level !== 'rencana_aksi' ? `<button class="btn" data-dadd title="Tambah turunan (ke bawah)">${ARROW_D} Tambah ${EP.LEVEL_LABEL[EP.LEVELS[EP.LEVELS.indexOf(n.level) + 1]]}</button>` : ''}
+        ${EP.canEdit() && n.level !== 'rencana_aksi' ? `<button class="btn" data-dadd title="Tambah turunan">${EP.icon('plus')} Tambah ${EP.LEVEL_LABEL[EP.LEVELS[EP.LEVELS.indexOf(n.level) + 1]]}</button>` : ''}
         ${EP.canEdit() ? `<button class="btn" data-dright title="Tambah sejajar (ke samping)">${ARROW_R} Tambah ${EP.LEVEL_LABEL[n.level]}</button>` : ''}
+        ${EP.canEdit() && n.level !== 'rencana_aksi' ? `<button class="btn" data-ddown title="Tambah turunan (ke bawah)">${ARROW_D} Tambah ${EP.LEVEL_LABEL[EP.LEVELS[EP.LEVELS.indexOf(n.level) + 1]]}</button>` : ''}
         <button class="btn" data-dfocus>${EP.icon('tree')} Fokus cabang ini</button>
       </div>`;
     d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
@@ -375,6 +377,7 @@
     d.querySelector('[data-dclose]').onclick = close;
     const e1 = d.querySelector('[data-dedit]'); if (e1) e1.onclick = () => { close(); EP.views.editNode(n); };
     const e2 = d.querySelector('[data-dadd]'); if (e2) e2.onclick = () => { close(); EP.views.editNode(null, n, T.afterSave(n)); };
+    const e4 = d.querySelector('[data-ddown]'); if (e4) e4.onclick = () => { close(); EP.views.editNode(null, n, T.afterSave(n)); };
     const e3 = d.querySelector('[data-dright]'); if (e3) e3.onclick = () => { close(); EP.views.editNode(null, n.parent, T.afterSave(n.parent)); };
     d.querySelector('[data-dfocus]').onclick = () => {
       close();
