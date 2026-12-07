@@ -1,0 +1,173 @@
+/* e-planner — inti: state, API, model data, utilitas */
+(function () {
+  'use strict';
+  const EP = (window.EP = { state: { user: null, settings: {}, nodes: [], ind: [], year: null }, views: {} });
+
+  EP.LEVELS = ['sasaran_rpjmd', 'tujuan', 'sasaran', 'program', 'kegiatan', 'subkegiatan'];
+  EP.LEVEL_LABEL = {
+    sasaran_rpjmd: 'Sasaran RPJMD', tujuan: 'Tujuan PD', sasaran: 'Sasaran PD',
+    program: 'Program', kegiatan: 'Kegiatan', subkegiatan: 'Sub Kegiatan'
+  };
+  EP.LEVEL_COLOR = {
+    sasaran_rpjmd: '#334155', tujuan: '#0B3D91', sasaran: '#006EFF',
+    program: '#0E9F8E', kegiatan: '#D98A00', subkegiatan: '#7C5CFC'
+  };
+  EP.JENIS = { impact: 'Dampak', outcome: 'Hasil (outcome)', output: 'Keluaran (output)' };
+  EP.ROLE = { admin: 'Administrator', editor: 'Editor', viewer: 'Pembaca' };
+  EP.hasNomenklatur = (lv) => ['program', 'kegiatan', 'subkegiatan'].includes(lv);
+
+  /* ---------- API ---------- */
+  EP.api = async function (r, body) {
+    const opt = body === undefined
+      ? { credentials: 'same-origin' }
+      : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Eplanner': '1' }, body: JSON.stringify(body) };
+    let res, j;
+    try { res = await fetch('api/index.php?r=' + encodeURIComponent(r), opt); }
+    catch (e) { throw new Error('Tidak dapat terhubung ke server. Periksa koneksi internet.'); }
+    try { j = await res.json(); } catch (e) { throw new Error('Server tidak merespons dengan benar (' + res.status + ').'); }
+    if (res.status === 401 && r !== 'login' && r !== 'me') { EP.showLogin && EP.showLogin('Sesi berakhir. Silakan masuk kembali.'); }
+    if (!j.ok) throw new Error(j.error || 'Permintaan gagal.');
+    return j;
+  };
+
+  EP.load = async function () {
+    const j = await EP.api('data');
+    EP.state.nodes = j.nodes; EP.state.ind = j.indikator; EP.state.settings = j.settings;
+    if (!EP.state.year || !EP.years().includes(EP.state.year)) EP.state.year = String(j.settings.tahun_aktif || EP.years()[0]);
+    EP.buildModel();
+    return j;
+  };
+
+  EP.years = function () {
+    const s = EP.state.settings, a = +s.periode_awal || 2025, z = +s.periode_akhir || a + 4, out = [];
+    for (let y = a; y <= z; y++) out.push(String(y));
+    return out;
+  };
+
+  /* ---------- Model ---------- */
+  EP.buildModel = function () {
+    const byId = new Map(), roots = [];
+    EP.state.nodes.forEach((n) => byId.set(n.id, Object.assign(n, { children: [], inds: [], parent: null })));
+    EP.state.ind.forEach((i) => { const n = byId.get(i.node_id); if (n) n.inds.push(i); });
+    EP.state.nodes.forEach((n) => {
+      const p = n.parent_id != null ? byId.get(n.parent_id) : null;
+      if (p) { n.parent = p; p.children.push(n); } else roots.push(n);
+    });
+    const sortFn = (a, b) => (a.urutan - b.urutan) || String(a.kode || '').localeCompare(String(b.kode || ''), 'id', { numeric: true }) || a.id - b.id;
+    const years = EP.years();
+    const walk = (n, depth) => {
+      n.depth = depth;
+      n.children.sort(sortFn);
+      n.inds.sort((a, b) => a.urutan - b.urutan || a.id - b.id);
+      n.paguTotal = {};
+      years.forEach((y) => (n.paguTotal[y] = 0));
+      n.children.forEach((c) => {
+        walk(c, depth + 1);
+        years.forEach((y) => (n.paguTotal[y] += c.paguTotal[y] || 0));
+      });
+      if (!n.children.length || n.level === 'subkegiatan') {
+        years.forEach((y) => (n.paguTotal[y] += +(n.pagu && n.pagu[y]) || 0));
+      }
+    };
+    roots.sort(sortFn).forEach((r) => walk(r, 0));
+    EP.model = { byId, roots };
+    EP.issues = EP.check ? EP.check() : [];
+    EP.issuesByNode = new Map();
+    EP.issues.forEach((is) => {
+      if (!EP.issuesByNode.has(is.nodeId)) EP.issuesByNode.set(is.nodeId, []);
+      EP.issuesByNode.get(is.nodeId).push(is);
+    });
+  };
+
+  EP.flat = function (filterFn) {
+    const out = [];
+    const walk = (n) => { if (!filterFn || filterFn(n)) out.push(n); n.children.forEach(walk); };
+    EP.model.roots.forEach(walk);
+    return out;
+  };
+  EP.path = function (n) { const p = []; let c = n; while (c) { p.unshift(c); c = c.parent; } return p; };
+  EP.title = (n) => (EP.hasNomenklatur(n.level) && n.nomenklatur) ? n.nomenklatur : n.kinerja;
+  EP.can = (...roles) => !!EP.state.user && roles.includes(EP.state.user.role);
+  EP.canEdit = () => EP.can('admin', 'editor');
+
+  /* ---------- Utilitas ---------- */
+  EP.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  EP.rp = (n) => 'Rp ' + Math.round(+n || 0).toLocaleString('id-ID');
+  EP.rpShort = function (n) {
+    n = +n || 0;
+    if (n >= 1e12) return 'Rp ' + (n / 1e12).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' T';
+    if (n >= 1e9) return 'Rp ' + (n / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' M';
+    if (n >= 1e6) return 'Rp ' + (n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt';
+    return EP.rp(n);
+  };
+  EP.parseNum = (s) => {
+    if (typeof s === 'number') return s;
+    s = String(s || '').replace(/[^\d,.-]/g, '');
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/\.(?=\d{3}(\D|$))/g, '');
+    return parseFloat(s) || 0;
+  };
+  EP.lvBadge = (lv) => `<span class="lv" style="background:${EP.LEVEL_COLOR[lv]}">${EP.LEVEL_LABEL[lv]}</span>`;
+  EP.$ = (sel, root) => (root || document).querySelector(sel);
+  EP.$$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+
+  let toastT;
+  EP.toast = function (msg, isErr) {
+    let t = EP.$('.toast');
+    if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+    t.textContent = msg; t.classList.toggle('err', !!isErr); t.style.display = 'block';
+    clearTimeout(toastT); toastT = setTimeout(() => (t.style.display = 'none'), isErr ? 5000 : 2600);
+  };
+
+  EP.modal = function ({ title, body, foot, size, onMount }) {
+    const root = EP.$('#modal-root');
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = `<div class="modal ${size || ''}" role="dialog" aria-modal="true">
+      <div class="modal-h"><h3>${title}</h3><button class="icon-btn" data-close aria-label="Tutup">${EP.icon('x')}</button></div>
+      <div class="modal-b">${body}</div>
+      ${foot !== false ? `<div class="modal-f">${foot || ''}</div>` : ''}</div>`;
+    root.appendChild(bg);
+    const close = () => bg.remove();
+    bg.addEventListener('mousedown', (e) => { if (e.target === bg) close(); });
+    bg.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', close));
+    const esc = (e) => { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc); } };
+    document.addEventListener('keydown', esc);
+    const m = { el: bg, close };
+    onMount && onMount(m);
+    const first = bg.querySelector('input,select,textarea');
+    first && setTimeout(() => first.focus(), 30);
+    return m;
+  };
+
+  EP.download = function (filename, content, mime) {
+    const blob = content instanceof Blob ? content : new Blob([content], { type: mime || 'application/octet-stream' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  EP.stamp = () => { const d = new Date(), p = (x) => String(x).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
+
+  const I = {
+    dashboard: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+    tree: '<circle cx="5" cy="12" r="2.2"/><circle cx="19" cy="5" r="2.2"/><circle cx="19" cy="12" r="2.2"/><circle cx="19" cy="19" r="2.2"/><path d="M7.2 12H17M10 12c0-4 2-7 7-7M10 12c0 4 2 7 7 7"/>',
+    table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/>',
+    check: '<path d="M9 12l2 2 4-4"/><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>',
+    print: '<path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+    x: '<path d="M18 6L6 18M6 6l12 12"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+    chev: '<path d="M6 9l6 6 6-6"/>',
+    download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+    upload: '<path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>',
+    expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    collapse: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+    image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
+    file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+    open: '<path d="M14 3h7v7M10 14L21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/>'
+  };
+  EP.icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[k] || ''}</svg>`;
+})();
