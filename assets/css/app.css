@@ -292,3 +292,4 @@ body.tree-full .content{padding:12px 14px}
 .isi-row.dnd-before::before,.isi-row.dnd-after::after{content:'';position:absolute;left:0;right:0;height:3px;background:#2563eb;border-radius:2px;z-index:2}
 .isi-row.dnd-before::before{top:-1px}.isi-row.dnd-after::after{bottom:-1px}
 .isi-row.dnd-in{outline:2px solid #2563eb;outline-offset:-2px;background:#eff6ff}
+.btn.bad{background:#b42318;border-color:#b42318;color:#fff}.btn.bad:hover{background:#912018}
