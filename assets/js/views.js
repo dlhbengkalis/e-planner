@@ -244,6 +244,7 @@
             <span class="isi-lv" style="color:${EP.LEVEL_COLOR[n.level]};background:${EP.LEVEL_COLOR[n.level]}14">${EP.LEVEL_LABEL[n.level]}</span>
             <span class="isi-t" title="${esc(EP.title(n))}">${n.kode ? `<b class="mono">${esc(n.kode)}</b> ` : n.level === 'rencana_aksi' ? `<b class="mono">${n.urutan}.</b> ` : ''}${esc(EP.title(n))}</span>
             ${iss ? `<span class="isi-iss" title="${iss} catatan keselarasan">${iss}</span>` : ''}
+            ${EP.canEdit() && n.level !== 'rencana_aksi' ? `<button class="tt-add" data-addkid="${n.id}" title="Tambah ${EP.LEVEL_LABEL[L[L.indexOf(n.level) + 1]]}" aria-label="Tambah turunan">+</button>` : ''}
           </div>
         </div>`);
         if (open) kids.forEach((c, i) => walk(c, d + 1, lasts.concat([i === kids.length - 1])));
@@ -293,6 +294,8 @@
     drawTree(); drawDetail();
     const on = list.querySelector('.isi-row.on'); if (on) on.scrollIntoView({ block: 'nearest' });
     list.addEventListener('click', (e) => {
+      const ak = e.target.closest('[data-addkid]');
+      if (ak) { e.stopPropagation(); IS.sel = +ak.dataset.addkid; IS.open.add(IS.sel); IS.add = { parent: IS.sel }; drawTree(); drawDetail(); return; }
       const t = e.target.closest('[data-tog]');
       if (t) { const id = +t.dataset.tog; IS.open.has(id) ? IS.open.delete(id) : IS.open.add(id); drawTree(); return; }
       const r = e.target.closest('.isi-row'); if (r) select(+r.dataset.id);
