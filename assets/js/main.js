@@ -1,0 +1,109 @@
+/* e-planner — router, login, kerangka aplikasi */
+(function () {
+  'use strict';
+  const EP = window.EP, $ = EP.$;
+
+  const ROUTES = [
+    { path: 'dashboard', label: 'Dashboard', icon: 'dashboard', sec: 'Kinerja' },
+    { path: 'pohon', label: 'Pohon Kinerja', icon: 'tree' },
+    { path: 'master', label: 'Master Cascading', icon: 'table' },
+    { path: 'keselarasan', label: 'Uji Keselarasan', icon: 'check' },
+    { path: 'ekspor', label: 'Cetak & Ekspor', icon: 'print', sec: 'Keluaran' },
+    { path: 'pengaturan', label: 'Pengaturan', icon: 'settings', sec: 'Sistem', admin: true }
+  ];
+
+  EP.showLogin = function (msg) {
+    EP.state.user = null;
+    EP.model = null;
+    $('#app').classList.add('hidden');
+    $('#login').classList.remove('hidden');
+    $('#lg-err').textContent = msg || '';
+    setTimeout(() => $('#lg-user').focus(), 50);
+  };
+
+  function buildNav() {
+    $('#nav').innerHTML = ROUTES.filter((r) => !r.admin || EP.can('admin')).map((r) =>
+      `${r.sec ? `<div class="nav-sec">${r.sec}</div>` : ''}<a href="#/${r.path}" data-path="${r.path}">${EP.icon(r.icon)}<span>${r.label}</span></a>`).join('');
+  }
+
+  function shell() {
+    const u = EP.state.user, s = EP.state.settings;
+    $('#login').classList.add('hidden');
+    $('#app').classList.remove('hidden');
+    $('#user-name').textContent = u.nama;
+    $('#user-role').textContent = EP.ROLE[u.role];
+    $('#avatar').textContent = (u.nama || u.username).trim().charAt(0).toUpperCase();
+    $('#top-instansi').textContent = s.nama_instansi || '';
+    $('#side-foot').textContent = (s.dokumen || '') + ' · v1.0';
+    $('#year-sel').innerHTML = EP.years().map((y) => `<option ${y === EP.state.year ? 'selected' : ''}>${y}</option>`).join('');
+    buildNav();
+  }
+
+  async function route() {
+    if (!EP.state.user || !EP.model) return;
+    const path = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('?')[0];
+    const r = ROUTES.find((x) => x.path === path && (!x.admin || EP.can('admin'))) || ROUTES[0];
+    $('#page-title').textContent = r.label;
+    document.title = r.label + ' · e-planner';
+    EP.$$('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.path === r.path));
+    $('#side').classList.remove('open');
+    $('#drawer').classList.remove('open');
+    $('#modal-root').innerHTML = '';
+    const view = $('#view');
+    const banner = EP.state.settings.data_contoh === '1'
+      ? `<div class="banner">⚠️<div><b>DATA CONTOH.</b> Kode, nomenklatur, baseline, target, dan pagu yang tampil hanya ilustrasi — bukan data resmi DLH. Ganti melalui Master Cascading, impor cadangan, atau kosongkan di Pengaturan. Verifikasi kode/nomenklatur dengan Kepmendagri kodefikasi terbaru dan SIPD.</div></div>` : '';
+    view.innerHTML = '';
+    const inner = document.createElement('div');
+    view.innerHTML = banner;
+    view.appendChild(inner);
+    try { await EP.views[r.path](inner); }
+    catch (e) { console.error(e); inner.innerHTML = `<div class="card card-b">Terjadi kesalahan saat menampilkan halaman: ${EP.esc(e.message)}</div>`; }
+  }
+  EP.route = route;
+
+  EP.refresh = async function () {
+    await EP.load();
+    shell();
+    await route();
+  };
+
+  async function start() {
+    try {
+      const me = await EP.api('me');
+      if (me.settings && me.settings.nama_instansi) $('#login-instansi').textContent = me.settings.nama_instansi;
+      if (!me.user) return EP.showLogin();
+      EP.state.user = me.user;
+      await EP.refresh();
+    } catch (e) {
+      EP.showLogin(e.message);
+    }
+  }
+
+  $('#login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#lg-btn');
+    btn.disabled = true; btn.textContent = 'Memeriksa…'; $('#lg-err').textContent = '';
+    try {
+      const r = await EP.api('login', { username: $('#lg-user').value, password: $('#lg-pass').value });
+      EP.state.user = r.user;
+      $('#lg-pass').value = '';
+      if (!location.hash) location.hash = '#/dashboard';
+      await EP.refresh();
+    } catch (err) { $('#lg-err').textContent = err.message; }
+    btn.disabled = false; btn.textContent = 'Masuk';
+  });
+
+  $('#year-sel').addEventListener('change', (e) => { EP.state.year = e.target.value; EP.buildModel(); route(); });
+  $('#user-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#user-menu').classList.toggle('hidden'); });
+  document.addEventListener('click', () => $('#user-menu').classList.add('hidden'));
+  $('#user-menu').addEventListener('click', async (e) => {
+    const act = e.target.dataset.act;
+    if (act === 'logout') { try { await EP.api('logout', {}); } catch (_) { } EP.showLogin('Anda telah keluar.'); }
+    if (act === 'pwd') EP.views.password();
+  });
+  $('#menu-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#side').classList.toggle('open'); });
+  window.addEventListener('hashchange', route);
+  window.addEventListener('resize', () => { if (location.hash === '#/pohon' && EP.tree.svg) EP.tree.render(false); });
+
+  start();
+})();

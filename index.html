@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>e-planner · DLH Kabupaten Bengkalis</title>
+<meta name="theme-color" content="#006EFF">
+<link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/app.css?v=2">
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login" class="login hidden">
+  <div class="login-hero">
+    <div class="brand"><span class="brand-mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.5 12h4M11.5 12c0-4 2-7 5-7M11.5 12c0 4 2 7 5 7"/></svg></span> e-planner</div>
+    <div>
+      <h1>Perencanaan &amp; Pohon Kinerja dalam satu tempat</h1>
+      <p>Susun cascading tujuan, sasaran, program, kegiatan, dan sub kegiatan beserta indikator, target, dan pagu — lalu uji keselarasannya sebelum masuk Renstra, Renja, dan Perjanjian Kinerja.</p>
+    </div>
+    <div style="font-size:13px;opacity:.85" id="login-instansi">Dinas Lingkungan Hidup Kabupaten Bengkalis</div>
+    <svg class="deco" viewBox="0 0 400 300" fill="none" stroke="#fff" stroke-width="3"><circle cx="40" cy="150" r="22"/><circle cx="190" cy="70" r="18"/><circle cx="190" cy="230" r="18"/><circle cx="340" cy="30" r="14"/><circle cx="340" cy="110" r="14"/><circle cx="340" cy="190" r="14"/><circle cx="340" cy="270" r="14"/><path d="M62 150C120 150 120 70 172 70M62 150C120 150 120 230 172 230M208 70C270 70 270 30 326 30M208 70C270 70 270 110 326 110M208 230C270 230 270 190 326 190M208 230C270 230 270 270 326 270"/></svg>
+  </div>
+  <div class="login-form-wrap">
+    <form class="login-card" id="login-form" autocomplete="on">
+      <h2>Masuk</h2>
+      <p class="muted">Gunakan akun yang diberikan administrator.</p>
+      <div class="field"><label for="lg-user">Nama pengguna</label><input class="input" id="lg-user" name="username" autocomplete="username" required></div>
+      <div class="field"><label for="lg-pass">Kata sandi</label><input class="input" id="lg-pass" name="password" type="password" autocomplete="current-password" required></div>
+      <div class="err" id="lg-err"></div>
+      <button class="btn primary block" type="submit" id="lg-btn">Masuk</button>
+    </form>
+  </div>
+</section>
+
+<!-- APP -->
+<div id="app" class="shell hidden">
+  <aside class="side" id="side">
+    <div class="brand"><span class="brand-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.5 12h4M11.5 12c0-4 2-7 5-7M11.5 12c0 4 2 7 5 7"/></svg></span> e-planner</div>
+    <nav class="nav" id="nav"></nav>
+    <div class="foot" id="side-foot"></div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <button class="icon-btn menu-btn" id="menu-btn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div><h1 id="page-title">Dashboard</h1><div class="instansi" id="top-instansi"></div></div>
+      <div class="spacer"></div>
+      <label class="chip">Tahun <select id="year-sel" aria-label="Tahun anggaran"></select></label>
+      <button class="user-btn" id="user-btn"><span class="avatar" id="avatar">A</span><span style="text-align:left"><div style="font-weight:600;font-size:13px" id="user-name"></div><div class="muted" style="font-size:11.5px" id="user-role"></div></span></button>
+      <div class="user-menu hidden" id="user-menu">
+        <button data-act="pwd">Ganti kata sandi</button>
+        <button data-act="logout">Keluar</button>
+      </div>
+    </header>
+    <main class="content" id="view"></main>
+  </div>
+</div>
+
+<aside class="drawer" id="drawer" aria-hidden="true"></aside>
+<div id="modal-root"></div>
+<div id="print-area"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.2/dist/d3.min.js" integrity="sha384-LxfWGZyh6PaLjBRPf7NWiEYs9Mn0UQ6ZmqbLLZhxlOBBNWF2a2K0Pfc5efkrNnhQ" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous" defer></script>
+<script src="assets/js/core.js?v=2"></script>
+<script src="assets/js/check.js?v=2"></script>
+<script src="assets/js/tree.js?v=2"></script>
+<script src="assets/js/views.js?v=2"></script>
+<script src="assets/js/main.js?v=2"></script>
+</body>
+</html>
