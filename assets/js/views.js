@@ -109,7 +109,7 @@
       </div>
       <div class="field"><label>Pernyataan kinerja / uraian (visi, misi, tujuan, sasaran)</label><textarea class="input" id="f-kinerja" rows="2" placeholder="mis. Meningkatnya penanganan sampah rumah tangga">${esc(node ? node.kinerja : '')}</textarea><span class="hint">Rumuskan sebagai kondisi/hasil yang ingin dicapai.</span></div>
       <div class="grid2">
-        <div class="field"><label>Penanggung jawab (jabatan)</label><textarea class="input" id="f-pj" rows="2" placeholder="Satu jabatan per baris">${esc(node ? node.pj || '' : '')}</textarea><span class="hint">Boleh lebih dari satu — tulis satu jabatan per baris (Enter).</span></div>
+        <div class="field"><label>Penanggung jawab (jabatan)</label><div id="f-pj-list"></div><div><button type="button" class="btn sm" id="f-addpj">${EP.icon('plus')} Tambah penanggung jawab</button></div><span class="hint">Boleh lebih dari satu.</span></div>
         <div class="field"><label>Urutan tampil</label><input class="input mono" id="f-urut" type="number" value="${node ? node.urutan : (parent ? parent.children.length + 1 : EP.model.roots.length + 1)}"></div>
       </div>
       <div id="f-paguwrap"><div class="sec-title">Pagu sub kegiatan (Rp)</div>
@@ -143,6 +143,18 @@
           $('#f-inds').innerHTML = inds.map(indHtml).join('') || '<p class="muted" style="margin:0 0 10px">Belum ada indikator.</p>';
         };
         drawInds(); sync();
+        const pjs = String(node ? node.pj || '' : '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+        if (!pjs.length) pjs.push('');
+        const readPjs = () => Array.from(m.el.querySelectorAll('[data-pj]')).map((i) => i.value);
+        const drawPjs = () => {
+          $('#f-pj-list').innerHTML = pjs.map((v, k) => `<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input class="input" data-pj value="${esc(v)}" placeholder="mis. Kepala Bidang …"><button type="button" class="icon-btn danger" data-pjrm="${k}" title="Hapus baris ini">${EP.icon('trash')}</button></div>`).join('');
+        };
+        drawPjs();
+        $('#f-addpj').onclick = () => { const v = readPjs(); pjs.length = 0; pjs.push(...v, ''); drawPjs(); const all = m.el.querySelectorAll('[data-pj]'); all[all.length - 1].focus(); };
+        $('#f-pj-list').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-pjrm]'); if (!b) return;
+          const v = readPjs(); v.splice(+b.dataset.pjrm, 1); pjs.length = 0; pjs.push(...(v.length ? v : [''])); drawPjs();
+        });
         $('#f-level').onchange = () => { $('#f-parent').innerHTML = parentOpts($('#f-level').value); sync(); };
         $('#f-addind').onclick = () => { readInds(); inds.push({ nama: '', satuan: '', jenis: '', baseline: '', targets: {}, urutan: inds.length + 1 }); drawInds(); };
         $('#f-inds').addEventListener('click', (e) => {
@@ -160,7 +172,7 @@
           const payload = {
             id: node ? node.id : undefined, level: lv, parent_id: $('#f-parent').value || null,
             kode: EP.hasNomenklatur(lv) ? $('#f-kode').value : '', nomenklatur: EP.hasNomenklatur(lv) ? $('#f-nom').value : '',
-            kinerja: $('#f-kinerja').value, pj: $('#f-pj').value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).join('\n'), urutan: +$('#f-urut').value || 0, catatan: $('#f-cat').value, pagu
+            kinerja: $('#f-kinerja').value, pj: readPjs().map((x) => x.trim()).filter(Boolean).join('\n'), urutan: +$('#f-urut').value || 0, catatan: $('#f-cat').value, pagu
           };
           if (!payload.kinerja.trim()) { err.textContent = 'Pernyataan kinerja wajib diisi.'; return; }
           if (inds.some((i) => !String(i.nama || '').trim())) { err.textContent = 'Nama indikator tidak boleh kosong (hapus baris yang tidak dipakai).'; return; }
