@@ -85,7 +85,8 @@
     }
     let h = PAD + 18 + 4;
     rows.forEach((r) => (h += r.gap != null ? r.gap : r.lh));
-    return { rows, h: h + PAD };
+    // ruang ekstra agar lingkaran jumlah turunan (menggantung di tepi bawah) tidak menutupi teks
+    return { rows, h: h + PAD + (n.children.length ? 14 : 0) };
   }
 
   /* ---------- hierarki terlihat ---------- */
