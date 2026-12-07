@@ -17,10 +17,27 @@ function ep_seed_tree(): array
     };
 
     return [
+      $n('visi', null, null,
+        '[CONTOH] Visi Kepala Daerah dalam RPJMD Kabupaten Bengkalis 2025–2029 — ganti dengan rumusan resmi',
+        'Bupati Bengkalis', [], [],
+        [
+         $n('misi', null, null,
+          '[CONTOH] Misi yang memuat pembangunan berkelanjutan dan berwawasan lingkungan — ganti dengan rumusan resmi',
+          'Bupati Bengkalis', [], [],
+          [
+           $n('tujuan_rpjmd', null, null,
+            'Meningkatkan kualitas lingkungan hidup dan ketahanan terhadap perubahan iklim',
+            'Pemerintah Kabupaten (acuan RPJMD)',
+            [['Indeks Kualitas Lingkungan Hidup (IKLH) Kabupaten', 'indeks', 'impact', '70,12', ['70,50', '71,00', '71,50', '72,00', '72,50']]],
+            [],
+            [
         $n('sasaran_rpjmd', null, null,
             'Meningkatnya kualitas lingkungan hidup dan pengelolaan sampah yang berkelanjutan',
             'Pemerintah Kabupaten (acuan RPJMD)',
-            [['Indeks Kualitas Lingkungan Hidup (IKLH) Kabupaten', 'indeks', 'impact', '70,12', ['70,50', '71,00', '71,50', '72,00', '72,50']]],
+            [
+                ['Indeks Kualitas Lingkungan Hidup (IKLH) Kabupaten', 'indeks', 'impact', '70,12', ['70,50', '71,00', '71,50', '72,00', '72,50']],
+                ['Persentase sampah terkelola', '%', 'outcome', '60,5', ['63', '66', '69', '72', '75']],
+            ],
             [],
             [
                 $n('tujuan', null, null, 'Meningkatkan kualitas lingkungan hidup', 'Kepala Dinas',
@@ -188,6 +205,9 @@ function ep_seed_tree(): array
                             ]),
                     ]),
             ]),
+           ]),
+          ]),
+        ]),
     ];
 }
 
@@ -197,7 +217,10 @@ function ep_seed(PDO $db): void
     $insNode = $db->prepare('INSERT INTO ep_nodes (parent_id, level, kode, nomenklatur, kinerja, pj, pagu, urutan, updated_by) VALUES (?,?,?,?,?,?,?,?,?)');
     $insInd = $db->prepare('INSERT INTO ep_indikator (node_id, nama, satuan, jenis, baseline, targets, urutan) VALUES (?,?,?,?,?,?,?)');
 
-    $walk = function (array $nodes, ?int $parent) use (&$walk, $db, $insNode, $insInd, $Y) {
+    require_once __DIR__ . '/renaksi.php';
+    require_once __DIR__ . '/seed_renaksi.php';
+    $renaksi = ep_seed_renaksi();
+    $walk = function (array $nodes, ?int $parent) use (&$walk, $db, $insNode, $insInd, $Y, $renaksi) {
         foreach ($nodes as $i => $nd) {
             $pagu = null;
             if ($nd['paguJuta']) {
@@ -213,6 +236,7 @@ function ep_seed(PDO $db): void
                 $insInd->execute([$id, $ind[0], $ind[1], $ind[2], $ind[3], json_encode($t), $j + 1]);
             }
             $walk($nd['children'], $id);
+            if ($nd['level'] === 'subkegiatan' && isset($renaksi[$nd['nom']])) ep_insert_renaksi($db, $id, $renaksi[$nd['nom']], '2026', 'contoh');
         }
     };
     $walk(ep_seed_tree(), null);
