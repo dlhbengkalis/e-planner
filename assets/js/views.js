@@ -100,7 +100,7 @@
 
     const hasNm = EP.hasNomenklatur(level);
     const body = `
-      <div class="field"><label>Induk</label><select class="input" id="f-parent" disabled>${parentOpts(level)}</select></div>
+      <div class="field"><label>Induk</label><select id="f-parent" disabled style="display:none">${parentOpts(level)}</select><div class="input" style="height:auto;white-space:normal;line-height:1.45;background:#f8fafc;color:#475569;cursor:default">${parent || (node && node.parent) ? esc(((p0) => (p0.kode ? p0.kode + ' ' : '') + EP.title(p0))(parent || node.parent)) : '— tanpa induk (puncak) —'}</div></div>
       <div class="grid2">
         <div class="field" id="f-kodewrap" style="${hasNm ? '' : 'display:none'}"><label>Kode</label><input class="input mono" id="f-kode" value="${esc(node ? node.kode || '' : (parent && parent.kode ? parent.kode + '.' : ''))}" placeholder="mis. 2.11.11.1.01"></div>
         <div class="field"><label>Urutan Tampil</label><input class="input mono" id="f-urut" type="number" value="${node ? node.urutan : (parent ? parent.children.length + 1 : EP.model.roots.length + 1)}"></div>
