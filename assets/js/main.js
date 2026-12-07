@@ -23,7 +23,7 @@
 
   function buildNav() {
     $('#nav').innerHTML = ROUTES.filter((r) => !r.admin || EP.can('admin')).map((r) =>
-      `${r.sec ? `<div class="nav-sec">${r.sec}</div>` : ''}<a href="#/${r.path}" data-path="${r.path}">${EP.icon(r.icon)}<span>${r.label}</span></a>`).join('');
+      `${r.sec ? `<div class="nav-sec">${r.sec}</div>` : ''}<a href="#/${r.path}" data-path="${r.path}" title="${r.label}">${EP.icon(r.icon)}<span>${r.label}</span></a>`).join('');
   }
 
   function shell() {
@@ -123,6 +123,16 @@
     if (act === 'logout') { try { await EP.api('logout', {}); } catch (_) { } EP.showLogin('Anda telah keluar.'); }
     if (act === 'pwd') EP.views.password();
   });
+  function setCollapsed(on) {
+    $('#app').classList.toggle('side-mini', on);
+    const b = $('#side-toggle'), t = on ? 'Lebarkan navigasi' : 'Ciutkan navigasi';
+    b.title = t; b.setAttribute('aria-label', t); b.querySelector('span').textContent = on ? 'Lebarkan' : 'Ciutkan';
+    try { localStorage.setItem('ep_side_mini', on ? '1' : '0'); } catch (_) { }
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 220);
+  }
+  let mini = false; try { mini = localStorage.getItem('ep_side_mini') === '1'; } catch (_) { }
+  setCollapsed(mini);
+  $('#side-toggle').addEventListener('click', () => setCollapsed(!$('#app').classList.contains('side-mini')));
   $('#menu-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#side').classList.toggle('open'); });
   window.addEventListener('hashchange', route);
   window.addEventListener('resize', () => { if (location.hash === '#/pohon' && EP.tree.svg) EP.tree.render(false); });
