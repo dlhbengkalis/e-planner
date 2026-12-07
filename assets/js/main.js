@@ -126,7 +126,7 @@
   function setCollapsed(on) {
     $('#app').classList.toggle('side-mini', on);
     const b = $('#side-toggle'), t = on ? 'Lebarkan navigasi' : 'Ciutkan navigasi';
-    b.title = t; b.setAttribute('aria-label', t); b.querySelector('span').textContent = on ? 'Lebarkan' : 'Ciutkan';
+    b.title = t; b.setAttribute('aria-label', t);
     try { localStorage.setItem('ep_side_mini', on ? '1' : '0'); } catch (_) { }
     setTimeout(() => window.dispatchEvent(new Event('resize')), 220);
   }
