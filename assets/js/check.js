@@ -9,7 +9,7 @@
     R03: { sev: 'kritis', nama: 'Kode/nomenklatur program–sub kegiatan kosong', saran: 'Lengkapi kode dan nomenklatur sesuai Kepmendagri tentang klasifikasi, kodefikasi, dan nomenklatur (cek versi terbaru) dan data SIPD.' },
     R04: { sev: 'peringatan', nama: 'Kode tidak menurun dari kode induk', saran: 'Kode kegiatan harus diawali kode program induknya; kode sub kegiatan diawali kode kegiatan induknya.' },
     R05: { sev: 'peringatan', nama: 'Ada target tetapi tanpa pagu', saran: 'Sub kegiatan punya target keluaran tahun ini tetapi pagunya 0. Isi pagu indikatif/DPA, atau ubah target menjadi 0/– bila memang tidak dilaksanakan.' },
-    R06: { sev: 'peringatan', nama: 'Indikator tanpa target tahun terpilih', saran: 'Isi target tahun berjalan agar dapat dimasukkan ke Renja, PK, dan LKjIP.' },
+    R06: { sev: 'peringatan', nama: 'Indikator tanpa target tahun terpilih', saran: 'Isi target tahun berjalan agar dapat dimasukkan ke Renja dan LKjIP.' },
     R07: { sev: 'peringatan', nama: 'Indikator tanpa satuan', saran: 'Cantumkan satuan (%, indeks, dokumen, ton, dst.) agar target dapat diukur dan dibandingkan.' },
     R08: { sev: 'peringatan', nama: 'Kinerja belum diturunkan (cascading terputus)', saran: 'Turunkan node ini ke jenjang berikutnya, atau hapus bila tidak lagi relevan.' },
     R09: { sev: 'peringatan', nama: 'Kode ganda', saran: 'Satu kode hanya untuk satu node. Gabungkan atau perbaiki kode yang sama.' },
@@ -17,7 +17,7 @@
     R11: { sev: 'saran', nama: 'Indikator program/sasaran tampak bersifat keluaran (output)', saran: 'Indikator tujuan, sasaran, dan program sebaiknya mengukur hasil/dampak (outcome/impact), bukan jumlah keluaran. Cek kembali dengan pedoman penjenjangan kinerja (PermenPANRB terkait – verifikasi versi terbaru).' },
     R12: { sev: 'saran', nama: 'Indikator sub kegiatan bukan keluaran', saran: 'Indikator sub kegiatan umumnya berupa keluaran (output) yang dapat dihitung.' },
     R13: { sev: 'saran', nama: 'Rumusan kinerja belum berbentuk kondisi/hasil', saran: 'Rumuskan sebagai kondisi yang ingin dicapai, misalnya “Meningkatnya …”, “Terkendalinya …”, “Tersedianya …”.' },
-    R14: { sev: 'saran', nama: 'Penanggung jawab kosong', saran: 'Cantumkan jabatan penanggung jawab (Kepala Dinas/Kabid/Kasi) untuk penyusunan PK.' },
+    R14: { sev: 'saran', nama: 'Penanggung jawab kosong', saran: 'Cantumkan jabatan penanggung jawab (Kepala Dinas/Kabid/Kasi).' },
     R16: { sev: 'saran', nama: 'Sub kegiatan belum diturunkan ke Rencana Aksi', saran: 'Tetapkan rencana aksi beserta indikator dan targetnya (bisa diimpor dari file RENAKSI).' },
     R17: { sev: 'peringatan', nama: 'Target tidak terukur (tanpa angka)', saran: 'Ganti target seperti “sesuai target DPA/kebutuhan” dengan angka dan satuan yang jelas agar capaian dapat dihitung.' },
     R15: { sev: 'saran', nama: 'Pernyataan kinerja sama dengan induk', saran: 'Kinerja turunan harus lebih spesifik daripada kinerja induknya (hubungan sebab–akibat).' }
