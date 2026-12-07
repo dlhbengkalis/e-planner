@@ -1,0 +1,415 @@
+/* e-planner — Pohon Kinerja (cascading atas → bawah, SVG + d3-zoom) */
+(function () {
+  'use strict';
+  const EP = window.EP;
+  const FONT = '"SF Pro Display","SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif';
+  const W = 280, PAD = 12, HGAP = 22, VGAP = 64, INDENT = 26, STACKGAP = 12;
+  const T = {
+    st: { collapsed: new Set(), showInd: true, showPagu: true, showPj: false, stack: true, depth: 5, rootId: '', q: '', initDone: false },
+    zoom: null, svg: null, layer: null, last: null
+  };
+  EP.tree = T;
+
+  /* ---------- pengukuran teks ---------- */
+  const ctx = document.createElement('canvas').getContext('2d');
+  function wrap(text, size, weight, maxW, maxLines) {
+    ctx.font = `${weight || 400} ${size}px ${FONT}`;
+    const words = String(text || '').split(/\s+/).filter(Boolean), lines = [];
+    let cur = '';
+    for (const w of words) {
+      const t = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(t).width <= maxW) cur = t;
+      else {
+        if (cur) lines.push(cur);
+        cur = w;
+        while (ctx.measureText(cur).width > maxW && cur.length > 4) { // kata sangat panjang
+          let k = cur.length; while (k > 1 && ctx.measureText(cur.slice(0, k)).width > maxW) k--;
+          lines.push(cur.slice(0, k)); cur = cur.slice(k);
+        }
+      }
+    }
+    if (cur) lines.push(cur);
+    if (maxLines && lines.length > maxLines) {
+      const cut = lines.slice(0, maxLines);
+      let last = cut[maxLines - 1];
+      while (ctx.measureText(last + '…').width > maxW && last.length) last = last.slice(0, -1);
+      cut[maxLines - 1] = last + '…';
+      return cut;
+    }
+    return lines;
+  }
+
+  /* ---------- isi kartu ---------- */
+  function cardRows(n) {
+    const y = EP.state.year, inner = W - PAD * 2 - 6, rows = [];
+    const push = (lines, size, weight, color, lh, italic) => lines.forEach((l) => rows.push({ t: l, size, weight, color, lh, italic }));
+    push(wrap(EP.title(n), 13.5, 650, inner, 5), 13.5, 650, '#0F172A', 18);
+    if (EP.hasNomenklatur(n.level) && n.nomenklatur && n.kinerja) {
+      rows.push({ gap: 3 });
+      push(wrap(n.kinerja, 12, 400, inner, 4), 12, 400, '#475569', 16, true);
+    }
+    if (T.st.showInd && n.inds.length) {
+      rows.push({ gap: 6, line: true });
+      n.inds.forEach((i) => {
+        const tgt = i.targets && i.targets[y];
+        const tail = (tgt != null && String(tgt).trim() !== '') ? ` → ${tgt}${i.satuan ? ' ' + i.satuan : ''}` : ' → (target kosong)';
+        push(wrap('▸ ' + i.nama + tail, 11.5, 400, inner, 4), 11.5, 400, '#1E293B', 15);
+      });
+    }
+    if (T.st.showPagu && ['program', 'kegiatan', 'subkegiatan', 'sasaran', 'tujuan'].includes(n.level)) {
+      const p = n.paguTotal[y] || 0;
+      rows.push({ gap: 5 });
+      rows.push({ t: `Pagu ${y}: ${EP.rpShort(p)}`, size: 11.5, weight: 700, color: p ? '#0050BC' : '#B45309', lh: 15 });
+    }
+    if (T.st.showPj && n.pj) {
+      rows.push({ gap: 3 });
+      push(wrap('PJ: ' + n.pj, 11, 400, inner, 2), 11, 400, '#64748B', 14);
+    }
+    let h = PAD + 18 + 4;
+    rows.forEach((r) => (h += r.gap != null ? r.gap : r.lh));
+    return { rows, h: h + PAD };
+  }
+
+  /* ---------- hierarki terlihat ---------- */
+  function visibleRoots() {
+    let roots = EP.model.roots;
+    if (T.st.rootId) { const r = EP.model.byId.get(+T.st.rootId); roots = r ? [r] : roots; }
+    const maxLv = T.st.depth;
+    const mk = (n) => {
+      const lvIdx = EP.LEVELS.indexOf(n.level);
+      const kids = (!T.st.collapsed.has(n.id) && lvIdx < maxLv) ? n.children.filter((c) => EP.LEVELS.indexOf(c.level) <= maxLv) : [];
+      return { n, kids: kids.map(mk), hidden: n.children.length - kids.length };
+    };
+    return roots.map(mk);
+  }
+
+  // Tata letak ATAS → BAWAH (bagan organisasi). Turunan yang semuanya daun (mis. sub kegiatan)
+  // dapat ditumpuk vertikal di bawah induknya agar pohon tidak terlalu melebar.
+  function layout(vroots) {
+    const all = [], rowH = [];
+    const prep = (v, depth) => {
+      const c = cardRows(v.n);
+      v.depth = depth; v.h = c.h; v.rows = c.rows;
+      v.stack = T.st.stack && v.kids.length > 0 && v.kids.every((k) => !k.kids.length) && v.kids.some((k) => k.n.level === 'subkegiatan');
+      all.push(v);
+      if (!v.inStack) rowH[depth] = Math.max(rowH[depth] || 0, v.h);
+      v.kids.forEach((k) => { k.inStack = v.stack; prep(k, depth + 1); });
+    };
+    vroots.forEach((r) => prep(r, 0));
+    const rowY = []; let acc = 0;
+    for (let d = 0; d < rowH.length || d < 8; d++) { rowY[d] = acc; acc += (rowH[d] || 0) + VGAP; }
+    const place = (v, xStart) => {
+      if (!v.inStack) v.y = rowY[v.depth];
+      if (v.stack) {
+        v.x = xStart;
+        let y = rowY[v.depth + 1];
+        v.kids.forEach((k) => { k.x = xStart + INDENT; k.y = y; y += k.h + STACKGAP; });
+        return xStart + W + INDENT + HGAP;
+      }
+      if (!v.kids.length) { v.x = xStart; return xStart + W + HGAP; }
+      let x = xStart;
+      v.kids.forEach((k) => (x = place(k, x)));
+      const first = v.kids[0], last = v.kids[v.kids.length - 1];
+      const lastW = last.stack ? W + INDENT : W;
+      v.x = (first.x + last.x + lastW) / 2 - W / 2;
+      if (v.x < xStart) v.x = xStart;
+      return Math.max(x, v.x + W + HGAP);
+    };
+    let x = 0;
+    vroots.forEach((r) => (x = place(r, x) + 30));
+    T.rowY = rowY;
+    return all;
+  }
+
+  /* ---------- render ---------- */
+  function render(fit) {
+    const host = EP.$('#tree-host');
+    if (!host) return;
+    host.style.height = Math.max(460, window.innerHeight - host.getBoundingClientRect().top - window.scrollY - 24) + 'px';
+    const vroots = visibleRoots(), nodes = layout(vroots);
+    T.last = nodes;
+    const svg = d3.select(host).selectAll('svg').data([0]).join('svg').attr('role', 'img').attr('aria-label', 'Pohon kinerja');
+    T.svg = svg;
+    let layer = svg.select('g.layer');
+    if (layer.empty()) {
+      layer = svg.append('g').attr('class', 'layer');
+      T.zoom = d3.zoom().scaleExtent([0.12, 2.5]).on('zoom', (e) => layer.attr('transform', e.transform));
+      svg.call(T.zoom).on('dblclick.zoom', null);
+    }
+    T.layer = layer;
+    layer.selectAll('*').remove();
+    layer.attr('font-family', FONT);
+
+    // garis
+    const links = [];
+    nodes.forEach((v) => v.kids.forEach((k) => links.push([v, k])));
+    layer.append('g').attr('fill', 'none').selectAll('path').data(links).join('path')
+      .attr('d', ([a, b]) => {
+        if (b.inStack) { // garis siku dari sisi kiri induk ke tumpukan anak
+          const x0 = a.x + INDENT / 2, y0 = a.y + a.h, cy = b.y + 22;
+          return `M${x0},${y0} V${cy} H${b.x}`;
+        }
+        const x1 = a.x + W / 2, y1 = a.y + a.h, x2 = b.x + W / 2, y2 = b.y, ym = T.rowY[b.depth] - VGAP / 2;
+        const r = Math.min(10, Math.abs(x2 - x1) / 2);
+        if (r < 1) return `M${x1},${y1} V${y2}`;
+        const sx = x2 > x1 ? 1 : -1;
+        return `M${x1},${y1} V${ym - r} Q${x1},${ym} ${x1 + sx * r},${ym} H${x2 - sx * r} Q${x2},${ym} ${x2},${ym + r} V${y2}`;
+      })
+      .attr('stroke', ([, b]) => EP.LEVEL_COLOR[b.n.level]).attr('stroke-opacity', 0.45).attr('stroke-width', 2);
+
+    const q = T.st.q.trim().toLowerCase();
+    const match = (n) => q && [n.kode, n.nomenklatur, n.kinerja, n.pj, ...n.inds.map((i) => i.nama)].some((s) => s && String(s).toLowerCase().includes(q));
+
+    const g = layer.append('g').selectAll('g.node').data(nodes, (v) => v.n.id).join('g')
+      .attr('class', 'node').attr('transform', (v) => `translate(${v.x},${v.y})`).style('cursor', 'pointer');
+
+    g.each(function (v) {
+      const s = d3.select(this), n = v.n, col = EP.LEVEL_COLOR[n.level], hit = match(n);
+      const iss = EP.issuesByNode.get(n.id) || [];
+      const crit = iss.filter((i) => i.sev === 'kritis').length, warn = iss.filter((i) => i.sev === 'peringatan').length;
+      s.append('rect').attr('x', 2).attr('y', 3).attr('width', W).attr('height', v.h).attr('rx', 12).attr('fill', '#0F172A').attr('opacity', 0.06);
+      s.append('rect').attr('width', W).attr('height', v.h).attr('rx', 12).attr('fill', '#fff')
+        .attr('stroke', hit ? '#006EFF' : '#E2E8F0').attr('stroke-width', hit ? 3 : 1);
+      s.append('path').attr('d', `M12,0 H${W - 12} Q${W},0 ${W},12 V14 H0 V12 Q0,0 12,0 Z`).attr('fill', col);
+      s.append('rect').attr('x', 0).attr('y', 14).attr('width', W).attr('height', 14).attr('fill', col);
+      s.append('text').attr('x', PAD).attr('y', 18.5).attr('fill', '#fff').attr('font-size', 10.5).attr('font-weight', 700).attr('letter-spacing', 0.6)
+        .text(EP.LEVEL_LABEL[n.level].toUpperCase() + (n.kode ? '  ·  ' + n.kode : ''));
+      if (crit || warn) {
+        const bx = W - 14;
+        s.append('circle').attr('cx', bx).attr('cy', 14).attr('r', 8).attr('fill', crit ? '#DC2626' : '#F59E0B').attr('stroke', '#fff').attr('stroke-width', 1.5);
+        s.append('text').attr('x', bx).attr('y', 17.5).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 700).attr('fill', '#fff').text(crit + warn);
+        s.append('title').text(iss.filter((i) => i.sev !== 'saran').map((i) => '• ' + EP.RULES[i.rule].nama + (i.detail ? ': ' + i.detail : '')).join('\n'));
+      }
+      let y = 28 + PAD - 2;
+      v.rows.forEach((r) => {
+        if (r.gap != null) {
+          if (r.line) s.append('line').attr('x1', PAD).attr('x2', W - PAD).attr('y1', y + r.gap / 2).attr('y2', y + r.gap / 2).attr('stroke', '#EEF2F6');
+          y += r.gap; return;
+        }
+        y += r.lh;
+        s.append('text').attr('x', PAD + 3).attr('y', y - 4).attr('font-size', r.size).attr('font-weight', r.weight)
+          .attr('fill', r.color).attr('font-style', r.italic ? 'italic' : null).text(r.t);
+      });
+      s.on('click', (e) => { e.stopPropagation(); openDrawer(n); });
+
+      if (n.children.length && EP.LEVELS.indexOf(n.level) < T.st.depth) {
+        const closed = T.st.collapsed.has(n.id);
+        const tg = s.append('g').attr('transform', v.stack && !closedNow(n) ? `translate(${INDENT / 2},${v.h})` : `translate(${W / 2},${v.h})`).style('cursor', 'pointer');
+        tg.append('circle').attr('r', 11).attr('fill', closed ? col : '#fff').attr('stroke', col).attr('stroke-width', 2);
+        tg.append('text').attr('text-anchor', 'middle').attr('y', 4).attr('font-size', closed ? 10 : 13).attr('font-weight', 700)
+          .attr('fill', closed ? '#fff' : col).text(closed ? n.children.length : '−');
+        tg.append('title').text(closed ? `Buka ${n.children.length} turunan` : 'Ciutkan');
+        tg.on('click', (e) => {
+          e.stopPropagation();
+          closed ? T.st.collapsed.delete(n.id) : T.st.collapsed.add(n.id);
+          render(false);
+        });
+      }
+    });
+
+    EP.$('#tree-empty') && EP.$('#tree-empty').classList.toggle('hidden', nodes.length > 0);
+    if (fit) T.fit();
+  }
+  const closedNow = (n) => T.st.collapsed.has(n.id);
+  T.render = render;
+
+  T.bounds = function () {
+    const ns = T.last || [];
+    if (!ns.length) return { x: 0, y: 0, w: 100, h: 100 };
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    ns.forEach((v) => { x0 = Math.min(x0, v.x); y0 = Math.min(y0, v.y); x1 = Math.max(x1, v.x + W + 4); y1 = Math.max(y1, v.y + v.h + 14); });
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  };
+  T.fit = function () {
+    if (!T.svg) return;
+    const el = T.svg.node(), b = T.bounds(), vw = el.clientWidth || 800, vh = el.clientHeight || 600;
+    const k = Math.min(1, Math.max(0.15, Math.min((vw - 80) / b.w, (vh - 120) / b.h)));
+    const tx = (vw - b.w * k) / 2 - b.x * k, ty = Math.max(24, (vh - 60 - b.h * k) / 2) - b.y * k;
+    T.svg.transition().duration(350).call(T.zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(k));
+  };
+  T.focusNode = function (id) {
+    const v = (T.last || []).find((x) => x.n.id === id);
+    if (!v || !T.svg) return;
+    const el = T.svg.node(), k = 0.9;
+    T.svg.transition().duration(400).call(T.zoom.transform, d3.zoomIdentity.translate(el.clientWidth / 2 - (v.x + W / 2) * k, el.clientHeight / 2 - (v.y + v.h / 2) * k).scale(k));
+  };
+  T.expandAll = () => { T.st.collapsed.clear(); render(true); };
+  T.collapseTo = (lv) => {
+    T.st.collapsed.clear();
+    const li = EP.LEVELS.indexOf(lv);
+    EP.flat((n) => EP.LEVELS.indexOf(n.level) >= li && n.children.length).forEach((n) => T.st.collapsed.add(n.id));
+    render(true);
+  };
+  T.search = function (q) {
+    T.st.q = q;
+    const ql = q.trim().toLowerCase();
+    let first = null;
+    if (ql) {
+      EP.flat().forEach((n) => {
+        const hit = [n.kode, n.nomenklatur, n.kinerja, n.pj, ...n.inds.map((i) => i.nama)].some((s) => s && String(s).toLowerCase().includes(ql));
+        if (hit) { first = first || n; let p = n.parent; while (p) { T.st.collapsed.delete(p.id); p = p.parent; } }
+      });
+    }
+    render(false);
+    if (first) T.focusNode(first.id);
+    return first;
+  };
+
+  /* ---------- ekspor ---------- */
+  T.svgString = function () {
+    const b = T.bounds(), pad = 28, head = 56;
+    const s = EP.state.settings;
+    const clone = T.layer.node().cloneNode(true);
+    clone.removeAttribute('transform');
+    clone.setAttribute('transform', `translate(${pad - b.x},${pad + head - b.y})`);
+    const w = Math.ceil(b.w + pad * 2), h = Math.ceil(b.h + pad * 2 + head);
+    const title = `Pohon Kinerja — ${s.nama_instansi || ''}`;
+    const sub = `${s.dokumen || ''} · Tahun ${EP.state.year} · dicetak ${new Date().toLocaleString('id-ID')}`;
+    return {
+      w, h,
+      str: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family='${FONT}'>` +
+        `<rect width="100%" height="100%" fill="#ffffff"/>` +
+        `<text x="${pad}" y="${pad + 18}" font-size="20" font-weight="700" fill="#0F172A">${EP.esc(title)}</text>` +
+        `<text x="${pad}" y="${pad + 40}" font-size="12.5" fill="#64748B">${EP.esc(sub)}</text>` +
+        new XMLSerializer().serializeToString(clone).replace(/<title>[\s\S]*?<\/title>/g, '') + `</svg>`
+    };
+  };
+  T.exportSVG = function () {
+    const { str } = T.svgString();
+    EP.download(`pohon-kinerja_${EP.state.year}_${EP.stamp()}.svg`, str, 'image/svg+xml');
+  };
+  T.toPNG = function (maxSide) {
+    return new Promise((resolve, reject) => {
+      const { str, w, h } = T.svgString();
+      let scale = 2;
+      const lim = maxSide || 14000;
+      if (Math.max(w, h) * scale > lim) scale = lim / Math.max(w, h);
+      const img = new Image();
+      const url = URL.createObjectURL(new Blob([str], { type: 'image/svg+xml;charset=utf-8' }));
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+        const cx = c.getContext('2d');
+        cx.scale(scale, scale); cx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        c.toBlob((b) => (b ? resolve(b) : reject(new Error('Gagal membuat gambar (ukuran terlalu besar?)'))), 'image/png');
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Gagal merender gambar.')); };
+      img.src = url;
+    });
+  };
+  T.exportPNG = async function () {
+    try { EP.download(`pohon-kinerja_${EP.state.year}_${EP.stamp()}.png`, await T.toPNG()); }
+    catch (e) { EP.toast(e.message, true); }
+  };
+  T.print = async function () {
+    try {
+      const blob = await T.toPNG(9000);
+      const url = URL.createObjectURL(blob);
+      const pa = EP.$('#print-area');
+      pa.innerHTML = `<img src="${url}" alt="Pohon kinerja">`;
+      const img = pa.querySelector('img');
+      img.onload = () => { window.print(); setTimeout(() => { URL.revokeObjectURL(url); pa.innerHTML = ''; }, 1500); };
+    } catch (e) { EP.toast(e.message, true); }
+  };
+
+  /* ---------- drawer detail ---------- */
+  function openDrawer(n) {
+    const d = EP.$('#drawer'), years = EP.years(), y = EP.state.year;
+    const iss = EP.issuesByNode.get(n.id) || [];
+    const path = EP.path(n).slice(0, -1);
+    d.innerHTML = `
+      <div class="drawer-h">
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">${EP.lvBadge(n.level)}${n.kode ? `<span class="tag mono">${EP.esc(n.kode)}</span>` : ''}</div>
+          <h3 style="font-size:16px;line-height:1.35">${EP.esc(EP.title(n))}</h3>
+        </div>
+        <button class="icon-btn" data-dclose aria-label="Tutup">${EP.icon('x')}</button>
+      </div>
+      <div class="drawer-b">
+        ${path.length ? `<div class="crumbs">${path.map((p) => EP.esc(EP.LEVEL_LABEL[p.level] + ': ' + (p.kode ? p.kode + ' ' : '') + EP.title(p).slice(0, 70))).join('<br>↳ ')}</div>` : ''}
+        <dl class="kv">
+          ${EP.hasNomenklatur(n.level) ? `<dt>Kinerja</dt><dd>${EP.esc(n.kinerja)}</dd>` : ''}
+          <dt>Penanggung jawab</dt><dd>${EP.esc(n.pj || '–')}</dd>
+          <dt>Jumlah turunan</dt><dd>${n.children.length}</dd>
+          ${n.catatan ? `<dt>Catatan</dt><dd>${EP.esc(n.catatan)}</dd>` : ''}
+        </dl>
+        <div class="sec-title">Indikator &amp; target</div>
+        ${n.inds.length ? `<div class="tbl-wrap" style="margin-bottom:14px"><table class="tbl"><thead><tr><th>Indikator</th><th>Satuan</th><th class="num">Base</th>${years.map((yy) => `<th class="num" style="${yy === y ? 'color:#006EFF' : ''}">${yy}</th>`).join('')}</tr></thead><tbody>
+          ${n.inds.map((i) => `<tr><td>${EP.esc(i.nama)}${i.jenis ? `<br><span class="tag">${EP.JENIS[i.jenis]}</span>` : ''}</td><td>${EP.esc(i.satuan || '–')}</td><td class="num">${EP.esc(i.baseline || '–')}</td>${years.map((yy) => `<td class="num" style="${yy === y ? 'font-weight:700' : ''}">${EP.esc((i.targets && i.targets[yy]) || '–')}</td>`).join('')}</tr>`).join('')}
+        </tbody></table></div>` : '<p class="muted">Belum ada indikator.</p>'}
+        ${n.level !== 'sasaran_rpjmd' ? `<div class="sec-title">Pagu ${n.level === 'subkegiatan' ? '' : '(akumulasi sub kegiatan)'}</div>
+        <div class="tbl-wrap" style="margin-bottom:14px"><table class="tbl"><tbody>${years.map((yy) => `<tr><td style="${yy === y ? 'font-weight:700' : ''}">${yy}</td><td class="num" style="${yy === y ? 'font-weight:700' : ''}">${EP.rp(n.paguTotal[yy])}</td></tr>`).join('')}</tbody></table></div>` : ''}
+        <div class="sec-title">Uji keselarasan</div>
+        ${iss.length ? `<ul class="issue-list">${iss.map((i) => `<li><span class="sev ${i.sev}">${EP.SEV_LABEL[i.sev]}</span><span>${EP.esc(EP.RULES[i.rule].nama)}${i.detail ? `<br><span class="muted">${EP.esc(i.detail)}</span>` : ''}</span></li>`).join('')}</ul>` : '<p class="muted">Tidak ada catatan untuk tahun ' + y + '.</p>'}
+      </div>
+      <div class="drawer-f">
+        ${EP.canEdit() ? `<button class="btn primary" data-dedit>${EP.icon('edit')} Edit</button>` : ''}
+        ${EP.canEdit() && n.level !== 'subkegiatan' ? `<button class="btn" data-dadd>${EP.icon('plus')} Tambah ${EP.LEVEL_LABEL[EP.LEVELS[EP.LEVELS.indexOf(n.level) + 1]]}</button>` : ''}
+        <button class="btn" data-dfocus>${EP.icon('tree')} Fokus cabang ini</button>
+      </div>`;
+    d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
+    const close = () => { d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); };
+    d.querySelector('[data-dclose]').onclick = close;
+    const e1 = d.querySelector('[data-dedit]'); if (e1) e1.onclick = () => { close(); EP.views.editNode(n); };
+    const e2 = d.querySelector('[data-dadd]'); if (e2) e2.onclick = () => { close(); EP.views.editNode(null, n); };
+    d.querySelector('[data-dfocus]').onclick = () => {
+      close();
+      if (location.hash !== '#/pohon') { T.st.rootId = String(n.id); location.hash = '#/pohon'; return; }
+      T.st.rootId = String(n.id); const sel = EP.$('#tr-root'); if (sel) sel.value = T.st.rootId; render(true);
+    };
+  }
+  EP.openDrawer = openDrawer;
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') EP.$('#drawer').classList.remove('open'); });
+
+  /* ---------- tampilan ---------- */
+  EP.views.pohon = function (view) {
+    const st = T.st;
+    const roots = EP.flat((n) => ['sasaran_rpjmd', 'tujuan', 'sasaran', 'program'].includes(n.level));
+    st.initDone = true;
+    view.innerHTML = `
+      <div class="toolbar">
+        <div class="search">${EP.icon('search')}<input class="input" id="tr-q" placeholder="Cari kode, program, indikator…" value="${EP.esc(st.q)}"></div>
+        <select class="input" id="tr-root" title="Fokus cabang" style="max-width:340px">
+          <option value="">Semua cabang</option>
+          ${roots.map((n) => `<option value="${n.id}" ${String(n.id) === String(st.rootId) ? 'selected' : ''}>${'— '.repeat(n.depth)}${EP.esc(EP.LEVEL_LABEL[n.level] + ': ' + (n.kode ? n.kode + ' ' : '') + EP.title(n).slice(0, 60))}</option>`).join('')}
+        </select>
+        <select class="input" id="tr-depth" title="Tampilkan sampai level">
+          ${EP.LEVELS.map((lv, i) => `<option value="${i}" ${+st.depth === i ? 'selected' : ''}>s.d. ${EP.LEVEL_LABEL[lv]}</option>`).join('')}
+        </select>
+        <label class="check"><input type="checkbox" id="tr-ind" ${st.showInd ? 'checked' : ''}> Indikator</label>
+        <label class="check"><input type="checkbox" id="tr-pagu" ${st.showPagu ? 'checked' : ''}> Pagu</label>
+        <label class="check"><input type="checkbox" id="tr-pj" ${st.showPj ? 'checked' : ''}> PJ</label>
+        <label class="check" title="Sub kegiatan disusun bertumpuk di bawah kegiatan"><input type="checkbox" id="tr-stack" ${st.stack ? 'checked' : ''}> Sub kegiatan bertumpuk</label>
+        <div class="spacer"></div>
+        <button class="btn sm" id="tr-exp" title="Buka semua">${EP.icon('expand')} Buka semua</button>
+        <button class="btn sm" id="tr-col" title="Ciutkan ke program">${EP.icon('collapse')} Ciutkan</button>
+        <button class="btn sm" id="tr-png">${EP.icon('image')} PNG</button>
+        <button class="btn sm" id="tr-svg">${EP.icon('download')} SVG</button>
+        <button class="btn sm" id="tr-print">${EP.icon('print')} Cetak</button>
+      </div>
+      <div class="card tree-view" id="tree-host">
+        <div id="tree-empty" class="hidden" style="position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)">Belum ada data pohon kinerja. Tambahkan di menu Master Cascading.</div>
+        <div class="legend">${EP.LEVELS.map((lv) => `<span><i class="dot" style="background:${EP.LEVEL_COLOR[lv]}"></i>${EP.LEVEL_LABEL[lv]}</span>`).join('')}<span class="muted">· Klik kartu untuk detail · ● angka = catatan keselarasan</span></div>
+        <div class="zoom-ctl"><button id="z-in" title="Perbesar">+</button><button id="z-out" title="Perkecil">−</button><button id="z-fit" title="Paskan" style="font-size:12px">⤢</button></div>
+      </div>`;
+    T.svg = null;
+    render(true);
+    let qt;
+    EP.$('#tr-q').addEventListener('input', (e) => { clearTimeout(qt); qt = setTimeout(() => T.search(e.target.value), 250); });
+    EP.$('#tr-root').onchange = (e) => { st.rootId = e.target.value; render(true); };
+    EP.$('#tr-depth').onchange = (e) => { st.depth = +e.target.value; render(true); };
+    EP.$('#tr-ind').onchange = (e) => { st.showInd = e.target.checked; render(false); };
+    EP.$('#tr-pagu').onchange = (e) => { st.showPagu = e.target.checked; render(false); };
+    EP.$('#tr-pj').onchange = (e) => { st.showPj = e.target.checked; render(false); };
+    EP.$('#tr-stack').onchange = (e) => { st.stack = e.target.checked; render(true); };
+    EP.$('#tr-exp').onclick = T.expandAll;
+    EP.$('#tr-col').onclick = () => T.collapseTo('program');
+    EP.$('#tr-png').onclick = T.exportPNG;
+    EP.$('#tr-svg').onclick = T.exportSVG;
+    EP.$('#tr-print').onclick = T.print;
+    EP.$('#z-in').onclick = () => T.svg.transition().call(T.zoom.scaleBy, 1.25);
+    EP.$('#z-out').onclick = () => T.svg.transition().call(T.zoom.scaleBy, 0.8);
+    EP.$('#z-fit').onclick = T.fit;
+  };
+})();
