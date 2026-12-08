@@ -436,3 +436,15 @@ td.re-u{min-width:480px;max-width:640px}.re-tbl th.re-u{min-width:480px}
 .re-tbl td.re-act .re-b{margin:0;padding:4px 6px;opacity:.8}
 .re-tbl td.re-kd,.re-tbl th.re-kd{left:44px}
 .re-tbl td.re-u,.re-tbl th.re-u{left:184px}
+
+/* urutan: Edit | Level | Kode | Uraian */
+.re-tbl td.re-lvc,.re-tbl th.re-lvc{position:sticky;left:44px;z-index:2;min-width:112px;width:112px;max-width:112px;text-align:left;padding:0 6px}
+.re-tbl th.re-lvc{z-index:4}
+.re-node td.re-lvc{background:color-mix(in srgb,var(--lc) 14%,#fff)!important}
+.re-node.re-kegiatan td.re-lvc{background:color-mix(in srgb,var(--lc) 10%,#fff)!important}
+.re-node.re-subkegiatan td.re-lvc{background:color-mix(in srgb,var(--lc) 6%,#fff)!important}
+.re-node.re-rencana_aksi td.re-lvc{background:color-mix(in srgb,var(--lc) 4%,#fff)!important}
+.re-node.re-sel td.re-lvc{background:#FFF7D6!important}
+.re-tbl td.re-kd,.re-tbl th.re-kd{left:156px}
+.re-tbl td.re-u,.re-tbl th.re-u{left:296px;min-width:430px;width:430px;max-width:430px}
+.re-lvc .re-lv{display:inline-block;min-width:0;margin-top:0}
