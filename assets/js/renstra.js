@@ -144,7 +144,7 @@
   }
 
   /* ================= TABEL ENTRI RENSTRA (bisa diedit langsung) ================= */
-  const R = { tab: 'kinerja', open: new Set(), init: false, q: '', scroll: 0 };
+  const R = { tab: 'kinerja', open: new Set(), init: false, q: '', scroll: 0, sel: null };
   const CHILD = { program: 'kegiatan', kegiatan: 'subkegiatan', subkegiatan: 'rencana_aksi' };
   const SCOPE = ['program', 'kegiatan', 'subkegiatan', 'rencana_aksi'];
   const JENIS = { program: 'outcome', kegiatan: 'outcome', subkegiatan: 'output', rencana_aksi: 'output' };
@@ -167,7 +167,10 @@
           <button class="btn sm" id="re-prt" title="Cetak Tabel 4.2 (format cetak)">${EP.icon('print')} Cetak Tabel 4.2</button></div>
         <div class="re-tabs" id="re-tabs">${TABS.map(([k, t]) => `<button data-tab="${k}" class="${R.tab === k ? 'on' : ''}">${t}</button>`).join('')}<span class="re-stat" id="re-stat">Perubahan tersimpan otomatis. Data sama dengan Pohon Kinerja dan Pengisian Cascading.</span></div>
         <div class="re-wrap" id="re-wrap"><table class="re-tbl" id="re-tbl"></table></div>
-      </div>`;
+      </div>
+      <div class="card isi-detail re-panel" id="re-panel" style="display:none"><div class="card-h" id="re-dh"></div><div class="card-b" id="re-db"></div><div class="isi-foot" id="re-ft"></div></div>`;
+    view.classList.add('re-layout');
+    const panel = view.querySelector('#re-panel'), wrapCard = view.firstElementChild;
     const wrap = view.querySelector('#re-wrap'), tbl = view.querySelector('#re-tbl'), stat = view.querySelector('#re-stat');
 
     const fmtP = (v) => (v ? Math.round(v).toLocaleString('id-ID') : '');
@@ -186,12 +189,12 @@
       return `<thead><tr>${a}<th style="min-width:280px">Penanggung Jawab <span class="muted">(satu baris satu jabatan)</span></th><th style="min-width:280px">Catatan</th><th class="re-act"></th></tr></thead>`;
     };
     const nameOf = (n) => (EP.hasNomenklatur(n.level) ? (n.nomenklatur || '') : (n.kinerja || ''));
-    const actBtns = (n, withInd) => canEdit ? `<td class="re-act">${withInd ? `<button class="re-b" data-addind="${n.id}" title="Tambah indikator">${EP.icon('plus')} Indikator</button>` : ''}${CHILD[n.level] ? `<button class="re-b" data-addkid="${n.id}" title="Tambah ${L[CHILD[n.level]]}">${EP.icon('plus')} ${L[CHILD[n.level]]}</button>` : ''}<button class="re-b del" data-del="${n.id}" title="Hapus">${EP.icon('trash')}</button></td>` : '<td class="re-act"></td>';
+    const actBtns = (n) => `<td class="re-act"><button class="re-b${R.sel === n.id ? ' on' : ''}" data-edit="${n.id}" title="Buka form edit di samping kanan">${EP.icon('edit')} Edit</button></td>`;
 
     const nodeRow = (n, d, open, hasKids) => {
       const tog = hasKids ? `<button class="re-tog" data-tog="${n.id}">${open ? '−' : '+'}</button>` : '<span class="re-tog dot"></span>';
       const kode = EP.hasNomenklatur(n.level) ? `<input class="re-in mono re-kode" data-n="${n.id}" data-f="kode" value="${esc(n.kode || '')}" placeholder="kode"${dis}>` : '';
-      const first = `<td class="re-u"><div class="re-uw" style="padding-left:${d * 22}px">${tog}<div class="re-ub"><div class="re-l1"><span class="re-lv" style="color:${C[n.level]};background:${C[n.level]}14">${L[n.level]}</span>${kode}</div><textarea class="re-in re-name" rows="1" data-n="${n.id}" data-f="name" placeholder="${EP.hasNomenklatur(n.level) ? 'Nomenklatur' : 'Uraian'}"${dis}>${esc(nameOf(n))}</textarea></div></div></td>`;
+      const first = `<td class="re-u"><div class="re-uw" style="padding-left:${d * 18}px">${tog}<div class="re-ub"><span class="re-lv" style="color:${C[n.level]};background:${C[n.level]}1f">${L[n.level]}</span>${kode}<textarea class="re-in re-name" rows="1" data-n="${n.id}" data-f="name" placeholder="${EP.hasNomenklatur(n.level) ? 'Nomenklatur' : 'Uraian'}"${dis}>${esc(nameOf(n))}</textarea></div></div></td>`;
       let rest = '';
       if (R.tab === 'kinerja') rest = `<td colspan="${2 + years.length + (EP.hasMetode() ? 1 : 0)}" class="re-muted">${n.inds.length ? '' : '<span class="re-warn">Belum ada indikator</span>'}</td>`;
       else if (R.tab === 'pagu') {
@@ -199,14 +202,14 @@
           ? `<td class="re-n"><input class="re-in re-num" data-n="${n.id}" data-f="pagu" data-y="${y}" inputmode="numeric" value="${fmtP(+(n.pagu && n.pagu[y]) || 0)}"${dis}></td>`
           : `<td class="re-n re-calc" data-calc="${n.id}" data-y="${y}">${n.level === 'rencana_aksi' ? '' : fmtP(n.paguTotal[y])}</td>`).join('') + `<td class="re-n re-calc re-sum" data-calc="${n.id}" data-y="sum">${n.level === 'rencana_aksi' ? '' : fmtP(years.reduce((a, y) => a + (n.paguTotal[y] || 0), 0))}</td>`;
       } else rest = `<td><textarea class="re-in" rows="1" data-n="${n.id}" data-f="pj" placeholder="mis. Kepala Bidang …"${dis}>${esc(n.pj || '')}</textarea></td><td><textarea class="re-in" rows="1" data-n="${n.id}" data-f="catatan"${dis}>${esc(n.catatan || '')}</textarea></td>`;
-      return `<tr class="re-node re-${n.level}" data-id="${n.id}">${first}${rest}${actBtns(n, R.tab === 'kinerja')}</tr>`;
+      return `<tr class="re-node re-${n.level}${R.sel === n.id ? ' re-sel' : ''}" data-id="${n.id}" style="--lc:${C[n.level]}">${first}${rest}${actBtns(n)}</tr>`;
     };
-    const indRow = (n, i, d) => `<tr class="re-ind" data-ind="${i.id}"><td class="re-u"><div class="re-uw" style="padding-left:${d * 22 + 30}px"><span class="re-ik">Indikator</span><textarea class="re-in re-name" rows="1" data-i="${i.id}" data-f="nama"${dis}>${esc(i.nama || '')}</textarea></div></td>
+    const indRow = (n, i, d) => `<tr class="re-ind" data-ind="${i.id}"><td class="re-u"><div class="re-uw" style="padding-left:${d * 18 + 26}px"><span class="re-ik">Indikator</span><textarea class="re-in re-name" rows="1" data-i="${i.id}" data-f="nama"${dis}>${esc(i.nama || '')}</textarea></div></td>
       <td><input class="re-in" data-i="${i.id}" data-f="satuan" value="${esc(i.satuan || '')}" placeholder="satuan"${dis}></td>
       <td><input class="re-in re-c" data-i="${i.id}" data-f="baseline" value="${esc(i.baseline || '')}"${dis}></td>
       ${years.map((y) => `<td><input class="re-in re-c" data-i="${i.id}" data-f="t" data-y="${y}" value="${esc((i.targets && i.targets[y]) || '')}"${dis}></td>`).join('')}
       ${EP.hasMetode() ? `<td><select class="re-in" data-i="${i.id}" data-f="metode"${dis}><option value="">Otomatis</option>${['Kumulatif', 'Akhir Periode'].map((v) => `<option ${i.metode === v ? 'selected' : ''}>${v}</option>`).join('')}</select></td>` : ''}
-      <td class="re-act">${canEdit ? `<button class="re-b del" data-delind="${i.id}" title="Hapus indikator">${EP.icon('trash')}</button>` : ''}</td></tr>`;
+      <td class="re-act"></td></tr>`;
 
     const draw = () => {
       const keep = matchSet(), out = [];
@@ -255,7 +258,7 @@
         else if (f === 'catatan') n.catatan = t.value.trim();
         const payload = nodePayload(n);
         queue(async () => {
-          try { await EP.api('node_save', payload); flash(t, true); say('Tersimpan ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })); }
+          try { await EP.api('node_save', payload); flash(t, true); if (R.sel === payload.id) drawPanel(); say('Tersimpan ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })); }
           catch (err) { flash(t, false); say('Gagal menyimpan: ' + err.message, true); EP.toast(err.message, true); }
         });
         if (f === 'pagu' || f === 'kode') { EP.buildModel(); updateCalc(); }
@@ -279,26 +282,13 @@
         const r = await EP.api('node_save', { level, parent_id: parentId, kode: EP.hasNomenklatur(level) && par && par.kode ? par.kode + '.' : '', nomenklatur: EP.hasNomenklatur(level) ? '(baru)' : '', kinerja: '(baru)', pj: '', pagu: {}, urutan: sibs + 1, catatan: '' });
         if (par) R.open.add(par.id);
         R.open.add(r.id);
-        await reload(); focusNew(`[data-n="${r.id}"][data-f="name"]`);
+        R.sel = r.id; await reload(); drawPanel();
       } catch (err) { EP.toast(err.message, true); }
     };
     tbl.addEventListener('click', async (e) => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.tog) { const id = +b.dataset.tog; R.open.has(id) ? R.open.delete(id) : R.open.add(id); R.scroll = wrap.scrollTop; draw(); return; }
-      if (!canEdit) return;
-      if (b.dataset.addkid) { const n = EP.model.byId.get(+b.dataset.addkid); return addNode(n.id, CHILD[n.level]); }
-      if (b.dataset.addind) {
-        const n = EP.model.byId.get(+b.dataset.addind);
-        try { const r = await EP.api('ind_save', { node_id: n.id, nama: '(indikator baru)', satuan: '', jenis: JENIS[n.level] || '', baseline: '', targets: {}, urutan: n.inds.length + 1 }); R.open.add(n.id); await reload(); focusNew(`[data-i="${r.id}"][data-f="nama"]`); }
-        catch (err) { EP.toast(err.message, true); }
-        return;
-      }
-      if (b.dataset.delind) { if (!confirm('Hapus indikator ini?')) return; try { await EP.api('ind_delete', { id: +b.dataset.delind }); await reload(); } catch (err) { EP.toast(err.message, true); } return; }
-      if (b.dataset.del) {
-        const n = EP.model.byId.get(+b.dataset.del), desc = EP.flat().filter((x) => EP.path(x).includes(n)).length - 1;
-        if (!confirm(`Hapus "${nameOf(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Tindakan ini tidak dapat dibatalkan.`)) return;
-        try { await EP.api('node_delete', { id: n.id }); await reload(); } catch (err) { EP.toast(err.message, true); }
-      }
+      if (b.dataset.edit) { R.sel = +b.dataset.edit; R.scroll = wrap.scrollTop; draw(); drawPanel(); }
     });
     view.querySelector('#re-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; R.tab = b.dataset.tab; view.querySelectorAll('#re-tabs [data-tab]').forEach((x) => x.classList.toggle('on', x === b)); R.scroll = 0; draw(); });
     let tm; view.querySelector('#re-q').oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => { R.q = e.target.value; draw(); }, 200); };
@@ -317,6 +307,27 @@
         onMount: (m) => { m.el.querySelector('#re-sas-ok').onclick = () => { const id = +m.el.querySelector('#re-sas').value; m.close(); addNode(id, 'program'); }; }
       });
     };
-    draw();
+    const closePanel = () => { R.sel = null; panel.style.display = 'none'; wrapCard.classList.remove('re-narrow'); view.classList.remove('re-open'); draw(); };
+    const drawPanel = () => {
+      const n = R.sel && EP.model.byId.get(R.sel);
+      if (!n) { panel.style.display = 'none'; view.classList.remove('re-open'); return; }
+      view.classList.add('re-open'); panel.style.display = '';
+      const dh = view.querySelector('#re-dh'), db = view.querySelector('#re-db'), ft = view.querySelector('#re-ft'); ft.innerHTML = '';
+      const kid = CHILD[n.level];
+      dh.innerHTML = `<h3 style="font-size:16px;font-weight:700;color:${C[n.level]};margin:0">${L[n.level]}</h3><div class="spacer"></div>${canEdit && kid ? `<button class="btn sm primary" id="re-pk">${EP.icon('plus')} Tambah ${L[kid]}</button>` : ''}<button class="icon-btn" id="re-px" title="Tutup">${EP.icon('x')}</button>`;
+      db.innerHTML = '<div id="re-form"></div>';
+      EP.views.editNode(n, null, {
+        target: view.querySelector('#re-form'), footTarget: ft, canEdit, onCancel: () => drawPanel(),
+        onDelete: canEdit ? async () => {
+          const desc = EP.flat().filter((x) => EP.path(x).includes(n)).length - 1;
+          if (!confirm(`Hapus "${nameOf(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Tindakan ini tidak dapat dibatalkan.`)) return;
+          try { await EP.api('node_delete', { id: n.id }); R.sel = null; await EP.refresh(); } catch (err) { EP.toast(err.message, true); }
+        } : null
+      });
+      view.querySelector('#re-px').onclick = closePanel;
+      const pk = view.querySelector('#re-pk'); if (pk) pk.onclick = () => addNode(n.id, kid);
+    };
+    wrap.addEventListener('scroll', () => { R.scroll = wrap.scrollTop; });
+    draw(); drawPanel();
   };
 })();
