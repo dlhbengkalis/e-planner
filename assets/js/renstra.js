@@ -183,19 +183,20 @@
       return keep;
     };
     const head = () => {
-      const f = '<th class="re-act"></th><th class="re-lvc">Level</th><th class="re-kd">Kode</th><th class="re-u">Uraian</th>';
+      const f = '<th class="re-act"></th><th class="re-tgc"></th><th class="re-kd">Kode</th><th class="re-u">Uraian</th>';
       if (R.tab === 'kinerja') return `<thead><tr>${f}<th class="re-ik2">Indikator Kinerja</th><th>Satuan</th><th>Baseline ${+years[0] - 1}</th>${years.map((y) => `<th>Target ${y}</th>`).join('')}</tr></thead>`;
       if (R.tab === 'pagu') return `<thead><tr>${f}${years.map((y) => `<th>Pagu ${y}</th>`).join('')}<th>Jumlah</th></tr></thead>`;
       return `<thead><tr>${f}<th style="min-width:260px">Penanggung Jawab</th><th style="min-width:260px">Catatan</th></tr></thead>`;
     };
     const nameOf = (n) => (EP.hasNomenklatur(n.level) ? (n.nomenklatur || '') : (n.kinerja || ''));
-    const nodeRows = (n, d, open, hasKids) => {
+    const nodeRows = (n, d, open, hasKids, cont, isLast) => {
       const inds = R.tab === 'kinerja' && n.inds.length ? n.inds : [null], span = inds.length;
       const tog = hasKids ? `<button class="re-tog" data-tog="${n.id}">${open ? '−' : '+'}</button>` : '<span class="re-tog dot"></span>';
       const rs = span > 1 ? ` rowspan="${span}"` : '';
       const act = `<td class="re-act"${rs}><button class="re-b${R.sel === n.id ? ' on' : ''}" data-edit="${n.id}" title="Edit" aria-label="Edit">${EP.icon('edit')}</button></td>`;
       const kd = `<td class="re-kd"${rs}>${esc(EP.hasNomenklatur(n.level) ? n.kode || '' : '')}</td>`;
-      const head1 = `<td class="re-lvc"${rs}><span class="re-lv" style="color:${C[n.level]};background:${C[n.level]}1f">${L[n.level]}</span></td>` + kd + `<td class="re-u"${rs}><div class="re-uw"><div class="re-uw2" style="padding-left:${d * 18}px">${tog}<span class="re-nm">${esc(nameOf(n))}</span></div></div></td>`;
+      const lines = d ? cont.map((c, j) => c ? `<i class="re-vl" style="left:${j * 16 + 10}px"></i>` : '').join('') + `<i class="re-vl${isLast ? ' half' : ''}" style="left:${(d - 1) * 16 + 10}px"></i><i class="re-hl" style="left:${(d - 1) * 16 + 10}px"></i>` : '';
+      const head1 = `<td class="re-tgc"${rs}>${lines}<div class="re-tgw" style="padding-left:${d * 16}px">${tog}</div></td>` + kd + `<td class="re-u"${rs}><div class="re-uw"><span class="re-nm">${esc(nameOf(n))}</span></div></td>`;
       const tr = (inner) => `<tr class="re-node re-${n.level}${R.sel === n.id ? ' re-sel' : ''}" data-id="${n.id}" style="--lc:${C[n.level]}">${inner}</tr>`;
       const out = [];
       inds.forEach((i, k) => {
@@ -213,14 +214,14 @@
     };
     const draw = () => {
       const keep = matchSet(), out = [];
-      const walk = (n, d) => {
-        if (keep && !keep.has(n.id)) return;
-        const kids = n.children.filter((c) => SCOPE.includes(c.level));
+      const walk = (n, d, cont, isLast) => {
+        const kids = n.children.filter((c) => SCOPE.includes(c.level) && (!keep || keep.has(c.id)));
         const open = keep ? true : R.open.has(n.id);
-        out.push(nodeRows(n, d, open, kids.length > 0));
-        if (open) kids.forEach((c) => walk(c, d + 1));
+        out.push(nodeRows(n, d, open, n.children.some((c) => SCOPE.includes(c.level)), cont, isLast));
+        const cc = d ? cont.concat([!isLast]) : [];
+        if (open) kids.forEach((c, i) => walk(c, d + 1, cc, i === kids.length - 1));
       };
-      progs().forEach((p) => walk(p, 0));
+      progs().filter((p) => !keep || keep.has(p.id)).forEach((p, i, arr) => walk(p, 0, [], i === arr.length - 1));
       const cols = R.tab === 'kinerja' ? 6 + years.length : R.tab === 'pagu' ? 4 + years.length : 5;
       tbl.innerHTML = head() + `<tbody>${out.join('') || `<tr><td colspan="${cols}" class="re-empty">Belum ada program. ${canEdit ? 'Klik “Tambah Program”.' : ''}</td></tr>`}</tbody>`;
       wrap.scrollTop = R.scroll;

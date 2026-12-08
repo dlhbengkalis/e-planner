@@ -448,3 +448,20 @@ td.re-u{min-width:480px;max-width:640px}.re-tbl th.re-u{min-width:480px}
 .re-tbl td.re-kd,.re-tbl th.re-kd{left:156px}
 .re-tbl td.re-u,.re-tbl th.re-u{left:296px;min-width:430px;width:430px;max-width:430px}
 .re-lvc .re-lv{display:inline-block;min-width:0;margin-top:0}
+
+/* urutan: Edit | Toggle (garis penghubung) | Kode | Uraian; teks berwarna level */
+.re-tbl td.re-tgc,.re-tbl th.re-tgc{position:sticky;left:44px;z-index:2;min-width:100px;width:100px;max-width:100px;padding:0;text-align:left}
+.re-tbl th.re-tgc{z-index:4}
+.re-node td.re-tgc{background:color-mix(in srgb,var(--lc) 14%,#fff)!important}
+.re-node.re-kegiatan td.re-tgc{background:color-mix(in srgb,var(--lc) 10%,#fff)!important}
+.re-node.re-subkegiatan td.re-tgc{background:color-mix(in srgb,var(--lc) 6%,#fff)!important}
+.re-node.re-rencana_aksi td.re-tgc{background:color-mix(in srgb,var(--lc) 4%,#fff)!important}
+.re-node.re-sel td.re-tgc{background:#FFF7D6!important}
+.re-tgw{display:flex;align-items:flex-start;padding-top:6px;position:relative;z-index:1}
+.re-tgw .re-tog{margin-top:0}
+.re-vl{position:absolute;top:0;bottom:0;width:0;border-left:1.5px solid #9fb0c9}
+.re-vl.half{bottom:auto;height:16px}
+.re-hl{position:absolute;top:16px;width:12px;border-top:1.5px solid #9fb0c9}
+.re-tbl td.re-kd,.re-tbl th.re-kd{left:144px}
+.re-tbl td.re-u,.re-tbl th.re-u{left:284px;min-width:440px;width:440px;max-width:440px}
+.re-node td.re-kd,.re-node td.re-u{color:var(--lc)}
