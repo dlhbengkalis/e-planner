@@ -96,9 +96,10 @@
     async logout() { await sb.auth.signOut(); return { ok: true }; },
     async data() {
       const [nodes, ind, s] = await Promise.all([all('ep_nodes'), all('ep_indikator'), settings()]);
+      let master = null; try { master = await all('ep_master'); } catch (_) { master = null; } // null = tabel master belum dibuat
       nodes.forEach((n) => { n.pagu = n.pagu || {}; });
       ind.forEach((i) => { i.targets = i.targets || {}; });
-      return { ok: true, nodes, indikator: ind, settings: s };
+      return { ok: true, nodes, indikator: ind, settings: s, master };
     },
     async node_save(b) {
       const row = {
@@ -124,6 +125,19 @@
       if (id) await q(sb.from('ep_indikator').update(row).eq('id', id));
       else id = (await q(sb.from('ep_indikator').insert(row).select('id').single())).id;
       return { ok: true, id };
+    },
+    async master_save(b) {
+      const row = { level: b.level, kode: nul(b.kode), nomenklatur: nul(b.nomenklatur) };
+      if (!['program', 'kegiatan', 'subkegiatan'].includes(row.level) || !row.kode || !row.nomenklatur) throw new Error('Level, kode, dan nomenklatur wajib diisi.');
+      if (b.id) await q(sb.from('ep_master').update(row).eq('id', b.id));
+      else await q(sb.from('ep_master').upsert(row, { onConflict: 'level,kode' }));
+      return { ok: true };
+    },
+    async master_delete(b) { await q(sb.from('ep_master').delete().eq('id', b.id)); return { ok: true }; },
+    async master_import(b) {
+      const rows = (b.rows || []).filter((r) => r.kode && r.nomenklatur && ['program', 'kegiatan', 'subkegiatan'].includes(r.level));
+      for (let i = 0; i < rows.length; i += 500) await q(sb.from('ep_master').upsert(rows.slice(i, i + 500), { onConflict: 'level,kode' }));
+      return { ok: true, n: rows.length };
     },
     async ind_delete(b) { await q(sb.from('ep_indikator').delete().eq('id', b.id)); return { ok: true }; },
     async settings_save(b) {

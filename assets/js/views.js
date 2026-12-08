@@ -90,24 +90,24 @@
         <div class="grid3">
           <div class="field"><label>Satuan</label><input class="input" data-f="satuan" value="${esc(i.satuan || '')}" placeholder="%, indeks, dokumen…"></div>
           <div class="field"><label>Jenis</label><select class="input" data-f="jenis"><option value="">–</option>${Object.entries(EP.JENIS).map(([k2, v]) => `<option value="${k2}" ${i.jenis === k2 ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-          <div class="field"><label>Baseline</label><input class="input" data-f="baseline" value="${esc(i.baseline || '')}"></div>
-        </div>
-        <div class="years" style="grid-template-columns:repeat(${years.length + 1},minmax(0,1fr))">${years.map((yy) => `<div class="field"><label>Target ${yy}</label><input class="input mono" data-t="${yy}" value="${esc((i.targets && i.targets[yy]) || '')}"></div>`).join('')}<div class="field"><label>Total target</label><input class="input mono tot" data-tot readonly tabindex="-1" value="${sumT(years.map((yy) => i.targets && i.targets[yy]))}"></div></div>
-        <div class="grid2" style="margin-top:10px">
           <div class="field"><label>Formula / cara ukur</label><input class="input" data-f="formula" value="${esc(i.formula || '')}"></div>
-          <div class="field"><label>Sumber data</label><input class="input" data-f="sumber_data" value="${esc(i.sumber_data || '')}"></div>
         </div>
+        <div class="years" style="grid-template-columns:repeat(${years.length + 2},minmax(0,1fr))"><div class="field"><label>Baseline</label><input class="input mono" data-f="baseline" value="${esc(i.baseline || '')}"></div>${years.map((yy) => `<div class="field"><label>Target ${yy}</label><input class="input mono" data-t="${yy}" value="${esc((i.targets && i.targets[yy]) || '')}"></div>`).join('')}<div class="field"><label>Total target</label><input class="input mono tot" data-tot readonly tabindex="-1" value="${sumT(years.map((yy) => i.targets && i.targets[yy]))}"></div></div>
         ${EP.hasMetode() ? `<div class="field" style="margin-top:10px;max-width:260px"><label>Metode target akhir periode</label><select class="input" data-f="metode"><option value="">Otomatis (${esc(EP.metodeOf({ satuan: i.satuan }))})</option>${['Kumulatif', 'Akhir Periode'].map((v) => `<option ${i.metode === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` : ''}
       </div>`;
 
     const hasNm = EP.hasNomenklatur(level);
+    const par0 = parent || (node && node.parent), pk = par0 && par0.kode ? par0.kode + '.' : '';
+    const mstList = hasNm ? (EP.state.master || []).filter((m) => m.level === level && (!pk || m.kode.startsWith(pk))) : [];
     const body = `
       <div class="field"><label>Induk</label><select id="f-parent" disabled style="display:none">${parentOpts(level)}</select><div class="input" style="height:auto;white-space:normal;line-height:1.45;background:#f8fafc;color:#475569;cursor:default">${parent || (node && node.parent) ? esc(((p0) => (p0.kode ? p0.kode + ' ' : '') + EP.title(p0))(parent || node.parent)) : '— tanpa induk (puncak) —'}</div></div>
-      <div class="grid2">
-        <div class="field" id="f-kodewrap" style="${hasNm ? '' : 'display:none'}"><label>Kode</label><input class="input mono" id="f-kode" value="${esc(node ? node.kode || '' : (parent && parent.kode ? parent.kode + '.' : ''))}" placeholder="mis. 2.11.11.1.01"></div>
+      <div style="display:grid;grid-template-columns:${hasNm ? '190px minmax(0,1fr) 130px' : '130px'};gap:12px">
+        ${hasNm ? `<div class="field" id="f-kodewrap"><label>Kode</label><input class="input mono" id="f-kode" list="f-kodelist" value="${esc(node ? node.kode || '' : (parent && parent.kode ? parent.kode + '.' : ''))}" placeholder="mis. 2.11.11.1.01"></div>
+        <div class="field" id="f-nomfield"><label>Nomenklatur</label><input class="input" id="f-nom" list="f-nomlist" value="${esc(node ? node.nomenklatur || '' : '')}" placeholder="${mstList.length ? 'Pilih dari master atau ketik…' : 'Sesuai Kepmendagri/SIPD'}"></div>
+        <datalist id="f-nomlist">${mstList.map((m) => `<option value="${esc(m.nomenklatur)}" label="${esc(m.kode)}"></option>`).join('')}</datalist>
+        <datalist id="f-kodelist">${mstList.map((m) => `<option value="${esc(m.kode)}" label="${esc(m.nomenklatur)}"></option>`).join('')}</datalist>` : ''}
         <div class="field"><label>Urutan Tampil</label><input class="input mono" id="f-urut" type="number" value="${node ? node.urutan : (parent ? parent.children.length + 1 : EP.model.roots.length + 1)}"></div>
       </div>
-      <div class="field" id="f-nomfield" style="${hasNm ? '' : 'display:none'}"><label>Nomenklatur</label><input class="input" id="f-nom" value="${esc(node ? node.nomenklatur || '' : '')}" placeholder="Sesuai Kepmendagri/SIPD"></div>
       <div class="field"><label>Pernyataan Kinerja</label><textarea class="input" id="f-kinerja" rows="2" placeholder="mis. Meningkatnya penanganan sampah rumah tangga">${esc(node ? node.kinerja : '')}</textarea></div>
       <div id="f-paguwrap" style="${level === 'subkegiatan' ? '' : 'display:none'}"><div class="sec-title">Pagu sub kegiatan (Rp)</div>
         <div class="years" style="margin-bottom:14px;grid-template-columns:repeat(${years.length + 1},minmax(0,1fr))">${years.map((yy) => `<div class="field"><label>${yy}</label><input class="input mono num-r" data-p="${yy}" inputmode="numeric" value="${node && node.pagu && node.pagu[yy] ? Math.round(node.pagu[yy]).toLocaleString('id-ID') : ''}"></div>`).join('')}<div class="field"><label>Total</label><input class="input mono num-r tot" id="f-pagutot" readonly tabindex="-1"></div></div>
@@ -137,6 +137,12 @@
         const drawInds = () => {
           $('#f-inds').innerHTML = inds.map(indHtml).join('') || '<p class="muted" style="margin:0 0 10px">Belum ada indikator.</p>';
         };
+        const mst = (EP.state.master || []);
+        const lvm = mst.filter((x) => x.level === level);
+        if ($('#f-nom')) {
+          $('#f-nom').addEventListener('change', () => { const v = $('#f-nom').value.trim(), hit = lvm.filter((x) => x.nomenklatur === v && (!pk || x.kode.startsWith(pk))); if (hit.length === 1) { $('#f-kode').value = hit[0].kode; if (!$('#f-kinerja').value.trim()) $('#f-kinerja').value = ''; mark(); } });
+          $('#f-kode').addEventListener('change', () => { const v = $('#f-kode').value.trim(), hit = lvm.find((x) => x.kode === v); if (hit) { $('#f-nom').value = hit.nomenklatur; mark(); } });
+        }
         const mark = () => {
           const lv = level, ro = opts.canEdit === false;
           const bad = (el, on) => { if (el) el.classList.toggle('bad', !ro && !!on); };

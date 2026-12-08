@@ -38,7 +38,7 @@
 
   EP.load = async function () {
     const j = await EP.api('data');
-    EP.state.nodes = j.nodes; EP.state.ind = j.indikator; EP.state.settings = j.settings;
+    EP.state.nodes = j.nodes; EP.state.ind = j.indikator; EP.state.settings = j.settings; EP.state.master = j.master;
     if (!EP.state.year || !EP.years().includes(EP.state.year)) EP.state.year = String(j.settings.tahun_aktif || EP.years()[0]);
     EP.buildModel();
     return j;

@@ -9,6 +9,7 @@
     { path: 'isian', label: 'Pengisian Cascading', icon: 'edit' },
     { path: 'keselarasan', label: 'Uji Keselarasan', icon: 'check' },
     { path: 'renstra', label: 'Renstra (Tabel 4.2)', icon: 'table' },
+    { path: 'master', label: 'Master Program/Kegiatan', icon: 'file' },
     { path: 'ekspor', label: 'Cetak & Ekspor', icon: 'print', sec: 'Keluaran' },
     { path: 'pengaturan', label: 'Pengaturan', icon: 'settings', sec: 'Sistem', admin: true }
   ];
