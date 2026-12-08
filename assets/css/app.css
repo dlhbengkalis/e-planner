@@ -376,3 +376,21 @@ td.re-u{min-width:480px;max-width:640px}.re-tbl th.re-u{min-width:480px}
 .re-node.re-sel td{background:#FFF7D6!important}
 .re-act{min-width:70px}
 .re-b.on{background:var(--primary);border-color:var(--primary);color:#fff;opacity:1}
+
+/* Renstra: tabel baca-saja, satu baris per node */
+.re-tbl td{padding:4px 8px;vertical-align:top;line-height:1.35}
+.re-tbl td.re-kd,.re-tbl th.re-kd{position:sticky;left:0;z-index:2;min-width:150px;width:150px;font-family:ui-monospace,monospace;font-weight:600;white-space:nowrap;text-align:left}
+.re-tbl th.re-kd{z-index:4}
+.re-tbl td.re-u,.re-tbl th.re-u{left:150px;min-width:340px;max-width:420px}
+.re-tbl td.re-ic,.re-tbl th.re-ik2{min-width:300px;max-width:360px;text-align:left}
+.re-tbl td.re-c{text-align:center}.re-tbl td.re-txt{white-space:normal}
+.re-node td.re-kd{background:color-mix(in srgb,var(--lc) 14%,#fff)!important}
+.re-node.re-kegiatan td.re-kd{background:color-mix(in srgb,var(--lc) 10%,#fff)!important}
+.re-node.re-subkegiatan td.re-kd{background:color-mix(in srgb,var(--lc) 6%,#fff)!important}
+.re-node.re-rencana_aksi td.re-kd{background:color-mix(in srgb,var(--lc) 4%,#fff)!important}
+.re-node.re-sel td.re-kd{background:#FFF7D6!important}
+.re-node td.re-kd{box-shadow:inset 3px 0 0 var(--lc)}.re-node td.re-u{box-shadow:none}
+.re-tbl tbody tr.re-node{cursor:pointer}
+.re-uw{display:flex;align-items:flex-start;gap:6px}
+.re-nm{flex:1;min-width:0}
+.re-node.re-program .re-nm,.re-node.re-kegiatan .re-nm,.re-node.re-program td.re-kd,.re-node.re-kegiatan td.re-kd{font-weight:700}

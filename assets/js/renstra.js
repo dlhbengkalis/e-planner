@@ -165,7 +165,7 @@
           ${canEdit ? `<button class="btn sm primary" id="re-addprog">${EP.icon('plus')} Tambah Program</button>` : ''}
           <button class="btn sm" id="re-xls" title="Unduh Tabel 4.2 (format cetak)">${EP.icon('download')} Excel Tabel 4.2</button>
           <button class="btn sm" id="re-prt" title="Cetak Tabel 4.2 (format cetak)">${EP.icon('print')} Cetak Tabel 4.2</button></div>
-        <div class="re-tabs" id="re-tabs">${TABS.map(([k, t]) => `<button data-tab="${k}" class="${R.tab === k ? 'on' : ''}">${t}</button>`).join('')}<span class="re-stat" id="re-stat">Perubahan tersimpan otomatis. Data sama dengan Pohon Kinerja dan Pengisian Cascading.</span></div>
+        <div class="re-tabs" id="re-tabs">${TABS.map(([k, t]) => `<button data-tab="${k}" class="${R.tab === k ? 'on' : ''}">${t}</button>`).join('')}<span class="re-stat" id="re-stat">Klik baris atau tombol Edit untuk mengubah data di form samping. Data sama dengan Pohon Kinerja dan Pengisian Cascading.</span></div>
         <div class="re-wrap" id="re-wrap"><table class="re-tbl" id="re-tbl"></table></div>
       </div>
       <div class="card isi-detail re-panel" id="re-panel" style="display:none"><div class="card-h" id="re-dh"></div><div class="card-b" id="re-db"></div><div class="isi-foot" id="re-ft"></div></div>`;
@@ -183,48 +183,45 @@
       return keep;
     };
     const head = () => {
-      const a = '<th class="re-u">Uraian</th>';
-      if (R.tab === 'kinerja') return `<thead><tr>${a}<th>Satuan</th><th>Baseline ${+years[0] - 1}</th>${years.map((y) => `<th>Target ${y}</th>`).join('')}${EP.hasMetode() ? '<th>Metode</th>' : ''}<th class="re-act"></th></tr></thead>`;
-      if (R.tab === 'pagu') return `<thead><tr>${a}${years.map((y) => `<th>Pagu ${y}</th>`).join('')}<th>Jumlah</th><th class="re-act"></th></tr></thead>`;
-      return `<thead><tr>${a}<th style="min-width:280px">Penanggung Jawab <span class="muted">(satu baris satu jabatan)</span></th><th style="min-width:280px">Catatan</th><th class="re-act"></th></tr></thead>`;
+      const f = '<th class="re-kd">Kode</th><th class="re-u">Uraian</th>';
+      if (R.tab === 'kinerja') return `<thead><tr>${f}<th class="re-ik2">Indikator Kinerja</th><th>Satuan</th><th>Baseline ${+years[0] - 1}</th>${years.map((y) => `<th>Target ${y}</th>`).join('')}<th class="re-act"></th></tr></thead>`;
+      if (R.tab === 'pagu') return `<thead><tr>${f}${years.map((y) => `<th>Pagu ${y}</th>`).join('')}<th>Jumlah</th><th class="re-act"></th></tr></thead>`;
+      return `<thead><tr>${f}<th style="min-width:260px">Penanggung Jawab</th><th style="min-width:260px">Catatan</th><th class="re-act"></th></tr></thead>`;
     };
     const nameOf = (n) => (EP.hasNomenklatur(n.level) ? (n.nomenklatur || '') : (n.kinerja || ''));
-    const actBtns = (n) => `<td class="re-act"><button class="re-b${R.sel === n.id ? ' on' : ''}" data-edit="${n.id}" title="Buka form edit di samping kanan">${EP.icon('edit')} Edit</button></td>`;
-
-    const nodeRow = (n, d, open, hasKids) => {
+    const nodeRows = (n, d, open, hasKids) => {
+      const inds = R.tab === 'kinerja' && n.inds.length ? n.inds : [null], span = inds.length;
       const tog = hasKids ? `<button class="re-tog" data-tog="${n.id}">${open ? '−' : '+'}</button>` : '<span class="re-tog dot"></span>';
-      const kode = EP.hasNomenklatur(n.level) ? `<input class="re-in mono re-kode" data-n="${n.id}" data-f="kode" value="${esc(n.kode || '')}" placeholder="kode"${dis}>` : '';
-      const first = `<td class="re-u"><div class="re-uw" style="padding-left:${d * 18}px">${tog}<div class="re-ub"><span class="re-lv" style="color:${C[n.level]};background:${C[n.level]}1f">${L[n.level]}</span>${kode}<textarea class="re-in re-name" rows="1" data-n="${n.id}" data-f="name" placeholder="${EP.hasNomenklatur(n.level) ? 'Nomenklatur' : 'Uraian'}"${dis}>${esc(nameOf(n))}</textarea></div></div></td>`;
-      let rest = '';
-      if (R.tab === 'kinerja') rest = `<td colspan="${2 + years.length + (EP.hasMetode() ? 1 : 0)}" class="re-muted">${n.inds.length ? '' : '<span class="re-warn">Belum ada indikator</span>'}</td>`;
-      else if (R.tab === 'pagu') {
-        rest = years.map((y) => n.level === 'subkegiatan'
-          ? `<td class="re-n"><input class="re-in re-num" data-n="${n.id}" data-f="pagu" data-y="${y}" inputmode="numeric" value="${fmtP(+(n.pagu && n.pagu[y]) || 0)}"${dis}></td>`
-          : `<td class="re-n re-calc" data-calc="${n.id}" data-y="${y}">${n.level === 'rencana_aksi' ? '' : fmtP(n.paguTotal[y])}</td>`).join('') + `<td class="re-n re-calc re-sum" data-calc="${n.id}" data-y="sum">${n.level === 'rencana_aksi' ? '' : fmtP(years.reduce((a, y) => a + (n.paguTotal[y] || 0), 0))}</td>`;
-      } else rest = `<td><textarea class="re-in" rows="1" data-n="${n.id}" data-f="pj" placeholder="mis. Kepala Bidang …"${dis}>${esc(n.pj || '')}</textarea></td><td><textarea class="re-in" rows="1" data-n="${n.id}" data-f="catatan"${dis}>${esc(n.catatan || '')}</textarea></td>`;
-      return `<tr class="re-node re-${n.level}${R.sel === n.id ? ' re-sel' : ''}" data-id="${n.id}" style="--lc:${C[n.level]}">${first}${rest}${actBtns(n)}</tr>`;
+      const rs = span > 1 ? ` rowspan="${span}"` : '';
+      const head1 = `<td class="re-kd"${rs}>${esc(EP.hasNomenklatur(n.level) ? n.kode || '' : '')}</td><td class="re-u"${rs}><div class="re-uw" style="padding-left:${d * 18}px">${tog}<span class="re-lv" style="color:${C[n.level]};background:${C[n.level]}1f">${L[n.level]}</span><span class="re-nm">${esc(nameOf(n))}</span></div></td>`;
+      const act = `<td class="re-act"${rs}><button class="re-b${R.sel === n.id ? ' on' : ''}" data-edit="${n.id}" title="Buka form edit di samping kanan">${EP.icon('edit')} Edit</button></td>`;
+      const tr = (inner) => `<tr class="re-node re-${n.level}${R.sel === n.id ? ' re-sel' : ''}" data-id="${n.id}" style="--lc:${C[n.level]}">${inner}</tr>`;
+      const out = [];
+      inds.forEach((i, k) => {
+        let cells = k === 0 ? head1 : '';
+        if (R.tab === 'kinerja') {
+          if (i) cells += `<td class="re-ic">${esc(i.nama)}</td><td class="re-c">${esc(i.satuan || '')}</td><td class="re-c">${esc(i.baseline || '')}</td>${years.map((y) => `<td class="re-c">${esc((i.targets && i.targets[y]) || '')}</td>`).join('')}`;
+          else cells += `<td class="re-ic">${n.level === 'rencana_aksi' ? '' : '<span class="re-warn">Belum ada indikator</span>'}</td><td></td><td></td>${years.map(() => '<td></td>').join('')}`;
+        } else if (R.tab === 'pagu') {
+          const none = n.level === 'rencana_aksi';
+          cells += years.map((y) => `<td class="re-n">${none ? '' : fmtP(n.paguTotal[y])}</td>`).join('') + `<td class="re-n re-sum">${none ? '' : fmtP(years.reduce((a, y) => a + (n.paguTotal[y] || 0), 0))}</td>`;
+        } else cells += `<td class="re-txt">${esc(n.pj || '').replace(/\n/g, '<br>')}</td><td class="re-txt">${esc(n.catatan || '')}</td>`;
+        out.push(tr(cells + (k === 0 ? act : '')));
+      });
+      return out.join('');
     };
-    const indRow = (n, i, d) => `<tr class="re-ind" data-ind="${i.id}"><td class="re-u"><div class="re-uw" style="padding-left:${d * 18 + 26}px"><span class="re-ik">Indikator</span><textarea class="re-in re-name" rows="1" data-i="${i.id}" data-f="nama"${dis}>${esc(i.nama || '')}</textarea></div></td>
-      <td><input class="re-in" data-i="${i.id}" data-f="satuan" value="${esc(i.satuan || '')}" placeholder="satuan"${dis}></td>
-      <td><input class="re-in re-c" data-i="${i.id}" data-f="baseline" value="${esc(i.baseline || '')}"${dis}></td>
-      ${years.map((y) => `<td><input class="re-in re-c" data-i="${i.id}" data-f="t" data-y="${y}" value="${esc((i.targets && i.targets[y]) || '')}"${dis}></td>`).join('')}
-      ${EP.hasMetode() ? `<td><select class="re-in" data-i="${i.id}" data-f="metode"${dis}><option value="">Otomatis</option>${['Kumulatif', 'Akhir Periode'].map((v) => `<option ${i.metode === v ? 'selected' : ''}>${v}</option>`).join('')}</select></td>` : ''}
-      <td class="re-act"></td></tr>`;
-
     const draw = () => {
       const keep = matchSet(), out = [];
       const walk = (n, d) => {
         if (keep && !keep.has(n.id)) return;
         const kids = n.children.filter((c) => SCOPE.includes(c.level));
         const open = keep ? true : R.open.has(n.id);
-        out.push(nodeRow(n, d, open, kids.length > 0 || (R.tab === 'kinerja' && n.inds.length > 0 && false)));
-        if (R.tab === 'kinerja' && open) n.inds.forEach((i) => out.push(indRow(n, i, d)));
+        out.push(nodeRows(n, d, open, kids.length > 0));
         if (open) kids.forEach((c) => walk(c, d + 1));
       };
       progs().forEach((p) => walk(p, 0));
-      const cols = R.tab === 'kinerja' ? 4 + years.length : R.tab === 'pagu' ? 3 + years.length : 4;
+      const cols = R.tab === 'kinerja' ? 6 + years.length : R.tab === 'pagu' ? 4 + years.length : 5;
       tbl.innerHTML = head() + `<tbody>${out.join('') || `<tr><td colspan="${cols}" class="re-empty">Belum ada program. ${canEdit ? 'Klik “Tambah Program”.' : ''}</td></tr>`}</tbody>`;
-      tbl.querySelectorAll('textarea.re-in').forEach(grow);
       wrap.scrollTop = R.scroll;
     };
     const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
@@ -239,41 +236,6 @@
     const flash = (el, ok) => { el.classList.add(ok ? 'saved' : 'err'); setTimeout(() => el.classList.remove('saved', 'err'), 900); };
     const nodePayload = (n) => ({ id: n.id, level: n.level, parent_id: n.parent_id, kode: n.kode, nomenklatur: n.nomenklatur, kinerja: n.kinerja, pj: n.pj, pagu: n.pagu, urutan: n.urutan, catatan: n.catatan });
 
-    tbl.addEventListener('input', (e) => {
-      const t = e.target;
-      if (t.tagName === 'TEXTAREA') grow(t);
-      if (t.dataset.f === 'pagu') { const d = t.value.replace(/\D/g, ''); t.value = d ? Number(d).toLocaleString('id-ID') : ''; }
-    });
-    tbl.addEventListener('change', (e) => {
-      const t = e.target, f = t.dataset.f; if (!f || !canEdit) return;
-      if (t.dataset.n) {
-        const n = EP.model.byId.get(+t.dataset.n); if (!n) return;
-        if (f === 'kode') n.kode = t.value.trim();
-        else if (f === 'name') {
-          const v = t.value.trim();
-          if (!v) { t.value = nameOf(n); return; }
-          if (EP.hasNomenklatur(n.level)) { if (!n.kinerja || n.kinerja === n.nomenklatur || n.kinerja === '(baru)') n.kinerja = v; n.nomenklatur = v; } else n.kinerja = v;
-        } else if (f === 'pagu') { n.pagu = Object.assign({}, n.pagu, { [t.dataset.y]: EP.parseNum(t.value) }); }
-        else if (f === 'pj') n.pj = t.value.split('\n').map((x) => x.trim()).filter(Boolean).join('\n');
-        else if (f === 'catatan') n.catatan = t.value.trim();
-        const payload = nodePayload(n);
-        queue(async () => {
-          try { await EP.api('node_save', payload); flash(t, true); if (R.sel === payload.id) drawPanel(); say('Tersimpan ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })); }
-          catch (err) { flash(t, false); say('Gagal menyimpan: ' + err.message, true); EP.toast(err.message, true); }
-        });
-        if (f === 'pagu' || f === 'kode') { EP.buildModel(); updateCalc(); }
-      } else if (t.dataset.i) {
-        const i = EP.state.ind.find((x) => x.id === +t.dataset.i); if (!i) return;
-        if (f === 't') { i.targets = Object.assign({}, i.targets, { [t.dataset.y]: t.value.trim() }); }
-        else if (f === 'nama') { if (!t.value.trim()) { t.value = i.nama; return; } i.nama = t.value.trim(); }
-        else i[f] = t.value.trim();
-        const payload = Object.assign({}, i);
-        queue(async () => {
-          try { await EP.api('ind_save', payload); flash(t, true); say('Tersimpan ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })); }
-          catch (err) { flash(t, false); say('Gagal menyimpan: ' + err.message, true); EP.toast(err.message, true); }
-        });
-      }
-    });
     const focusNew = (sel) => { const el = tbl.querySelector(sel); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); el.select && el.select(); } };
     const addNode = async (parentId, level) => {
       const par = parentId ? EP.model.byId.get(parentId) : null;
@@ -286,7 +248,8 @@
       } catch (err) { EP.toast(err.message, true); }
     };
     tbl.addEventListener('click', async (e) => {
-      const b = e.target.closest('button'); if (!b) return;
+      const b = e.target.closest('button');
+      if (!b) { const tr = e.target.closest('tr[data-id]'); if (tr) { R.sel = +tr.dataset.id; R.scroll = wrap.scrollTop; draw(); drawPanel(); } return; }
       if (b.dataset.tog) { const id = +b.dataset.tog; R.open.has(id) ? R.open.delete(id) : R.open.add(id); R.scroll = wrap.scrollTop; draw(); return; }
       if (b.dataset.edit) { R.sel = +b.dataset.edit; R.scroll = wrap.scrollTop; draw(); drawPanel(); }
     });
