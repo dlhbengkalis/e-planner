@@ -199,11 +199,15 @@
     if (!opts.target) return EP.modal(cfg);
     // Mode isian langsung (panel Detail)
     const t = opts.target;
-    t.innerHTML = `<div class="isi-form">${cfg.body}</div><div class="isi-foot">${opts.canEdit === false ? '' : `${opts.onDelete ? `<button class="btn danger-solid" id="f-del">${EP.icon('trash')} Hapus</button><span style="flex:1"></span>` : ''}<button class="btn" data-close>${isNew ? 'Batal' : 'Kembalikan'}</button><button class="btn primary" id="f-save">Simpan</button>`}</div>`;
-    const m = { el: t, close: () => { } };
-    t.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => opts.onCancel && opts.onCancel()));
+    const footHtml = opts.canEdit === false ? '' : `${opts.onDelete ? `<button class="btn danger-solid" id="f-del">${EP.icon('trash')} Hapus</button><span style="flex:1"></span>` : ''}<button class="btn" data-close>${isNew ? 'Batal' : 'Kembalikan'}</button><button class="btn primary" id="f-save">Simpan</button>`;
+    const ft = opts.footTarget;
+    t.innerHTML = `<div class="isi-form">${cfg.body}</div>${ft ? '' : `<div class="isi-foot">${footHtml}</div>`}`;
+    if (ft) ft.innerHTML = footHtml;
+    const root = ft ? ft.closest('.isi-detail') || t : t;
+    const m = { el: root, close: () => { } };
+    root.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => opts.onCancel && opts.onCancel()));
     cfg.onMount(m);
-    const fd = t.querySelector('#f-del'); if (fd) fd.onclick = opts.onDelete;
+    const fd = root.querySelector('#f-del'); if (fd) fd.onclick = opts.onDelete;
     if (opts.canEdit === false) t.querySelectorAll('input,select,textarea,button').forEach((x) => { x.disabled = true; });
     return m;
   };
@@ -229,6 +233,7 @@
         <div class="card isi-detail">
           <div class="card-h" id="is-dh"></div>
           <div class="card-b" id="is-db"></div>
+          <div class="isi-foot" id="is-ft"></div>
         </div>
       </div>`;
     const list = EP.$('#is-list');
@@ -265,13 +270,13 @@
     };
     const select = (id) => { IS.sel = id; IS.add = null; drawTree(); drawDetail(); };
     const drawDetail = () => {
-      const dh = EP.$('#is-dh'), db = EP.$('#is-db');
+      const dh = EP.$('#is-dh'), db = EP.$('#is-db'); EP.$('#is-ft').innerHTML = '';
       if (IS.add) {
         const par = IS.add.parent ? EP.model.byId.get(IS.add.parent) : null;
         const lv = par ? L[L.indexOf(par.level) + 1] : 'visi';
         dh.innerHTML = `<h3>Tambah ${EP.LEVEL_LABEL[lv]}</h3>`;
         db.innerHTML = `<div id="is-form"></div>`;
-        EP.views.editNode(null, par, { target: EP.$('#is-form'), onCancel: () => { IS.add = null; drawDetail(); }, onSaved: (id) => { IS.add = null; IS.sel = id; if (par) IS.open.add(par.id); } });
+        EP.views.editNode(null, par, { target: EP.$('#is-form'), footTarget: EP.$('#is-ft'), onCancel: () => { IS.add = null; drawDetail(); }, onSaved: (id) => { IS.add = null; IS.sel = id; if (par) IS.open.add(par.id); } });
         return;
       }
       const n = IS.sel && EP.model.byId.get(IS.sel);
@@ -291,7 +296,7 @@
         if (!confirm(`Hapus "${EP.title(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Tindakan ini tidak dapat dibatalkan.`)) return;
         try { await EP.api('node_delete', { id: n.id }); IS.sel = n.parent ? n.parent.id : null; EP.toast('Node dihapus'); await EP.refresh(); } catch (err) { EP.toast(err.message, true); }
       };
-      EP.views.editNode(n, null, { target: EP.$('#is-form'), canEdit, onCancel: () => drawDetail(), onDelete: canEdit ? doDel : null, noteHint: noKids ? `Kinerja belum diturunkan (cascading terputus) — belum ada ${EP.LEVEL_LABEL[next]}.` : '' });
+      EP.views.editNode(n, null, { target: EP.$('#is-form'), footTarget: EP.$('#is-ft'), canEdit, onCancel: () => drawDetail(), onDelete: canEdit ? doDel : null, noteHint: noKids ? `Kinerja belum diturunkan (cascading terputus) — belum ada ${EP.LEVEL_LABEL[next]}.` : '' });
       EP.$('#is-view').onclick = () => EP.openDrawer(n);
       const ad = EP.$('#is-down'); if (ad) ad.onclick = () => { IS.add = { parent: n.id }; drawDetail(); };
       const ar = EP.$('#is-right'); if (ar) ar.onclick = () => { IS.add = { parent: n.parent ? n.parent.id : null }; drawDetail(); };
