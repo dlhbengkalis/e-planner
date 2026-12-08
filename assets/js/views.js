@@ -99,13 +99,14 @@
     const hasNm = EP.hasNomenklatur(level);
     const par0 = parent || (node && node.parent), pk = par0 && par0.kode ? par0.kode + '.' : '';
     const mstList = hasNm ? (EP.state.master || []).filter((m) => m.level === level && (!pk || m.kode.startsWith(pk))) : [];
+    const nom0 = node ? node.nomenklatur || '' : '', kode0v = node ? node.kode || '' : (parent && parent.kode ? parent.kode + '.' : '');
+    const kn0 = kode0v && nom0 ? kode0v + ' – ' + nom0 : (nom0 || kode0v);
     const body = `
       <div class="field"><label>Induk</label><select id="f-parent" disabled style="display:none">${parentOpts(level)}</select><div class="input" style="height:auto;white-space:normal;line-height:1.45;background:#f8fafc;color:#475569;cursor:default">${parent || (node && node.parent) ? esc(((p0) => (p0.kode ? p0.kode + ' ' : '') + EP.title(p0))(parent || node.parent)) : '— tanpa induk (puncak) —'}</div></div>
-      <div style="display:grid;grid-template-columns:${hasNm ? '190px minmax(0,1fr) 130px' : '130px'};gap:12px">
-        ${hasNm ? `<div class="field" id="f-kodewrap"><label>Kode</label><input class="input mono" id="f-kode" list="f-kodelist" value="${esc(node ? node.kode || '' : (parent && parent.kode ? parent.kode + '.' : ''))}" placeholder="mis. 2.11.11.1.01"></div>
-        <div class="field" id="f-nomfield"><label>Nomenklatur</label><input class="input" id="f-nom" list="f-nomlist" value="${esc(node ? node.nomenklatur || '' : '')}" placeholder="${mstList.length ? 'Pilih dari master atau ketik…' : 'Sesuai Kepmendagri/SIPD'}"></div>
-        <datalist id="f-nomlist">${mstList.map((m) => `<option value="${esc(m.nomenklatur)}" label="${esc(m.kode)}"></option>`).join('')}</datalist>
-        <datalist id="f-kodelist">${mstList.map((m) => `<option value="${esc(m.kode)}" label="${esc(m.nomenklatur)}"></option>`).join('')}</datalist>` : ''}
+      <div style="display:grid;grid-template-columns:${hasNm ? 'minmax(0,1fr) 130px' : '130px'};gap:12px">
+        ${hasNm ? `<div class="field" id="f-nomfield"><label>Kode – Nomenklatur</label><input class="input" id="f-kn" list="f-knlist" value="${esc(kn0)}" placeholder="${mstList.length ? 'Pilih dari master (kode – nomenklatur) atau ketik…' : 'mis. 2.11.02 – Nama program (Kepmendagri/SIPD)'}" autocomplete="off">
+        <input type="hidden" id="f-kode" value="${esc(node ? node.kode || '' : (parent && parent.kode ? parent.kode + '.' : ''))}"><input type="hidden" id="f-nom" value="${esc(nom0)}">
+        <datalist id="f-knlist">${mstList.map((m) => `<option value="${esc(m.kode + ' – ' + m.nomenklatur)}"></option>`).join('')}</datalist></div>` : ''}
         <div class="field"><label>Urutan Tampil</label><input class="input mono" id="f-urut" type="number" value="${node ? node.urutan : (parent ? parent.children.length + 1 : EP.model.roots.length + 1)}"></div>
       </div>
       <div class="field"><label>Pernyataan Kinerja</label><textarea class="input" id="f-kinerja" rows="2" placeholder="mis. Meningkatnya penanganan sampah rumah tangga">${esc(node ? node.kinerja : '')}</textarea></div>
@@ -139,14 +140,22 @@
         };
         const mst = (EP.state.master || []);
         const lvm = mst.filter((x) => x.level === level);
-        if ($('#f-nom')) {
-          $('#f-nom').addEventListener('change', () => { const v = $('#f-nom').value.trim(), hit = lvm.filter((x) => x.nomenklatur === v && (!pk || x.kode.startsWith(pk))); if (hit.length === 1) { $('#f-kode').value = hit[0].kode; if (!$('#f-kinerja').value.trim()) $('#f-kinerja').value = ''; mark(); } });
-          $('#f-kode').addEventListener('change', () => { const v = $('#f-kode').value.trim(), hit = lvm.find((x) => x.kode === v); if (hit) { $('#f-nom').value = hit.nomenklatur; mark(); } });
+        if ($('#f-kn')) {
+          $('#f-kn').addEventListener('change', () => {
+            const t = $('#f-kn').value.trim(); let k = '', n = '';
+            const m1 = t.match(/^([0-9A-Za-z.]+)\s*[–—-]\s*(.+)$/);
+            if (m1) { k = m1[1]; n = m1[2].trim(); }
+            else if (/^[0-9.]+$/.test(t)) { k = t; const h = lvm.find((x) => x.kode === t); n = h ? h.nomenklatur : ''; }
+            else { n = t; const h = lvm.filter((x) => x.nomenklatur === t && (!pk || x.kode.startsWith(pk))); k = h.length === 1 ? h[0].kode : $('#f-kode').value; }
+            $('#f-kode').value = k; $('#f-nom').value = n;
+            $('#f-kn').value = k && n ? k + ' – ' + n : (n || k);
+            mark();
+          });
         }
         const mark = () => {
           const lv = level, ro = opts.canEdit === false;
           const bad = (el, on) => { if (el) el.classList.toggle('bad', !ro && !!on); };
-          if (EP.hasNomenklatur(lv)) { bad($('#f-kode'), !$('#f-kode').value.trim()); bad($('#f-nom'), !$('#f-nom').value.trim()); }
+          if (EP.hasNomenklatur(lv)) { bad($('#f-kn'), !$('#f-kode').value.trim() || !$('#f-nom').value.trim()); }
           const needPj = !EP.isRpjmd(lv) && !EP.isRenaksi(lv);
           m.el.querySelectorAll('[data-pj]').forEach((i) => bad(i, needPj && !readPjs().some((x) => x.trim())));
           bad($('#f-addind'), inds.length === 0);
