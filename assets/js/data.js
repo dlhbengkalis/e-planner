@@ -118,6 +118,7 @@
         node_id: +b.node_id, nama: nul(b.nama), satuan: nul(b.satuan), jenis: ['impact', 'outcome', 'output'].includes(b.jenis) ? b.jenis : null,
         baseline: nul(b.baseline), targets: b.targets || {}, formula: nul(b.formula), sumber_data: nul(b.sumber_data), urutan: +b.urutan || 0
       };
+      if ('metode' in b) row.metode = nul(b.metode);
       if (!row.nama) throw new Error('Nama indikator wajib diisi.');
       if (b.id) await q(sb.from('ep_indikator').update(row).eq('id', b.id));
       else await q(sb.from('ep_indikator').insert(row));

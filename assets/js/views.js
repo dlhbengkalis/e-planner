@@ -97,6 +97,7 @@
           <div class="field"><label>Formula / cara ukur</label><input class="input" data-f="formula" value="${esc(i.formula || '')}"></div>
           <div class="field"><label>Sumber data</label><input class="input" data-f="sumber_data" value="${esc(i.sumber_data || '')}"></div>
         </div>
+        ${EP.hasMetode() ? `<div class="field" style="margin-top:10px;max-width:260px"><label>Metode target akhir periode</label><select class="input" data-f="metode"><option value="">Otomatis (${esc(EP.metodeOf({ satuan: i.satuan }))})</option>${['Kumulatif', 'Akhir Periode'].map((v) => `<option ${i.metode === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` : ''}
       </div>`;
 
     const hasNm = EP.hasNomenklatur(level);
@@ -214,6 +215,7 @@
 
   /* ===================== PENGISIAN CASCADING (pohon + detail) ===================== */
   const IS = { sel: null, add: null, q: '', open: new Set(), init: false };
+  EP.views.isianSelect = (id) => { IS.sel = id; IS.add = null; IS.q = ''; const n = EP.model.byId.get(id); if (n) EP.path(n).slice(0, -1).forEach((p) => IS.open.add(p.id)); };
   EP.views.isian = function (view) {
     const L = EP.LEVELS, canEdit = EP.canEdit();
     if (!IS.init) { IS.init = true; EP.flat((n) => L.indexOf(n.level) < L.indexOf('program')).forEach((n) => IS.open.add(n.id)); }

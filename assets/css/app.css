@@ -302,3 +302,14 @@ body.tree-full .content{padding:12px 14px}
 @media (max-width:1000px){.isi-detail{position:static;max-height:none}}
 #is-ft.isi-foot{position:static;flex:none;margin:0;padding:12px 18px;border-top:1px solid var(--line);background:#fff;border-radius:0 0 var(--radius) var(--radius)}#is-ft:empty{display:none}
 #is-db{padding-bottom:16px}
+
+.rs-wrap{overflow:auto;max-height:calc(100vh - 230px)}
+.rs-tbl{border-collapse:separate;border-spacing:0;font-size:12px;min-width:1900px;width:100%}
+.rs-tbl th{position:sticky;top:0;z-index:2;background:#EAF1FB;color:#0f2a52;border-right:1px solid #cdd9ea;border-bottom:1px solid #cdd9ea;padding:6px 8px;text-align:center;vertical-align:middle;font-size:11.5px}
+.rs-tbl thead tr:nth-child(2) th{top:30px}.rs-tbl thead tr:nth-child(3) th{top:58px}
+.rs-tbl td{border-right:1px solid var(--line-2);border-bottom:1px solid var(--line-2);padding:6px 8px;vertical-align:top}
+.rs-tbl tbody tr[data-id]{cursor:pointer}.rs-tbl tbody tr[data-id]:hover td{background:#F5F8FD}
+.rs-tbl .rs-c{text-align:center}.rs-tbl .rs-n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rs-tbl .rs-k0,.rs-tbl .rs-k1,.rs-tbl .rs-k2,.rs-tbl .rs-k3,.rs-tbl .rs-k4{text-align:center;white-space:nowrap;padding:6px 4px;font-family:ui-monospace,monospace}
+.rs-tbl .rs-u{min-width:230px}.rs-tbl .rs-i{min-width:230px}
+.rs-urusan td,.rs-program td,.rs-kegiatan td{font-weight:700}.rs-urusan td,.rs-program td{background:#E9EDF3}.rs-kegiatan td{background:#F4F6FA}
