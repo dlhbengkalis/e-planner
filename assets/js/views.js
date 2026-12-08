@@ -92,7 +92,7 @@
           <div class="field"><label>Jenis</label><select class="input" data-f="jenis"><option value="">–</option>${Object.entries(EP.JENIS).map(([k2, v]) => `<option value="${k2}" ${i.jenis === k2 ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
           <div class="field"><label>Baseline</label><input class="input" data-f="baseline" value="${esc(i.baseline || '')}"></div>
         </div>
-        <div class="years">${years.map((yy) => `<div class="field"><label>Target ${yy}</label><input class="input mono" data-t="${yy}" value="${esc((i.targets && i.targets[yy]) || '')}"></div>`).join('')}<div class="field"><label>Total target</label><input class="input mono tot" data-tot readonly tabindex="-1" value="${sumT(years.map((yy) => i.targets && i.targets[yy]))}"></div></div>
+        <div class="years" style="grid-template-columns:repeat(${years.length + 1},minmax(0,1fr))">${years.map((yy) => `<div class="field"><label>Target ${yy}</label><input class="input mono" data-t="${yy}" value="${esc((i.targets && i.targets[yy]) || '')}"></div>`).join('')}<div class="field"><label>Total target</label><input class="input mono tot" data-tot readonly tabindex="-1" value="${sumT(years.map((yy) => i.targets && i.targets[yy]))}"></div></div>
         <div class="grid2" style="margin-top:10px">
           <div class="field"><label>Formula / cara ukur</label><input class="input" data-f="formula" value="${esc(i.formula || '')}"></div>
           <div class="field"><label>Sumber data</label><input class="input" data-f="sumber_data" value="${esc(i.sumber_data || '')}"></div>
@@ -110,7 +110,7 @@
       <div class="field" id="f-nomfield" style="${hasNm ? '' : 'display:none'}"><label>Nomenklatur</label><input class="input" id="f-nom" value="${esc(node ? node.nomenklatur || '' : '')}" placeholder="Sesuai Kepmendagri/SIPD"></div>
       <div class="field"><label>Pernyataan Kinerja</label><textarea class="input" id="f-kinerja" rows="2" placeholder="mis. Meningkatnya penanganan sampah rumah tangga">${esc(node ? node.kinerja : '')}</textarea></div>
       <div id="f-paguwrap" style="${level === 'subkegiatan' ? '' : 'display:none'}"><div class="sec-title">Pagu sub kegiatan (Rp)</div>
-        <div class="years" style="margin-bottom:14px">${years.map((yy) => `<div class="field"><label>${yy}</label><input class="input mono num-r" data-p="${yy}" inputmode="numeric" value="${node && node.pagu && node.pagu[yy] ? Math.round(node.pagu[yy]).toLocaleString('id-ID') : ''}"></div>`).join('')}<div class="field"><label>Total</label><input class="input mono num-r tot" id="f-pagutot" readonly tabindex="-1"></div></div>
+        <div class="years" style="margin-bottom:14px;grid-template-columns:repeat(${years.length + 1},minmax(0,1fr))">${years.map((yy) => `<div class="field"><label>${yy}</label><input class="input mono num-r" data-p="${yy}" inputmode="numeric" value="${node && node.pagu && node.pagu[yy] ? Math.round(node.pagu[yy]).toLocaleString('id-ID') : ''}"></div>`).join('')}<div class="field"><label>Total</label><input class="input mono num-r tot" id="f-pagutot" readonly tabindex="-1"></div></div>
       </div>
       <div class="sec-title" style="margin-top:8px">Indikator kinerja <span class="muted" style="font-weight:400">(target per tahun periode ${years[0]}–${years[years.length - 1]})</span></div>
       <div id="f-inds"></div>

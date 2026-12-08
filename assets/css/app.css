@@ -402,3 +402,8 @@ td.re-u{min-width:480px;max-width:640px}.re-tbl th.re-u{min-width:480px}
 .re-panel #f-pagutot{font-weight:700}
 .re-panel .input{text-overflow:clip}
 @media (max-width:1250px){.re-layout.re-open{grid-template-columns:1fr}.re-panel.isi-detail{position:static;max-height:none}}
+
+/* Pagu & target satu baris */
+.re-panel .years,.isi-detail .years{gap:6px}
+.re-panel .years .input,.isi-detail .years .input{padding-left:6px;padding-right:6px;font-size:12.5px}
+.re-panel .years label,.isi-detail .years label{font-size:11px;white-space:nowrap}
