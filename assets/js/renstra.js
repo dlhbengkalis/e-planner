@@ -277,7 +277,7 @@
       view.classList.add('re-open'); panel.style.display = '';
       const dh = view.querySelector('#re-dh'), db = view.querySelector('#re-db'), ft = view.querySelector('#re-ft'); ft.innerHTML = '';
       const kid = CHILD[n.level];
-      dh.innerHTML = `<button class="btn sm" id="re-px">← Kembali ke tabel</button><h3 style="font-size:16px;font-weight:700;color:${C[n.level]};margin:0 0 0 10px">${L[n.level]}</h3><div class="spacer"></div>${canEdit && kid ? `<button class="btn sm primary" id="re-pk">${EP.icon('plus')} Tambah ${L[kid]}</button>` : ''}`;
+      dh.innerHTML = `<h3 style="font-size:16px;font-weight:700;color:${C[n.level]};margin:0">${L[n.level]}</h3><div class="spacer"></div><button class="btn sm" id="re-px">← Kembali ke tabel</button>${canEdit && kid ? `<button class="btn sm primary" id="re-pk" style="margin-left:8px">${EP.icon('plus')} Tambah ${L[kid]}</button>` : ''}`;
       db.innerHTML = '<div id="re-form"></div>';
       EP.views.editNode(n, null, {
         target: view.querySelector('#re-form'), footTarget: ft, canEdit, onCancel: () => drawPanel(), onSaved: () => { R.sel = null; },
