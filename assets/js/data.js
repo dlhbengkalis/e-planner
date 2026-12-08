@@ -163,23 +163,18 @@
     },
     async import_renaksi(b) {
       const tahun = String(b.tahun || EP.state.year);
-      const existing = new Map();
-      EP.flat((n) => n.level === 'subkegiatan').forEach((n) => existing.set(EP.normName(EP.title(n)), n.id));
-      let nRa = 0; const created = [];
+      let nRa = 0;
       const ind = (nama, target, jenis) => { if (!nul(nama)) return []; const [tv, sat] = splitUnit(target); return [{ nama: nama.trim(), satuan: sat, jenis, targets: { [tahun]: tv }, urutan: 1 }]; };
-      const items = b.subs.filter((s) => nul(s.nama)).map((s) => {
-        // Rencana aksi langsung di bawah sub kegiatan
+      const items = b.subs.map((s) => {
         const ras = s.ras.filter((ra) => nul(ra.ra) || nul(ra.ind)).map((ra, j) => {
           nRa++;
           return { level: 'rencana_aksi', kinerja: nul(ra.ra) || '(Uraian rencana aksi belum diisi)', urutan: j + 1, catatan: nul(ra.dssd) ? 'DSSD: ' + ra.dssd.trim() : null, inds: ind(ra.ind, ra.target, 'output') };
         });
-        const sid = existing.get(EP.normName(s.nama));
-        if (!sid) created.push(s.nama);
-        return { sub_id: sid || null, sub: { nomenklatur: s.nama.trim(), kinerja: nul(s.kin) || s.nama.trim(), indikator: nul(s.ind) }, ras };
+        return { sub_id: s.sid, ras };
       });
-      const r = await q(sb.rpc('ep_import_renaksi', { p_items: items.filter((it) => it.sub_id) }));
+      const r = await q(sb.rpc('ep_import_renaksi', { p_items: items }));
       logx('impor_renaksi', `${r.matched} sub kegiatan, ${nRa} RA`);
-      return { ok: true, matched: r.matched, created, ra: nRa };
+      return { ok: true, matched: r.matched, ra: nRa };
     },
     async users() {
       const rows = await q(sb.from('ep_profiles').select('*').order('created_at'));

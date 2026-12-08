@@ -163,6 +163,7 @@
           <div class="search" style="min-width:200px">${EP.icon('search')}<input class="input" id="re-q" placeholder="Cari kode / uraian / indikator…" value="${esc(R.q)}"></div>
           <button class="icon-btn" id="re-open" title="Buka semua">${EP.icon('expand')}</button><button class="icon-btn" id="re-close" title="Tutup semua">${EP.icon('collapse')}</button>
           ${canEdit ? `<button class="btn sm primary" id="re-addprog">${EP.icon('plus')} Tambah Program</button>` : ''}
+          ${canEdit ? `<label class="btn sm" title="Impor sub kegiatan, indikator, kinerja, dan rencana aksi dari file RENAKSI (.xlsx)" style="cursor:pointer">${EP.icon('upload')} Impor RENAKSI<input type="file" id="re-imp" accept=".xlsx,.xls" hidden></label>` : ''}
           <button class="btn sm" id="re-xls" title="Unduh Tabel 4.2 (format cetak)">${EP.icon('download')} Excel Tabel 4.2</button>
           <button class="btn sm" id="re-prt" title="Cetak Tabel 4.2 (format cetak)">${EP.icon('print')} Cetak Tabel 4.2</button></div>
         <div class="re-tabs" id="re-tabs">${TABS.map(([k, t]) => `<button data-tab="${k}" class="${R.tab === k ? 'on' : ''}">${t}</button>`).join('')}<span class="re-stat" id="re-stat">Klik baris atau tombol Edit untuk mengubah data di form samping. Data sama dengan Pohon Kinerja dan Pengisian Cascading.</span></div>
@@ -259,6 +260,7 @@
     let tm; view.querySelector('#re-q').oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => { R.q = e.target.value; draw(); }, 200); };
     view.querySelector('#re-open').onclick = () => { EP.flat((n) => SCOPE.includes(n.level)).forEach((n) => R.open.add(n.id)); draw(); };
     view.querySelector('#re-close').onclick = () => { R.open.clear(); draw(); };
+    const imp = view.querySelector('#re-imp'); if (imp) imp.onchange = (e) => { EP.importRenaksi(e.target.files[0]); e.target.value = ''; };
     view.querySelector('#re-xls').onclick = exportXlsx;
     view.querySelector('#re-prt').onclick = printIt;
     const ap = view.querySelector('#re-addprog');

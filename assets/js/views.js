@@ -654,27 +654,58 @@
       const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
       const { sheet, subs } = EP.parseRenaksi(wb);
       const nRa = subs.reduce((a, s) => a + s.ras.length, 0);
-      const known = new Set(EP.flat((n) => n.level === 'subkegiatan').map((n) => EP.normName(EP.title(n))));
-      const miss = subs.filter((s) => !known.has(EP.normName(s.nama)));
+      const N = EP.normName;
+      const subMap = new Map(); EP.flat((n) => n.level === 'subkegiatan').forEach((n) => subMap.set(N(n.nomenklatur || EP.title(n)), n));
+      const keg = EP.flat((n) => n.level === 'kegiatan');
+      const mst = EP.state.master || [];
+      subs.forEach((x) => {
+        x.node = subMap.get(N(x.nama)) || null; x.kode = null; x.parent = null;
+        const mm = mst.find((m) => m.level === 'subkegiatan' && N(m.nomenklatur) === N(x.nama));
+        if (mm) { x.kode = mm.kode; const pk = mm.kode.split('.').slice(0, 5).join('.'); const kg = keg.find((k) => k.kode === pk); if (kg) x.parent = kg.id; }
+      });
+      const fresh = subs.filter((x) => !x.node), matched = subs.length - fresh.length;
+      const opts = (sel) => `<option value="">— pilih kegiatan induk —</option>${keg.map((k) => `<option value="${k.id}"${sel === k.id ? ' selected' : ''}>${esc((k.kode || '') + ' – ' + (k.nomenklatur || ''))}</option>`).join('')}`;
       EP.modal({
-        title: 'Impor Rencana Aksi', size: 'sm',
+        title: 'Impor RENAKSI (sub kegiatan, indikator, kinerja, rencana aksi)',
         body: `<p style="margin-top:0">Lembar <b>${esc(sheet)}</b>: <b>${subs.length}</b> sub kegiatan, <b>${nRa}</b> rencana aksi.</p>
-          <div class="field"><label>Tahun target</label><select class="input" id="ri-y">${EP.years().map((y) => `<option ${y === EP.state.year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
-          <p class="muted" style="font-size:13px;line-height:1.5">${subs.length - miss.length} sub kegiatan cocok dengan data e-planner; rencana aksi lamanya akan <b>diganti</b>.${miss.length ? ` <b>${miss.length}</b> tidak ditemukan di cascading dan <b>dilewati</b> — buat dulu sub kegiatannya di bawah kegiatan yang tepat (nama sama persis), lalu impor ulang.` : ''}</p>
-          ${miss.length ? `<details style="font-size:12.5px"><summary>Lihat ${miss.length} sub kegiatan yang dilewati</summary><ul>${miss.map((m) => `<li>${esc(m.nama)}</li>`).join('')}</ul></details>` : ''}
+          <div class="field"><label>Tahun target</label><select class="input" id="ri-y" style="max-width:160px">${EP.years().map((y) => `<option ${y === EP.state.year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
+          <p class="muted" style="font-size:13px;line-height:1.5"><b>${matched}</b> sub kegiatan sudah ada: kinerja dan indikator sub kegiatan diperbarui, rencana aksi lamanya <b>diganti</b> dengan isi file.${fresh.length ? ` <b>${fresh.length}</b> belum ada: pilih kegiatan induknya di bawah (yang dikosongkan dilewati).` : ''}</p>
+          ${fresh.length ? `<div style="max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px"><table class="tbl" style="font-size:12.5px"><thead><tr><th>Sub kegiatan baru</th><th style="min-width:300px">Kegiatan induk</th></tr></thead><tbody>${fresh.map((x, i) => `<tr><td>${esc(x.nama)}${x.kode ? `<div class="muted">${esc(x.kode)}</div>` : ''}</td><td><select class="input ri-par" data-i="${i}">${opts(x.parent)}</select></td></tr>`).join('')}</tbody></table></div>` : ''}
           <div class="err" id="ri-err"></div>`,
         foot: `<button class="btn" data-close>Batal</button><button class="btn primary" id="ri-go">Impor</button>`,
         onMount: (m) => {
+          m.el.querySelectorAll('.ri-par').forEach((sel) => sel.addEventListener('change', () => { fresh[+sel.dataset.i].parent = sel.value ? +sel.value : null; }));
           m.el.querySelector('#ri-go').onclick = async (ev) => {
-            ev.target.disabled = true; ev.target.textContent = 'Mengimpor…';
+            const btn = ev.target, tahun = m.el.querySelector('#ri-y').value;
+            btn.disabled = true;
             try {
-              const ok = subs.filter((x) => known.has(EP.normName(x.nama)));
-              if (!ok.length) throw new Error('Tidak ada sub kegiatan yang cocok dengan cascading.');
-              const r = await EP.api('import_renaksi', { tahun: m.el.querySelector('#ri-y').value, subs: ok });
+              const todo = subs.filter((x) => x.node || x.parent), skipped = subs.length - todo.length;
+              if (!todo.length) throw new Error('Tidak ada sub kegiatan yang dapat diimpor. Pilih kegiatan induk untuk yang baru.');
+              let i = 0; const items = [];
+              for (const x of todo) {
+                btn.textContent = `Menyimpan sub kegiatan ${++i}/${todo.length}…`;
+                let node = x.node, id;
+                if (node) {
+                  id = node.id;
+                  if (x.kin && x.kin !== node.kinerja) await EP.api('node_save', { id, level: node.level, parent_id: node.parent_id, kode: node.kode, nomenklatur: node.nomenklatur, kinerja: x.kin, pj: node.pj, pagu: node.pagu, urutan: node.urutan, catatan: node.catatan });
+                } else {
+                  const par = EP.model.byId.get(x.parent);
+                  const r = await EP.api('node_save', { level: 'subkegiatan', parent_id: x.parent, kode: x.kode || '', nomenklatur: x.nama, kinerja: x.kin || x.nama, pagu: {}, urutan: par ? par.children.length + 1 : 1 });
+                  id = r.id;
+                }
+                if (x.ind) {
+                  const ex = node && node.inds.find((q) => N(q.nama) === N(x.ind));
+                  if (ex) { if (ex.nama !== x.ind) await EP.api('ind_save', { id: ex.id, node_id: id, nama: x.ind, satuan: ex.satuan, jenis: ex.jenis, baseline: ex.baseline, targets: ex.targets || {}, formula: ex.formula, sumber_data: ex.sumber_data, urutan: ex.urutan }); }
+                  else await EP.api('ind_save', { node_id: id, nama: x.ind, jenis: 'output', targets: {}, urutan: node ? node.inds.length + 1 : 1 });
+                }
+                items.push(Object.assign({}, x, { sid: id }));
+              }
+              btn.textContent = 'Menyimpan rencana aksi…';
+              const r = await EP.api('import_renaksi', { tahun, subs: items.map((x) => Object.assign({}, x, { node: undefined })), ids: items.map((x) => x.sid) });
               m.close(); EP.tree.st.initDone = false;
-              EP.toast(`Impor selesai: ${r.matched} sub kegiatan, ${r.ra} rencana aksi${miss.length ? ` · ${miss.length} dilewati` : ''}`);
+              EP.toast(`Impor selesai: ${r.matched} sub kegiatan, ${r.ra} rencana aksi${skipped ? ` · ${skipped} dilewati` : ''}`);
               await EP.refresh();
-            } catch (e) { m.el.querySelector('#ri-err').textContent = e.message; ev.target.disabled = false; ev.target.textContent = 'Impor'; }
+            } catch (e) { m.el.querySelector('#ri-err').textContent = e.message; btn.disabled = false; btn.textContent = 'Impor'; await EP.refresh(); }
           };
         }
       });
