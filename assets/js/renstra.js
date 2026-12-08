@@ -183,22 +183,22 @@
       return keep;
     };
     const head = () => {
-      const f = '<th class="re-kd">Kode</th><th class="re-u">Uraian</th>';
-      if (R.tab === 'kinerja') return `<thead><tr>${f}<th class="re-ik2">Indikator Kinerja</th><th>Satuan</th><th>Baseline ${+years[0] - 1}</th>${years.map((y) => `<th>Target ${y}</th>`).join('')}<th class="re-act"></th></tr></thead>`;
-      if (R.tab === 'pagu') return `<thead><tr>${f}${years.map((y) => `<th>Pagu ${y}</th>`).join('')}<th>Jumlah</th><th class="re-act"></th></tr></thead>`;
-      return `<thead><tr>${f}<th style="min-width:260px">Penanggung Jawab</th><th style="min-width:260px">Catatan</th><th class="re-act"></th></tr></thead>`;
+      const f = '<th class="re-act"></th><th class="re-u">Uraian</th><th class="re-kd">Kode</th>';
+      if (R.tab === 'kinerja') return `<thead><tr>${f}<th class="re-ik2">Indikator Kinerja</th><th>Satuan</th><th>Baseline ${+years[0] - 1}</th>${years.map((y) => `<th>Target ${y}</th>`).join('')}</tr></thead>`;
+      if (R.tab === 'pagu') return `<thead><tr>${f}${years.map((y) => `<th>Pagu ${y}</th>`).join('')}<th>Jumlah</th></tr></thead>`;
+      return `<thead><tr>${f}<th style="min-width:260px">Penanggung Jawab</th><th style="min-width:260px">Catatan</th></tr></thead>`;
     };
     const nameOf = (n) => (EP.hasNomenklatur(n.level) ? (n.nomenklatur || '') : (n.kinerja || ''));
     const nodeRows = (n, d, open, hasKids) => {
       const inds = R.tab === 'kinerja' && n.inds.length ? n.inds : [null], span = inds.length;
       const tog = hasKids ? `<button class="re-tog" data-tog="${n.id}">${open ? '−' : '+'}</button>` : '<span class="re-tog dot"></span>';
       const rs = span > 1 ? ` rowspan="${span}"` : '';
-      const head1 = `<td class="re-kd"${rs}>${esc(EP.hasNomenklatur(n.level) ? n.kode || '' : '')}</td><td class="re-u"${rs}><div class="re-uw" style="padding-left:${d * 18}px">${tog}<span class="re-lv" style="color:${C[n.level]};background:${C[n.level]}1f">${L[n.level]}</span><span class="re-nm">${esc(nameOf(n))}</span></div></td>`;
-      const act = `<td class="re-act"${rs}><button class="re-b${R.sel === n.id ? ' on' : ''}" data-edit="${n.id}" title="Buka form edit di samping kanan">${EP.icon('edit')} Edit</button></td>`;
+      const act = `<td class="re-act"${rs}><button class="re-b${R.sel === n.id ? ' on' : ''}" data-edit="${n.id}" title="Buka form edit">${EP.icon('edit')} Edit</button></td>`;
+      const head1 = `<td class="re-u"${rs}><div class="re-uw"><span class="re-lv" style="color:${C[n.level]};background:${C[n.level]}1f">${L[n.level]}</span><div class="re-uw2" style="padding-left:${d * 18}px">${tog}<span class="re-nm">${esc(nameOf(n))}</span></div></div></td><td class="re-kd"${rs}>${esc(EP.hasNomenklatur(n.level) ? n.kode || '' : '')}</td>`;
       const tr = (inner) => `<tr class="re-node re-${n.level}${R.sel === n.id ? ' re-sel' : ''}" data-id="${n.id}" style="--lc:${C[n.level]}">${inner}</tr>`;
       const out = [];
       inds.forEach((i, k) => {
-        let cells = k === 0 ? head1 : '';
+        let cells = k === 0 ? act + head1 : '';
         if (R.tab === 'kinerja') {
           if (i) cells += `<td class="re-ic">${esc(i.nama)}</td><td class="re-c">${esc(i.satuan || '')}</td><td class="re-c">${esc(i.baseline || '')}</td>${years.map((y) => `<td class="re-c">${esc((i.targets && i.targets[y]) || '')}</td>`).join('')}`;
           else cells += `<td class="re-ic">${n.level === 'rencana_aksi' ? '' : '<span class="re-warn">Belum ada indikator</span>'}</td><td></td><td></td>${years.map(() => '<td></td>').join('')}`;
@@ -206,7 +206,7 @@
           const none = n.level === 'rencana_aksi';
           cells += years.map((y) => `<td class="re-n">${none ? '' : fmtP(n.paguTotal[y])}</td>`).join('') + `<td class="re-n re-sum">${none ? '' : fmtP(years.reduce((a, y) => a + (n.paguTotal[y] || 0), 0))}</td>`;
         } else cells += `<td class="re-txt">${esc(n.pj || '').replace(/\n/g, '<br>')}</td><td class="re-txt">${esc(n.catatan || '')}</td>`;
-        out.push(tr(cells + (k === 0 ? act : '')));
+        out.push(tr(cells));
       });
       return out.join('');
     };

@@ -414,3 +414,19 @@ td.re-u{min-width:480px;max-width:640px}.re-tbl th.re-u{min-width:480px}
 .re-layout.re-open .re-panel.isi-detail{position:static;max-height:none;width:100%;max-width:1200px;margin:0 auto}
 .re-layout.re-open #re-db{overflow:visible}
 .re-layout.re-open #re-ft.isi-foot{position:sticky;bottom:0;z-index:5;box-shadow:0 -6px 16px rgba(15,42,82,.08)}
+
+/* Renstra: Edit paling kiri | Uraian (badge di awal) | Kode di kanan uraian, font sama */
+.re-tbl td.re-act,.re-tbl th.re-act{position:sticky;left:0;z-index:2;min-width:78px;width:78px;max-width:78px;text-align:left;padding-left:8px}
+.re-tbl th.re-act{z-index:4}
+.re-node td.re-act{background:color-mix(in srgb,var(--lc) 14%,#fff)!important;box-shadow:inset 3px 0 0 var(--lc)}
+.re-node.re-kegiatan td.re-act{background:color-mix(in srgb,var(--lc) 10%,#fff)!important}
+.re-node.re-subkegiatan td.re-act{background:color-mix(in srgb,var(--lc) 6%,#fff)!important}
+.re-node.re-rencana_aksi td.re-act{background:color-mix(in srgb,var(--lc) 4%,#fff)!important}
+.re-node.re-sel td.re-act{background:#FFF7D6!important}
+.re-tbl td.re-u,.re-tbl th.re-u{left:78px;min-width:470px;width:470px;max-width:470px}
+.re-node td.re-kd{box-shadow:none}
+.re-tbl td.re-kd,.re-tbl th.re-kd{left:548px;font-family:inherit;font-size:inherit;min-width:140px;width:140px;max-width:140px;padding-left:10px}
+.re-tbl th.re-kd{font-size:11.5px}
+.re-uw{display:flex;align-items:flex-start;gap:8px}.re-uw2{display:flex;align-items:flex-start;gap:6px;flex:1;min-width:0}
+.re-uw>.re-lv{margin-top:2px}
+.re-tbl td.re-kd{font-weight:400}.re-node.re-program td.re-kd,.re-node.re-kegiatan td.re-kd{font-weight:700}
