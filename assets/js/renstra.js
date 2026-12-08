@@ -183,7 +183,7 @@
       return keep;
     };
     const head = () => {
-      const f = '<th class="re-act"></th><th class="re-tgc"></th><th class="re-kd">Kode</th><th class="re-u">Uraian</th>';
+      const f = '<th class="re-act"></th><th class="re-tgc"></th><th class="re-lvc">Level</th><th class="re-kd">Kode</th><th class="re-u">Uraian</th>';
       if (R.tab === 'kinerja') return `<thead><tr>${f}<th class="re-ik2">Indikator Kinerja</th><th>Satuan</th><th>Baseline ${+years[0] - 1}</th>${years.map((y) => `<th>Target ${y}</th>`).join('')}</tr></thead>`;
       if (R.tab === 'pagu') return `<thead><tr>${f}${years.map((y) => `<th>Pagu ${y}</th>`).join('')}<th>Jumlah</th></tr></thead>`;
       return `<thead><tr>${f}<th style="min-width:260px">Penanggung Jawab</th><th style="min-width:260px">Catatan</th></tr></thead>`;
@@ -196,7 +196,7 @@
       const act = `<td class="re-act"${rs}><button class="re-b${R.sel === n.id ? ' on' : ''}" data-edit="${n.id}" title="Edit" aria-label="Edit">${EP.icon('edit')}</button></td>`;
       const kd = `<td class="re-kd"${rs}>${esc(EP.hasNomenklatur(n.level) ? n.kode || '' : '')}</td>`;
       const lines = d ? cont.map((c, j) => c ? `<i class="re-vl" style="left:${j * 16 + 10}px"></i>` : '').join('') + `<i class="re-vl${isLast ? ' half' : ''}" style="left:${(d - 1) * 16 + 10}px"></i><i class="re-hl" style="left:${(d - 1) * 16 + 10}px"></i>` : '';
-      const head1 = `<td class="re-tgc"${rs}>${lines}<div class="re-tgw" style="padding-left:${d * 16}px">${tog}</div></td>` + kd + `<td class="re-u"${rs}><div class="re-uw"><span class="re-nm">${esc(nameOf(n))}</span></div></td>`;
+      const head1 = `<td class="re-tgc"${rs}>${lines}<div class="re-tgw" style="padding-left:${d * 16}px">${tog}</div></td><td class="re-lvc"${rs}><span class="re-lv" style="color:${C[n.level]};background:${C[n.level]}1f">${L[n.level]}</span></td>` + kd + `<td class="re-u"${rs}><div class="re-uw"><span class="re-nm">${esc(nameOf(n))}</span></div></td>`;
       const tr = (inner) => `<tr class="re-node re-${n.level}${R.sel === n.id ? ' re-sel' : ''}" data-id="${n.id}" style="--lc:${C[n.level]}">${inner}</tr>`;
       const out = [];
       inds.forEach((i, k) => {

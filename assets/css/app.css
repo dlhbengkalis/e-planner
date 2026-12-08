@@ -465,3 +465,10 @@ td.re-u{min-width:480px;max-width:640px}.re-tbl th.re-u{min-width:480px}
 .re-tbl td.re-kd,.re-tbl th.re-kd{left:144px}
 .re-tbl td.re-u,.re-tbl th.re-u{left:284px;min-width:440px;width:440px;max-width:440px}
 .re-node td.re-kd,.re-node td.re-u{color:var(--lc)}
+
+/* Level di kanan toggle; Kode & Uraian kembali hitam */
+.re-node td.re-kd,.re-node td.re-u{color:#0f172a}
+.re-tbl td.re-lvc,.re-tbl th.re-lvc{left:144px;min-width:116px;width:116px;max-width:116px}
+.re-tbl td.re-kd,.re-tbl th.re-kd{left:260px}
+.re-tbl td.re-u,.re-tbl th.re-u{left:400px}
+.re-tgw{padding-top:10px}.re-vl.half{height:20px}.re-hl{top:20px}
