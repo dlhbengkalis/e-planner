@@ -104,9 +104,8 @@
     const body = `
       <div class="field"><label>Induk</label><select id="f-parent" disabled style="display:none">${parentOpts(level)}</select><div class="input" style="height:auto;white-space:normal;line-height:1.45;background:#f8fafc;color:#475569;cursor:default">${parent || (node && node.parent) ? esc(((p0) => (p0.kode ? p0.kode + ' ' : '') + EP.title(p0))(parent || node.parent)) : '— tanpa induk (puncak) —'}</div></div>
       <div style="display:grid;grid-template-columns:${hasNm ? 'minmax(0,1fr) 130px' : '130px'};gap:12px">
-        ${hasNm ? `<div class="field" id="f-nomfield"><label>Kode – Nomenklatur</label><input class="input" id="f-kn" list="f-knlist" value="${esc(kn0)}" placeholder="${mstList.length ? 'Pilih dari master (kode – nomenklatur) atau ketik…' : 'mis. 2.11.02 – Nama program (Kepmendagri/SIPD)'}" autocomplete="off">
-        <input type="hidden" id="f-kode" value="${esc(node ? node.kode || '' : (parent && parent.kode ? parent.kode + '.' : ''))}"><input type="hidden" id="f-nom" value="${esc(nom0)}">
-        <datalist id="f-knlist">${mstList.map((m) => `<option value="${esc(m.kode + ' – ' + m.nomenklatur)}"></option>`).join('')}</datalist></div>` : ''}
+        ${hasNm ? `<div class="field" id="f-nomfield"><label>Kode – Nomenklatur</label>${mstList.length ? `<select class="input" id="f-knsel"><option value="">— Pilih dari master —</option>${mstList.map((m, i) => `<option value="${i}"${m.kode === kode0v ? ' selected' : ''}>${esc(m.kode + ' – ' + m.nomenklatur)}</option>`).join('')}<option value="__m"${kn0 && !mstList.some((m) => m.kode === kode0v) && nom0 ? ' selected' : ''}>Lainnya (ketik manual)…</option></select>` : ''}<input class="input" id="f-kn" value="${esc(kn0)}" placeholder="mis. 2.11.02 – Nama program (Kepmendagri/SIPD)" autocomplete="off" style="${mstList.length && !(kn0 && !mstList.some((m) => m.kode === kode0v) && nom0) ? 'display:none;' : ''}${mstList.length ? 'margin-top:6px' : ''}">
+        <input type="hidden" id="f-kode" value="${esc(node ? node.kode || '' : (parent && parent.kode ? parent.kode + '.' : ''))}"><input type="hidden" id="f-nom" value="${esc(nom0)}"></div>` : ''}
         <div class="field"><label>Urutan Tampil</label><input class="input mono" id="f-urut" type="number" value="${node ? node.urutan : (parent ? parent.children.length + 1 : EP.model.roots.length + 1)}"></div>
       </div>
       <div class="field"><label>Pernyataan Kinerja</label><textarea class="input" id="f-kinerja" rows="2" placeholder="mis. Meningkatnya penanganan sampah rumah tangga">${esc(node ? node.kinerja : '')}</textarea></div>
@@ -140,6 +139,16 @@
         };
         const mst = (EP.state.master || []);
         const lvm = mst.filter((x) => x.level === level);
+        if ($('#f-knsel')) {
+          $('#f-knsel').addEventListener('change', () => {
+            const v = $('#f-knsel').value, kn = $('#f-kn');
+            if (v === '__m') { kn.style.display = ''; kn.focus(); return; }
+            kn.style.display = 'none';
+            if (v === '') { $('#f-kode').value = ''; $('#f-nom').value = ''; kn.value = ''; }
+            else { const m = mstList[+v]; $('#f-kode').value = m.kode; $('#f-nom').value = m.nomenklatur; kn.value = m.kode + ' – ' + m.nomenklatur; }
+            mark();
+          });
+        }
         if ($('#f-kn')) {
           $('#f-kn').addEventListener('change', () => {
             const t = $('#f-kn').value.trim(); let k = '', n = '';
@@ -155,7 +164,7 @@
         const mark = () => {
           const lv = level, ro = opts.canEdit === false;
           const bad = (el, on) => { if (el) el.classList.toggle('bad', !ro && !!on); };
-          if (EP.hasNomenklatur(lv)) { bad($('#f-kn'), !$('#f-kode').value.trim() || !$('#f-nom').value.trim()); }
+          if (EP.hasNomenklatur(lv)) { bad($('#f-knsel') && $('#f-kn').style.display === 'none' ? $('#f-knsel') : $('#f-kn'), !$('#f-kode').value.trim() || !$('#f-nom').value.trim()); }
           const needPj = !EP.isRpjmd(lv) && !EP.isRenaksi(lv);
           m.el.querySelectorAll('[data-pj]').forEach((i) => bad(i, needPj && !readPjs().some((x) => x.trim())));
           bad($('#f-addind'), inds.length === 0);
