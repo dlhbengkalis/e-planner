@@ -394,3 +394,11 @@ td.re-u{min-width:480px;max-width:640px}.re-tbl th.re-u{min-width:480px}
 .re-uw{display:flex;align-items:flex-start;gap:6px}
 .re-nm{flex:1;min-width:0}
 .re-node.re-program .re-nm,.re-node.re-kegiatan .re-nm,.re-node.re-program td.re-kd,.re-node.re-kegiatan td.re-kd{font-weight:700}
+/* Panel kanan Renstra diperlebar, angka/teks tidak terpotong */
+.re-layout.re-open{grid-template-columns:minmax(0,1fr) clamp(720px,50vw,900px)}
+.re-panel .years{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+.re-panel .years .input{padding-left:8px;padding-right:8px;font-size:13px;text-overflow:clip}
+.re-panel .years .input.mono{letter-spacing:0}
+.re-panel #f-pagutot{font-weight:700}
+.re-panel .input{text-overflow:clip}
+@media (max-width:1250px){.re-layout.re-open{grid-template-columns:1fr}.re-panel.isi-detail{position:static;max-height:none}}
