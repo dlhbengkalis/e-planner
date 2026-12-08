@@ -430,3 +430,9 @@ td.re-u{min-width:480px;max-width:640px}.re-tbl th.re-u{min-width:480px}
 .re-uw{display:flex;align-items:flex-start;gap:8px}.re-uw2{display:flex;align-items:flex-start;gap:6px;flex:1;min-width:0}
 .re-uw>.re-lv{margin-top:2px}
 .re-tbl td.re-kd{font-weight:400}.re-node.re-program td.re-kd,.re-node.re-kegiatan td.re-kd{font-weight:700}
+
+/* urutan: Edit(ikon) | Kode | Uraian */
+.re-tbl td.re-act,.re-tbl th.re-act{min-width:44px;width:44px;max-width:44px;padding:0 6px;text-align:center}
+.re-tbl td.re-act .re-b{margin:0;padding:4px 6px;opacity:.8}
+.re-tbl td.re-kd,.re-tbl th.re-kd{left:44px}
+.re-tbl td.re-u,.re-tbl th.re-u{left:184px}

@@ -183,7 +183,7 @@
       return keep;
     };
     const head = () => {
-      const f = '<th class="re-act"></th><th class="re-u">Uraian</th><th class="re-kd">Kode</th>';
+      const f = '<th class="re-act"></th><th class="re-kd">Kode</th><th class="re-u">Uraian</th>';
       if (R.tab === 'kinerja') return `<thead><tr>${f}<th class="re-ik2">Indikator Kinerja</th><th>Satuan</th><th>Baseline ${+years[0] - 1}</th>${years.map((y) => `<th>Target ${y}</th>`).join('')}</tr></thead>`;
       if (R.tab === 'pagu') return `<thead><tr>${f}${years.map((y) => `<th>Pagu ${y}</th>`).join('')}<th>Jumlah</th></tr></thead>`;
       return `<thead><tr>${f}<th style="min-width:260px">Penanggung Jawab</th><th style="min-width:260px">Catatan</th></tr></thead>`;
@@ -193,8 +193,9 @@
       const inds = R.tab === 'kinerja' && n.inds.length ? n.inds : [null], span = inds.length;
       const tog = hasKids ? `<button class="re-tog" data-tog="${n.id}">${open ? '−' : '+'}</button>` : '<span class="re-tog dot"></span>';
       const rs = span > 1 ? ` rowspan="${span}"` : '';
-      const act = `<td class="re-act"${rs}><button class="re-b${R.sel === n.id ? ' on' : ''}" data-edit="${n.id}" title="Buka form edit">${EP.icon('edit')} Edit</button></td>`;
-      const head1 = `<td class="re-u"${rs}><div class="re-uw"><span class="re-lv" style="color:${C[n.level]};background:${C[n.level]}1f">${L[n.level]}</span><div class="re-uw2" style="padding-left:${d * 18}px">${tog}<span class="re-nm">${esc(nameOf(n))}</span></div></div></td><td class="re-kd"${rs}>${esc(EP.hasNomenklatur(n.level) ? n.kode || '' : '')}</td>`;
+      const act = `<td class="re-act"${rs}><button class="re-b${R.sel === n.id ? ' on' : ''}" data-edit="${n.id}" title="Edit" aria-label="Edit">${EP.icon('edit')}</button></td>`;
+      const kd = `<td class="re-kd"${rs}>${esc(EP.hasNomenklatur(n.level) ? n.kode || '' : '')}</td>`;
+      const head1 = kd + `<td class="re-u"${rs}><div class="re-uw"><span class="re-lv" style="color:${C[n.level]};background:${C[n.level]}1f">${L[n.level]}</span><div class="re-uw2" style="padding-left:${d * 18}px">${tog}<span class="re-nm">${esc(nameOf(n))}</span></div></div></td>`;
       const tr = (inner) => `<tr class="re-node re-${n.level}${R.sel === n.id ? ' re-sel' : ''}" data-id="${n.id}" style="--lc:${C[n.level]}">${inner}</tr>`;
       const out = [];
       inds.forEach((i, k) => {
