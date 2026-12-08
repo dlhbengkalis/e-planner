@@ -200,7 +200,7 @@
     if (!opts.target) return EP.modal(cfg);
     // Mode isian langsung (panel Detail)
     const t = opts.target;
-    const footHtml = opts.canEdit === false ? '' : `${opts.onDelete ? `<button class="btn danger-solid" id="f-del">${EP.icon('trash')} Hapus</button><span style="flex:1"></span>` : ''}<button class="btn" data-close>${isNew ? 'Batal' : 'Kembalikan'}</button><button class="btn primary" id="f-save">Simpan</button>`;
+    const footHtml = opts.canEdit === false ? '' : `<span style="flex:1"></span>${opts.onDelete ? `<button class="btn danger-solid" id="f-del">${EP.icon('trash')} Hapus</button>` : ''}${isNew ? '<button class="btn" data-close>Batal</button>' : ''}<button class="btn primary" id="f-save">Simpan</button>`;
     const ft = opts.footTarget;
     t.innerHTML = `<div class="isi-form">${cfg.body}</div>${ft ? '' : `<div class="isi-foot">${footHtml}</div>`}`;
     if (ft) ft.innerHTML = footHtml;
