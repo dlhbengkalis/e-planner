@@ -472,3 +472,9 @@ td.re-u{min-width:480px;max-width:640px}.re-tbl th.re-u{min-width:480px}
 .re-tbl td.re-kd,.re-tbl th.re-kd{left:260px}
 .re-tbl td.re-u,.re-tbl th.re-u{left:400px}
 .re-tgw{padding-top:10px}.re-vl.half{height:20px}.re-hl{top:20px}
+/* ikon edit & toggle: ukuran sama, sejajar, isi rata tengah */
+.re-tbl td.re-act{padding:10px 6px 0;vertical-align:top}
+.re-tbl td.re-act .re-b,.re-tbl .re-tog{width:20px;height:20px;min-width:20px;padding:0;margin:0;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;line-height:1;border-radius:5px}
+.re-tbl .re-tog{font-size:15px;font-weight:700;padding-bottom:1px}
+.re-tbl td.re-act .re-b svg{width:12px;height:12px}
+.re-tbl .re-tog.dot{border-color:transparent;background:transparent}
