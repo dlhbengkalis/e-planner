@@ -313,3 +313,38 @@ body.tree-full .content{padding:12px 14px}
 .rs-tbl .rs-k0,.rs-tbl .rs-k1,.rs-tbl .rs-k2,.rs-tbl .rs-k3,.rs-tbl .rs-k4{text-align:center;white-space:nowrap;padding:6px 4px;font-family:ui-monospace,monospace}
 .rs-tbl .rs-u{min-width:230px}.rs-tbl .rs-i{min-width:230px}
 .rs-urusan td,.rs-program td,.rs-kegiatan td{font-weight:700}.rs-urusan td,.rs-program td{background:#E9EDF3}.rs-kegiatan td{background:#F4F6FA}
+
+/* Tabel entri Renstra */
+.re-tabs{display:flex;gap:6px;align-items:center;padding:0 18px 10px;border-bottom:1px solid var(--line-2);flex-wrap:wrap}
+.re-tabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.re-tabs button.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.re-stat{margin-left:auto;font-size:12px;color:var(--muted)}.re-stat.bad{color:#b42318;font-weight:600}
+.re-wrap{overflow:auto;max-height:calc(100vh - 250px)}
+.re-tbl{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+.re-tbl th{position:sticky;top:0;z-index:3;background:#F3F7FD;color:#33507a;font-size:11.5px;font-weight:700;padding:9px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+.re-tbl th.re-u{text-align:left;min-width:420px;left:0;z-index:4}
+.re-tbl td{padding:4px 6px;border-bottom:1px solid var(--line-2);vertical-align:top}
+td.re-u{position:sticky;left:0;background:#fff;z-index:2;min-width:420px;max-width:520px}
+.re-node.re-program td{background:#EEF3FB}.re-node.re-program td.re-u{background:#EEF3FB}
+.re-node.re-kegiatan td,.re-node.re-kegiatan td.re-u{background:#F7F9FD}
+.re-ind td,.re-ind td.re-u{background:#fff}
+.re-uw{display:flex;gap:6px;align-items:flex-start}.re-ub{flex:1;min-width:0}
+.re-l1{display:flex;gap:6px;align-items:center;margin-bottom:2px}
+.re-lv{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.re-ik{font-size:10px;font-weight:700;text-transform:uppercase;color:#7a8ba6;padding-top:7px;white-space:nowrap}
+.re-tog{width:20px;height:20px;border:1px solid var(--line);background:#fff;border-radius:5px;font-size:14px;line-height:1;cursor:pointer;flex:none;margin-top:3px;color:#33507a}
+.re-tog.dot{border:0;background:none;cursor:default}
+.re-in{width:100%;border:1px solid transparent;background:transparent;border-radius:6px;padding:5px 7px;font:inherit;font-size:13px;color:inherit;resize:none;overflow:hidden;box-sizing:border-box}
+.re-in:hover{border-color:var(--line)}.re-in:focus{outline:none;border-color:var(--primary);background:#fff;box-shadow:0 0 0 3px rgba(0,110,255,.12)}
+.re-in.saved{border-color:#16a34a;background:#f0fdf4}.re-in.err{border-color:#dc2626;background:#fef2f2}
+.re-kode{width:150px;font-weight:600}.re-name{line-height:1.4}
+.re-node.re-program .re-name,.re-node.re-kegiatan .re-name{font-weight:700}
+.re-num{text-align:right;font-variant-numeric:tabular-nums}.re-c{text-align:center}
+.re-tbl td.re-n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding:8px 10px}
+.re-tbl td:not(.re-u):not(.re-act):not(.re-n) {min-width:92px}
+.re-calc{font-weight:700;color:#0f2a52}.re-sum{background:#F3F7FD}
+.re-muted{padding-left:10px}.re-warn{font-size:12px;color:#b42318;font-weight:600}
+.re-act{white-space:nowrap;text-align:right;min-width:150px}
+.re-b{border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 8px;font:inherit;font-size:12px;color:#33507a;cursor:pointer;margin-left:4px;display:inline-flex;gap:4px;align-items:center;opacity:.55}
+.re-b svg{width:12px;height:12px}.re-tbl tr:hover .re-b{opacity:1}.re-b:hover{background:#EAF1FB}.re-b.del{color:#b42318}.re-b.del:hover{background:#fef2f2}
+.re-empty{padding:30px;text-align:center;color:var(--muted)}

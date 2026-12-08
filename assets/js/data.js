@@ -120,9 +120,10 @@
       };
       if ('metode' in b) row.metode = nul(b.metode);
       if (!row.nama) throw new Error('Nama indikator wajib diisi.');
-      if (b.id) await q(sb.from('ep_indikator').update(row).eq('id', b.id));
-      else await q(sb.from('ep_indikator').insert(row));
-      return { ok: true };
+      let id = b.id;
+      if (id) await q(sb.from('ep_indikator').update(row).eq('id', id));
+      else id = (await q(sb.from('ep_indikator').insert(row).select('id').single())).id;
+      return { ok: true, id };
     },
     async ind_delete(b) { await q(sb.from('ep_indikator').delete().eq('id', b.id)); return { ok: true }; },
     async settings_save(b) {
