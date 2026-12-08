@@ -485,3 +485,14 @@ td.re-u{min-width:480px;max-width:640px}.re-tbl th.re-u{min-width:480px}
 .re-tbl td.re-kd,.re-tbl th.re-kd{left:224px;min-width:128px;width:128px;max-width:128px;padding:0 4px}
 .re-tbl td.re-u,.re-tbl th.re-u{left:352px;padding-left:4px}
 .re-lvc .re-lv{padding:1px 5px}
+
+/* tombol panel edit matrik: ukuran sama; Kembali hijau */
+.re-bt,#re-ft .btn{width:172px;height:34px;justify-content:center;display:inline-flex;align-items:center;gap:6px;padding:0 10px;box-sizing:border-box;white-space:nowrap}
+#re-dh .re-bt+.re-bt{margin-left:8px}
+.re-bt.green{background:#16a34a;border-color:#16a34a;color:#fff}.re-bt.green:hover{background:#15803d;border-color:#15803d}
+/* kolom matrik lebih rapat */
+.re-tbl td.re-tgc,.re-tbl th.re-tgc{min-width:60px;width:60px;max-width:60px}
+.re-tbl td.re-lvc,.re-tbl th.re-lvc{left:104px;min-width:100px;width:100px;max-width:100px;padding:0 2px}
+.re-tbl td.re-kd,.re-tbl th.re-kd{left:204px;min-width:118px;width:118px;max-width:118px;padding:0 2px}
+.re-tbl td.re-u,.re-tbl th.re-u{left:322px;padding-left:2px}
+.re-hl{width:8px}

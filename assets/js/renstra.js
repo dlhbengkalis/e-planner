@@ -195,8 +195,8 @@
       const rs = span > 1 ? ` rowspan="${span}"` : '';
       const act = `<td class="re-act"${rs}><button class="re-b${R.sel === n.id ? ' on' : ''}" data-edit="${n.id}" title="Edit" aria-label="Edit">${EP.icon('edit')}</button></td>`;
       const kd = `<td class="re-kd"${rs}>${esc(EP.hasNomenklatur(n.level) ? n.kode || '' : '')}</td>`;
-      const lines = d ? cont.map((c, j) => c ? `<i class="re-vl" style="left:${j * 16 + 10}px"></i>` : '').join('') + `<i class="re-vl${isLast ? ' half' : ''}" style="left:${(d - 1) * 16 + 10}px"></i><i class="re-hl" style="left:${(d - 1) * 16 + 10}px"></i>` : '';
-      const head1 = `<td class="re-tgc"${rs}>${lines}<div class="re-tgw" style="padding-left:${d * 16}px">${tog}</div></td><td class="re-lvc"${rs}><span class="re-lv" style="color:${C[n.level]};background:${C[n.level]}1f">${L[n.level]}</span></td>` + kd + `<td class="re-u"${rs}><div class="re-uw"><span class="re-nm">${esc(nameOf(n))}</span></div></td>`;
+      const lines = d ? cont.map((c, j) => c ? `<i class="re-vl" style="left:${j * 12 + 8}px"></i>` : '').join('') + `<i class="re-vl${isLast ? ' half' : ''}" style="left:${(d - 1) * 12 + 8}px"></i><i class="re-hl" style="left:${(d - 1) * 12 + 8}px"></i>` : '';
+      const head1 = `<td class="re-tgc"${rs}>${lines}<div class="re-tgw" style="padding-left:${d * 12}px">${tog}</div></td><td class="re-lvc"${rs}><span class="re-lv" style="color:${C[n.level]};background:${C[n.level]}1f">${L[n.level]}</span></td>` + kd + `<td class="re-u"${rs}><div class="re-uw"><span class="re-nm">${esc(nameOf(n))}</span></div></td>`;
       const tr = (inner) => `<tr class="re-node re-${n.level}${R.sel === n.id ? ' re-sel' : ''}" data-id="${n.id}" style="--lc:${C[n.level]}">${inner}</tr>`;
       const out = [];
       inds.forEach((i, k) => {
@@ -279,17 +279,19 @@
       view.classList.add('re-open'); panel.style.display = '';
       const dh = view.querySelector('#re-dh'), db = view.querySelector('#re-db'), ft = view.querySelector('#re-ft'); ft.innerHTML = '';
       const kid = CHILD[n.level];
-      dh.innerHTML = `<h3 style="font-size:16px;font-weight:700;color:${C[n.level]};margin:0">${L[n.level]}</h3><div class="spacer"></div><button class="btn sm" id="re-px">← Kembali ke tabel</button>${canEdit && kid ? `<button class="btn sm primary" id="re-pk" style="margin-left:8px">${EP.icon('plus')} Tambah ${L[kid]}</button>` : ''}`;
+      dh.innerHTML = `<h3 style="font-size:16px;font-weight:700;color:${C[n.level]};margin:0">${L[n.level]}</h3><div class="spacer"></div><button class="btn sm re-bt green" id="re-px">← Kembali ke daftar</button>${canEdit && kid ? `<button class="btn sm primary re-bt" id="re-pk">${EP.icon('plus')} Tambah ${L[kid]}</button>` : ''}${canEdit ? `<button class="btn sm danger-solid re-bt" id="re-pdel">${EP.icon('trash')} Hapus</button>` : ''}`;
+      const delFn = async () => {
+        const desc = EP.flat().filter((x) => EP.path(x).includes(n)).length - 1;
+        if (!confirm(`Hapus "${nameOf(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Tindakan ini tidak dapat dibatalkan.`)) return;
+        try { await EP.api('node_delete', { id: n.id }); R.sel = null; await EP.refresh(); } catch (err) { EP.toast(err.message, true); }
+      };
       db.innerHTML = '<div id="re-form"></div>';
       EP.views.editNode(n, null, {
         target: view.querySelector('#re-form'), footTarget: ft, canEdit, onCancel: () => drawPanel(), onSaved: () => { R.sel = null; },
-        onDelete: canEdit ? async () => {
-          const desc = EP.flat().filter((x) => EP.path(x).includes(n)).length - 1;
-          if (!confirm(`Hapus "${nameOf(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Tindakan ini tidak dapat dibatalkan.`)) return;
-          try { await EP.api('node_delete', { id: n.id }); R.sel = null; await EP.refresh(); } catch (err) { EP.toast(err.message, true); }
-        } : null
+        onDelete: null
       });
       view.querySelector('#re-px').onclick = closePanel;
+      const pd = view.querySelector('#re-pdel'); if (pd) pd.onclick = delFn;
       const pk = view.querySelector('#re-pk'); if (pk) pk.onclick = () => addNode(n.id, kid);
     };
     wrap.addEventListener('scroll', () => { R.scroll = wrap.scrollTop; });
