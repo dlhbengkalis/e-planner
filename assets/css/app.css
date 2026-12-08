@@ -407,3 +407,10 @@ td.re-u{min-width:480px;max-width:640px}.re-tbl th.re-u{min-width:480px}
 .re-panel .years,.isi-detail .years{gap:6px}
 .re-panel .years .input,.isi-detail .years .input{padding-left:6px;padding-right:6px;font-size:12.5px}
 .re-panel .years label,.isi-detail .years label{font-size:11px;white-space:nowrap}
+
+/* Renstra: form tampil satu halaman penuh */
+.re-layout.re-open{display:block}
+.re-layout.re-open>.card:first-child{display:none}
+.re-layout.re-open .re-panel.isi-detail{position:static;max-height:none;width:100%;max-width:1200px;margin:0 auto}
+.re-layout.re-open #re-db{overflow:visible}
+.re-layout.re-open #re-ft.isi-foot{position:sticky;bottom:0;z-index:5;box-shadow:0 -6px 16px rgba(15,42,82,.08)}

@@ -277,10 +277,10 @@
       view.classList.add('re-open'); panel.style.display = '';
       const dh = view.querySelector('#re-dh'), db = view.querySelector('#re-db'), ft = view.querySelector('#re-ft'); ft.innerHTML = '';
       const kid = CHILD[n.level];
-      dh.innerHTML = `<h3 style="font-size:16px;font-weight:700;color:${C[n.level]};margin:0">${L[n.level]}</h3><div class="spacer"></div>${canEdit && kid ? `<button class="btn sm primary" id="re-pk">${EP.icon('plus')} Tambah ${L[kid]}</button>` : ''}<button class="icon-btn" id="re-px" title="Tutup">${EP.icon('x')}</button>`;
+      dh.innerHTML = `<button class="btn sm" id="re-px">← Kembali ke tabel</button><h3 style="font-size:16px;font-weight:700;color:${C[n.level]};margin:0 0 0 10px">${L[n.level]}</h3><div class="spacer"></div>${canEdit && kid ? `<button class="btn sm primary" id="re-pk">${EP.icon('plus')} Tambah ${L[kid]}</button>` : ''}`;
       db.innerHTML = '<div id="re-form"></div>';
       EP.views.editNode(n, null, {
-        target: view.querySelector('#re-form'), footTarget: ft, canEdit, onCancel: () => drawPanel(),
+        target: view.querySelector('#re-form'), footTarget: ft, canEdit, onCancel: () => drawPanel(), onSaved: () => { R.sel = null; },
         onDelete: canEdit ? async () => {
           const desc = EP.flat().filter((x) => EP.path(x).includes(n)).length - 1;
           if (!confirm(`Hapus "${nameOf(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Tindakan ini tidak dapat dibatalkan.`)) return;
