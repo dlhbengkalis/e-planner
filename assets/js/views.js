@@ -125,6 +125,19 @@
       foot: `<button class="btn" data-close>Batal</button><button class="btn primary" id="f-save">Simpan</button>`,
       onMount: (m) => {
         const $ = (s) => m.el.querySelector(s);
+        if (node && node.level === 'subkegiatan') {
+          const ed = opts.canEdit !== false, sec = document.createElement('div'); sec.className = 'ra-sec';
+          sec.innerHTML = '<div class="ra-sec-h">Rencana Aksi</div><div id="fra-list"></div>' + (ed ? '<div class="ra-add"><textarea class="input" id="fra-new" rows="2" placeholder="Tulis rencana aksi baru…"></textarea><button type="button" class="btn sm primary" id="fra-add">' + EP.icon('plus') + ' Tambah</button></div><div class="err" id="fra-err"></div>' : '');
+          $('#f-err').insertAdjacentElement('afterend', sec);
+          const list = sec.querySelector('#fra-list'), ras = () => { const c = EP.model.byId.get(node.id); return c ? c.children.filter((x) => x.level === 'rencana_aksi') : []; };
+          const paint = () => { const a = ras(); list.innerHTML = a.length ? a.map((r, k) => `<div class="ra-it"><span class="ra-no">${k + 1}.</span><textarea class="input" rows="2" data-rt="${r.id}"${ed ? '' : ' readonly'}>${esc(r.kinerja || '')}</textarea>${ed ? `<button type="button" class="icon-btn danger" data-rd="${r.id}" title="Hapus rencana aksi">${EP.icon('trash')}</button>` : ''}</div>`).join('') : '<p class="muted" style="font-size:13px">Belum ada rencana aksi.</p>'; };
+          const sync = async () => { await EP.load(); paint(); };
+          paint();
+          list.addEventListener('change', async (e) => { const t = e.target.closest('[data-rt]'); if (!t) return; const r = EP.model.byId.get(+t.dataset.rt); if (!r || !t.value.trim()) return; try { await EP.api('node_save', { id: r.id, level: 'rencana_aksi', parent_id: r.parent_id, kode: '', nomenklatur: '', kinerja: t.value.trim(), pj: r.pj || '', pagu: r.pagu || {}, urutan: r.urutan, catatan: r.catatan || '' }); await sync(); } catch (er) { EP.toast(er.message, true); } });
+          list.addEventListener('click', async (e) => { const b = e.target.closest('[data-rd]'); if (!b || !confirm('Hapus rencana aksi ini? Tidak dapat dibatalkan.')) return; try { await EP.api('node_delete', { id: +b.dataset.rd }); await sync(); } catch (er) { EP.toast(er.message, true); } });
+          const ad = sec.querySelector('#fra-add');
+          if (ad) ad.onclick = async () => { const tx = sec.querySelector('#fra-new').value.trim(), er = sec.querySelector('#fra-err'); if (!tx) { er.textContent = 'Isi rencana aksi terlebih dahulu.'; return; } er.textContent = ''; try { await EP.api('node_save', { level: 'rencana_aksi', parent_id: node.id, kode: '', nomenklatur: '', kinerja: tx, pj: '', pagu: {}, urutan: ras().length + 1, catatan: '' }); sec.querySelector('#fra-new').value = ''; await sync(); } catch (e2) { er.textContent = e2.message; } };
+        }
         const sync = () => {
         };
         const readInds = () => {
