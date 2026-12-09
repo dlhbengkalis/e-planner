@@ -558,3 +558,13 @@ td.re-u{min-width:480px;max-width:640px}.re-tbl th.re-u{min-width:480px}
 .sp-mx .sp-tg:hover{background:#EEF4FF}
 .sp-mx tfoot td{background:#F6F8FB;position:sticky;bottom:0;font-weight:700;border-top:1px solid var(--line)}
 .sp-mx tbody tr.sel td{background:#FFF7D6}
+
+/* aksi baris ringkas + form rencana aksi */
+.sp-mx td.sp-act{padding:4px 6px;white-space:nowrap;vertical-align:top}
+.sp-mx .sp-ab{width:26px;height:26px;margin-left:3px;border-radius:7px}
+.sp-mx .sp-ab svg{width:13px;height:13px}
+.sp-ab.ra{position:relative}.sp-ab .ra-n{position:absolute;top:-6px;right:-6px;min-width:15px;height:15px;border-radius:8px;background:var(--primary);color:#fff;font-size:9px;font-style:normal;font-weight:700;display:grid;place-items:center;padding:0 3px}
+.sp-mx tr:not(.ind) td.sp-kd,.sp-mx tr:not(.ind) td.sp-u{padding-bottom:2px}
+.sp-mx .kd-c{margin-top:0;line-height:1.25}.sp-mx .kd-l{line-height:1.25}
+.ra-head{font-size:13px;margin-bottom:10px;color:#334155}
+.ra-it{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}.ra-it .input{flex:1;font-size:13px}.ra-no{width:22px;padding-top:9px;color:#6b7280;font-size:12.5px}

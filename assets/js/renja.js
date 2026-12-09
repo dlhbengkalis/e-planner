@@ -133,7 +133,7 @@
       const leaf = EP.isLeaf(n), kid = CHILD[n.level], dis2 = dis;
       const tg = hasKids ? `<button class="sp-tg" data-tog="${n.id}" aria-label="Buka/tutup" title="${open ? 'Tutup' : 'Buka'}">${open ? '−' : '+'}</button>` : '<span class="sp-tgx"></span>';
       const inds = n.inds.length ? n.inds : [null];
-      const acts = `<td class="sp-act">${canEdit ? `${kid ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}<button class="sp-ab" data-edit="${n.id}" title="Edit lengkap (indikator, target, pagu Matrik)">${EP.icon('edit')}</button><button class="sp-ab del" data-del="${n.id}" title="Hapus">${EP.icon('trash')}</button>` : `<button class="sp-ab" data-edit="${n.id}" title="Lihat">${EP.icon('open')}</button>`}</td>`;
+      const acts = `<td class="sp-act">${canEdit ? `${kid ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}<button class="sp-ab" data-edit="${n.id}" title="Edit lengkap (indikator, target, pagu Matrik)">${EP.icon('edit')}</button>` : `<button class="sp-ab" data-edit="${n.id}" title="Lihat">${EP.icon('open')}</button>`}</td>`;
       const fb = leaf && EP.renjaFallback(n, y);
       const inp = (key, val, cls) => `<input class="re-in ${cls || ''}" data-id="${n.id}" data-k="${key}" value="${esc(val)}" inputmode="${cls ? 'numeric' : 'text'}"${dis2}>`;
       const p1 = leaf ? `<td class="n">${inp('p1', EP.renjaVal(n, y) != null ? fmt(EP.renjaVal(n, y)) : '', 're-num')}${fb ? '<div class="re-warn" style="font-weight:500">kosong → memakai Matrik</div>' : ''}</td>` : `<td class="n" data-sum="${n.id}|p1">${fmt(EP.renjaEff(n, y))}</td>`;
@@ -193,14 +193,14 @@
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.tog) { const id = +b.dataset.tog; R.open.has(id) ? R.open.delete(id) : R.open.add(id); R.scroll = wrap.scrollTop; draw(); return; }
       const n = EP.model.byId.get(+(b.dataset.edit || b.dataset.add || b.dataset.del)); if (!n) return;
-      if (b.dataset.edit) return EP.views.editNode(n, null, { canEdit });
+      if (b.dataset.edit) return EP.views.editNode(n, null, { canEdit, onDelete: canEdit ? () => delRow(n) : null });
       if (b.dataset.add) return addRow(n);
-      if (b.dataset.del) {
-        const desc = EP.flat().filter((x) => EP.path(x).includes(n)).length - 1;
-        if (!confirm(`Hapus "${nameOf(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Ini juga menghapusnya dari Matrik. Tidak dapat dibatalkan.`)) return;
-        try { await EP.api('node_delete', { id: n.id }); EP.toast('Dihapus'); await EP.refresh(); } catch (err) { EP.toast(err.message, true); }
-      }
     });
+    const delRow = async (n) => {
+      const desc = EP.flat().filter((x) => EP.path(x).includes(n)).length - 1;
+      if (!confirm(`Hapus "${nameOf(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Ini juga menghapusnya dari Matrik. Tidak dapat dibatalkan.`)) return;
+      try { await EP.api('node_delete', { id: n.id }); const mr = document.querySelector('#modal-root'); if (mr) mr.innerHTML = ''; EP.toast('Dihapus'); await EP.refresh(); } catch (err) { EP.toast(err.message, true); }
+    };
     const addRow = (par) => {
       const lv = CHILD[par.level], pk = par.level !== 'sasaran' && par.kode ? par.kode + '.' : '';
       const have = new Set(par.children.map((c) => c.kode));

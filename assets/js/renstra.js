@@ -147,6 +147,7 @@
   const R = { tab: 'kinerja', open: new Set(), init: false, q: '', scroll: 0, sel: null };
   const CHILD = { program: 'kegiatan', kegiatan: 'subkegiatan', subkegiatan: 'rencana_aksi' };
   const SCOPE = ['program', 'kegiatan', 'subkegiatan', 'rencana_aksi'];
+  const TSCOPE = ['program', 'kegiatan', 'subkegiatan'];
   const JENIS = { program: 'outcome', kegiatan: 'outcome', subkegiatan: 'output', rencana_aksi: 'output' };
   const TABS = [['kinerja', 'Matrik (Kinerja & Pagu)'], ['pagu', 'Pagu Anggaran'], ['info', 'Penanggung Jawab & Catatan']];
   let chain = Promise.resolve();
@@ -194,7 +195,9 @@
       const kin = R.tab === 'kinerja', inds = kin && n.level !== 'rencana_aksi' ? (n.inds.length ? n.inds : [null]) : [];
       const tg = hasKids ? `<button class="sp-tg" data-tog="${n.id}" aria-label="Buka/tutup" title="${open ? 'Tutup' : 'Buka'}">${open ? '−' : '+'}</button>` : '<span class="sp-tgx"></span>';
       const kid = CHILD[n.level];
-      const act = `<td class="sp-act">${canEdit ? `${kid ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}<button class="sp-ab${R.sel === n.id ? ' on' : ''}" data-edit="${n.id}" title="Edit">${EP.icon('edit')}</button><button class="sp-ab del" data-del="${n.id}" title="Hapus">${EP.icon('trash')}</button>` : `<button class="sp-ab" data-edit="${n.id}" title="Lihat">${EP.icon('open')}</button>`}</td>`;
+      const raN = n.children.filter((c) => c.level === 'rencana_aksi').length;
+      const raBtn = n.level === 'subkegiatan' ? `<button class="sp-ab ra" data-ra="${n.id}" title="Rencana Aksi (${raN})">${EP.icon('file')}<i class="ra-n">${raN}</i></button>` : '';
+      const act = `<td class="sp-act">${raBtn}${canEdit ? `${kid && n.level !== 'subkegiatan' ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}<button class="sp-ab${R.sel === n.id ? ' on' : ''}" data-edit="${n.id}" title="Edit">${EP.icon('edit')}</button>` : `<button class="sp-ab" data-edit="${n.id}" title="Lihat">${EP.icon('open')}</button>`}</td>`;
       const sel = R.sel === n.id ? ' sel' : '';
       const pad = 12 + d * 20;
       let mid;
@@ -214,9 +217,9 @@
     const draw = () => {
       const keep = matchSet(), out = [];
       const walk = (n, d) => {
-        const kids = n.children.filter((c) => SCOPE.includes(c.level) && (!keep || keep.has(c.id)));
+        const kids = n.children.filter((c) => TSCOPE.includes(c.level) && (!keep || keep.has(c.id)));
         const open = keep ? true : R.open.has(n.id);
-        out.push(nodeRows(n, d, open, n.children.some((c) => SCOPE.includes(c.level))));
+        out.push(nodeRows(n, d, open, n.children.some((c) => TSCOPE.includes(c.level))));
         if (open) kids.forEach((c) => walk(c, d + 1));
       };
       progs().filter((p) => !keep || keep.has(p.id)).forEach((p) => walk(p, 0));
@@ -255,11 +258,45 @@
       if (!confirm(`Hapus "${nameOf(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Tindakan ini tidak dapat dibatalkan.`)) return;
       try { await EP.api('node_delete', { id: n.id }); if (R.sel === n.id) R.sel = null; await EP.refresh(); } catch (err) { EP.toast(err.message, true); }
     };
+    const openRA = (sub) => {
+      const cur = () => EP.model.byId.get(sub.id), ras = () => (cur() ? cur().children.filter((c) => c.level === 'rencana_aksi') : []);
+      EP.modal({
+        title: 'Form Rencana Aksi', size: 'lg',
+        body: `<div class="ra-head"><b>${esc(cur().kode || '')}</b> ${esc(nameOf(cur()))}</div><div id="ra-list"></div>${canEdit ? `<div class="field" style="margin-top:12px"><label>Rencana Aksi baru</label><textarea class="input" id="ra-new" rows="2" placeholder="Tulis rencana aksi…"></textarea></div><div class="err" id="ra-err"></div>` : ''}`,
+        foot: `<button class="btn" data-close>Tutup</button>${canEdit ? '<button class="btn primary" id="ra-add">' + EP.icon('plus') + ' Tambah Rencana Aksi</button>' : ''}`,
+        onMount: (m) => {
+          const $ = (q) => m.el.querySelector(q), list = $('#ra-list');
+          const paint = () => {
+            const a = ras();
+            list.innerHTML = a.length ? a.map((r, k) => `<div class="ra-it" data-id="${r.id}"><span class="ra-no">${k + 1}.</span><textarea class="input" rows="2" data-rt="${r.id}"${canEdit ? '' : ' readonly'}>${esc(r.kinerja || '')}</textarea>${canEdit ? `<button class="icon-btn danger" data-rd="${r.id}" title="Hapus">${EP.icon('trash')}</button>` : ''}</div>`).join('') : '<p class="muted">Belum ada rencana aksi.</p>';
+          };
+          const sync = async () => { R.scroll = wrap.scrollTop; await EP.load(); paint(); draw(); };
+          paint();
+          list.addEventListener('change', (e) => {
+            const t = e.target.closest('[data-rt]'); if (!t) return;
+            const r = EP.model.byId.get(+t.dataset.rt); if (!r) return;
+            queue(async () => { try { await EP.api('node_save', nodePayload({ ...r, kinerja: t.value.trim() || r.kinerja })); EP.toast('Tersimpan'); await sync(); } catch (err) { EP.toast(err.message, true); } });
+          });
+          list.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-rd]'); if (!b) return;
+            const r = EP.model.byId.get(+b.dataset.rd); if (!r || !confirm('Hapus rencana aksi ini? Tidak dapat dibatalkan.')) return;
+            queue(async () => { try { await EP.api('node_delete', { id: r.id }); await sync(); } catch (err) { EP.toast(err.message, true); } });
+          });
+          const add = $('#ra-add');
+          if (add) add.onclick = () => {
+            const txt = $('#ra-new').value.trim(); if (!txt) { $('#ra-err').textContent = 'Isi rencana aksi terlebih dahulu.'; return; }
+            $('#ra-err').textContent = '';
+            queue(async () => { try { await EP.api('node_save', { level: 'rencana_aksi', parent_id: sub.id, kode: '', nomenklatur: '', kinerja: txt, pj: '', pagu: {}, urutan: ras().length + 1, catatan: '' }); $('#ra-new').value = ''; await sync(); } catch (err) { $('#ra-err').textContent = err.message; } });
+          };
+        }
+      });
+    };
     tbl.addEventListener('click', async (e) => {
       const b = e.target.closest('button');
-      if (!b) { const tr = e.target.closest('tr[data-id]'); if (tr) { R.sel = +tr.dataset.id; R.scroll = wrap.scrollTop; draw(); drawPanel(); } return; }
+      if (!b) return;
       if (b.dataset.tog) { const id = +b.dataset.tog; R.open.has(id) ? R.open.delete(id) : R.open.add(id); R.scroll = wrap.scrollTop; draw(); return; }
       if (b.dataset.add) { const n = EP.model.byId.get(+b.dataset.add); if (n && CHILD[n.level]) addNode(n.id, CHILD[n.level]); return; }
+      if (b.dataset.ra) { const n = EP.model.byId.get(+b.dataset.ra); if (n) openRA(n); return; }
       if (b.dataset.del) { const n = EP.model.byId.get(+b.dataset.del); if (n) delNode(n); return; }
       if (b.dataset.edit) { R.sel = +b.dataset.edit; R.scroll = wrap.scrollTop; draw(); drawPanel(); }
     });
@@ -288,7 +325,7 @@
       view.classList.add('re-open'); panel.style.display = '';
       const dh = view.querySelector('#re-dh'), db = view.querySelector('#re-db'), ft = view.querySelector('#re-ft'); ft.innerHTML = '';
       const kid = CHILD[n.level];
-      dh.innerHTML = `<h3 style="font-size:16px;font-weight:700;color:${C[n.level]};margin:0">${L[n.level]}</h3><div class="spacer"></div><button class="btn sm re-bt green" id="re-px">← Kembali ke daftar</button>${canEdit && kid ? `<button class="btn sm primary re-bt" id="re-pk">${EP.icon('plus')} Tambah ${L[kid]}</button>` : ''}${canEdit ? `<button class="btn sm danger-solid re-bt" id="re-pdel">${EP.icon('trash')} Hapus</button>` : ''}`;
+      dh.innerHTML = `<h3 style="font-size:16px;font-weight:700;color:${C[n.level]};margin:0">${L[n.level]}</h3><div class="spacer"></div><button class="btn sm re-bt green" id="re-px">← Kembali ke daftar</button>${canEdit && kid ? `<button class="btn sm primary re-bt" id="re-pk">${EP.icon('plus')} Tambah ${L[kid]}</button>` : ''}`;
       const delFn = async () => {
         const desc = EP.flat().filter((x) => EP.path(x).includes(n)).length - 1;
         if (!confirm(`Hapus "${nameOf(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Tindakan ini tidak dapat dibatalkan.`)) return;
@@ -297,10 +334,9 @@
       db.innerHTML = '<div id="re-form"></div>';
       EP.views.editNode(n, null, {
         target: view.querySelector('#re-form'), footTarget: ft, canEdit, onCancel: () => drawPanel(), onSaved: () => { R.sel = null; },
-        onDelete: null
+        onDelete: canEdit ? delFn : null
       });
       view.querySelector('#re-px').onclick = closePanel;
-      const pd = view.querySelector('#re-pdel'); if (pd) pd.onclick = delFn;
       const pk = view.querySelector('#re-pk'); if (pk) pk.onclick = () => addNode(n.id, kid);
     };
     wrap.addEventListener('scroll', () => { R.scroll = wrap.scrollTop; });
