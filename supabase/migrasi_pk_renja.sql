@@ -75,3 +75,10 @@ drop policy if exists ep_pegawai_upd on public.ep_pegawai;
 create policy ep_pegawai_upd on public.ep_pegawai for update to authenticated using ((select public.ep_role()) in ('admin','editor')) with check ((select public.ep_role()) in ('admin','editor'));
 drop policy if exists ep_pegawai_del on public.ep_pegawai;
 create policy ep_pegawai_del on public.ep_pegawai for delete to authenticated using ((select public.ep_role()) in ('admin','editor'));
+
+-- 4) Kolom tambahan data ASN (golongan, sub unit kerja, kontak, keterangan).
+alter table public.ep_pegawai add column if not exists golongan text;
+alter table public.ep_pegawai add column if not exists sub_unit text;
+alter table public.ep_pegawai add column if not exists no_hp text;
+alter table public.ep_pegawai add column if not exists email text;
+alter table public.ep_pegawai add column if not exists ket text;

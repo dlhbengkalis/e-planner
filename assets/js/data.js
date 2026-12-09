@@ -145,12 +145,29 @@
     },
     async pegawai_save(b) {
       const row = { nama: nul(b.nama), nip: nul(b.nip), pangkat: nul(b.pangkat), jabatan: nul(b.jabatan), urutan: +b.urutan || 0, aktif: b.aktif !== false };
+      ['golongan', 'sub_unit', 'no_hp', 'email', 'ket'].forEach((k) => { if (k in b) row[k] = nul(b[k]); });
       if (!row.nama || !row.jabatan) throw new Error('Nama dan jabatan wajib diisi.');
       let id = b.id;
       if (id) await q(sb.from('ep_pegawai').update(row).eq('id', id));
       else id = (await q(sb.from('ep_pegawai').insert(row).select('id').single())).id;
       logx(b.id ? 'ubah_pegawai' : 'tambah_pegawai', `#${id} ${row.nama}`);
       return { ok: true, id };
+    },
+    // Impor massal dari Excel: cocokkan berdasarkan NIP (bila ada), selain itu nama; selebihnya ditambahkan
+    async pegawai_import(b) {
+      const rows = b.rows || [], ex = await all('ep_pegawai', 'urutan');
+      const byNip = new Map(ex.filter((x) => x.nip).map((x) => [x.nip, x])), byNama = new Map(ex.map((x) => [String(x.nama || '').toLowerCase(), x]));
+      const baru = []; let upd = 0, urut = ex.reduce((a, x) => Math.max(a, x.urutan || 0), 0);
+      for (const r of rows) {
+        const row = { nama: nul(r.nama), nip: nul(r.nip), pangkat: nul(r.pangkat), golongan: nul(r.golongan), jabatan: nul(r.jabatan), sub_unit: nul(r.sub_unit), no_hp: nul(r.no_hp), email: nul(r.email), ket: nul(r.ket) };
+        if (!row.nama) continue; if (!row.jabatan) row.jabatan = '-';
+        const o = (row.nip && byNip.get(row.nip)) || byNama.get(row.nama.toLowerCase());
+        if (o) { await q(sb.from('ep_pegawai').update(row).eq('id', o.id)); upd++; }
+        else baru.push(Object.assign(row, { urutan: r.urutan || ++urut, aktif: true }));
+      }
+      for (let i = 0; i < baru.length; i += 100) await q(sb.from('ep_pegawai').insert(baru.slice(i, i + 100)));
+      logx('impor_pegawai', `${baru.length} baru, ${upd} diperbarui`);
+      return { ok: true, baru: baru.length, diperbarui: upd };
     },
     async pegawai_delete(b) { await q(sb.from('ep_pegawai').delete().eq('id', b.id)); logx('hapus_pegawai', '#' + b.id); return { ok: true }; },
     async pk_delete(b) { await q(sb.from('ep_pk').delete().eq('id', b.id)); logx('hapus_pk', '#' + b.id); return { ok: true }; },

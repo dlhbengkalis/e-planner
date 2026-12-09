@@ -8,9 +8,11 @@
   const nameOf = (n) => (EP.hasNomenklatur(n.level) ? n.nomenklatur || n.kinerja || '' : n.kinerja || '');
 
   EP.pkReady = () => Array.isArray(EP.state.pk) && Array.isArray(EP.state.pegawai);
+  // Pangkat tercetak: "Penata Tingkat I (III/d)"; kosong bila belum diisi
+  EP.pegPangkat = (g) => [g.pangkat, g.golongan ? (g.pangkat ? '(' + g.golongan + ')' : g.golongan) : ''].filter(Boolean).join(' ');
   const peg = (id) => id && (EP.state.pegawai || []).find((x) => x.id === id);
   // Data penandatangan: dari daftar pegawai (selalu terbaru); bila belum dipilih, memakai salinan teks pada PK
-  const who = (pk, k) => { const g = peg(pk[k + '_pegawai_id']); return g ? { nama: g.nama, nip: g.nip, pangkat: g.pangkat, jabatan: g.jabatan } : { nama: pk[k + '_nama'], nip: pk[k + '_nip'], pangkat: pk[k + '_pangkat'], jabatan: pk[k + '_jabatan'] }; };
+  const who = (pk, k) => { const g = peg(pk[k + '_pegawai_id']); return g ? { nama: g.nama, nip: g.nip, pangkat: EP.pegPangkat(g), jabatan: g.jabatan } : { nama: pk[k + '_nama'], nip: pk[k + '_nip'], pangkat: pk[k + '_pangkat'], jabatan: pk[k + '_jabatan'] }; };
   const pkList = (y) => (EP.state.pk || []).filter((p) => String(p.tahun) === String(y)).sort((a, b) => a.urutan - b.urutan || a.id - b.id);
   const descIds = (pk) => { const out = new Set([pk.id]); let ch = true; while (ch) { ch = false; (EP.state.pk || []).forEach((p) => { if (p.atasan_id && out.has(p.atasan_id) && !out.has(p.id)) { out.add(p.id); ch = true; } }); } return out; };
   const subsOf = (pk, y) => {
@@ -94,7 +96,7 @@
   });
 
   /* ---------- Menu PK ---------- */
-  const infoPeg = (g) => g ? `NIP ${esc(g.nip || '—')} · ${esc(g.pangkat || '—')} · ${esc(g.jabatan || '')}` : 'NIP, pangkat/gol, dan jabatan terisi otomatis setelah pegawai dipilih. Tambah pegawai di menu Pegawai.';
+  const infoPeg = (g) => g ? `NIP ${esc(g.nip || '—')} · ${esc(EP.pegPangkat(g) || '—')} · ${esc(g.jabatan || '')}` : 'NIP, pangkat/gol, dan jabatan terisi otomatis setelah pegawai dipilih. Tambah pegawai di menu Pegawai.';
   EP.views.pk = async function (view) {
     if (!EP.pkReady() || !EP.renjaReady()) return EP.sqlBox(view, 'Perjanjian Kinerja');
     const y = EP.state.year, canEdit = EP.canEdit(), list = pkList(y);
@@ -169,7 +171,7 @@
               const g1 = peg(+$('#k-p1').value), g2 = $('#k-at').value ? null : peg(+$('#k-q2').value);
               if (!g1) throw new Error('Pilih pegawai sebagai pihak pertama.');
               if (!$('#k-at').value && !g2) throw new Error('Pilih atasan langsung atau pegawai pihak kedua.');
-              const r = await EP.api('pk_save', { id: pk && pk.id, tahun: y, urutan: $('#k-ur').value, lampiran: $('#k-lp').value, unit: $('#k-un').value, p1_pegawai_id: g1.id, p1_nama: g1.nama, p1_nip: g1.nip, p1_pangkat: g1.pangkat, p1_jabatan: g1.jabatan, atasan_id: $('#k-at').value || null, p2_pegawai_id: g2 ? g2.id : null, p2_nama: g2 ? g2.nama : null, p2_nip: g2 ? g2.nip : null, p2_pangkat: g2 ? g2.pangkat : null, p2_jabatan: g2 ? g2.jabatan : null, sasaran_label: $('#k-lb').value, tanggal: $('#k-tg').value, tampil_anggaran: $('#k-ta').value === '1' });
+              const r = await EP.api('pk_save', { id: pk && pk.id, tahun: y, urutan: $('#k-ur').value, lampiran: $('#k-lp').value, unit: $('#k-un').value, p1_pegawai_id: g1.id, p1_nama: g1.nama, p1_nip: g1.nip, p1_pangkat: EP.pegPangkat(g1), p1_jabatan: g1.jabatan, atasan_id: $('#k-at').value || null, p2_pegawai_id: g2 ? g2.id : null, p2_nama: g2 ? g2.nama : null, p2_nip: g2 ? g2.nip : null, p2_pangkat: g2 ? EP.pegPangkat(g2) : null, p2_jabatan: g2 ? g2.jabatan : null, sasaran_label: $('#k-lb').value, tanggal: $('#k-tg').value, tampil_anggaran: $('#k-ta').value === '1' });
               await EP.api('pk_subs_set', { pk_id: r.id, tahun: y, node_ids: $('#k-lp').value === 'program' ? [] : Array.from(m.el.querySelectorAll('.pk-s:checked')).map((c) => +c.value) });
               m.close(); EP.toast('PK tersimpan'); await EP.refresh();
             } catch (err) { $('#k-e').textContent = err.message; b.disabled = false; }
