@@ -30,7 +30,7 @@
       </div>
       <div class="dash-grid">
         <div class="card">
-          <div class="card-h"><h3>Pagu per program · ${y}</h3><div class="spacer"></div><a href="#/renstra" class="btn sm ghost">Matrik ${EP.icon('open')}</a></div>
+          <div class="card-h"><h3>Pagu per program · ${y}</h3><div class="spacer"></div><a href="#/matrik" class="btn sm ghost">Matrik ${EP.icon('open')}</a></div>
           <div class="card-b">
             ${progs.length ? progs.map((p) => `<div class="hbar" title="${esc(p.n.nomenklatur || p.n.kinerja)}"><div class="name"><span class="mono muted">${esc(p.n.kode || '')}</span> ${esc((p.n.nomenklatur || p.n.kinerja).replace(/^Program\s+/i, ''))}</div><div class="track"><div class="fill" style="width:${(p.v / maxP) * 100}%;background:${EP.LEVEL_COLOR.program}"></div></div><div class="mono" style="font-weight:600">${EP.rpShort(p.v)}</div></div>`).join('') : '<p class="muted">Belum ada program.</p>'}
           </div>
@@ -198,7 +198,8 @@
           if (tot) tot.value = sumT(Array.from(box.querySelectorAll('[data-t]')).map((x) => x.value));
         });
 
-        $('#f-save').onclick = async () => {
+        const svBtn = $('#f-save'); // tidak ada pada mode baca-saja (Detail / peran pembaca)
+        if (svBtn) svBtn.onclick = async () => {
           readInds();
           const err = $('#f-err'); err.textContent = '';
           const lv = level;

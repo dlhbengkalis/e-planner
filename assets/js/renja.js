@@ -104,7 +104,9 @@
   }
 
   /* ================= MENU RENJA ================= */
-  const R = { open: new Set(), init: false, q: '', scroll: 0 };
+  const R = { open: new Set(), init: false, q: '', lvl: '', tj: false, page: 1, scroll: 0 };
+  const PAGE = 10; // jumlah program per halaman
+  const LVL_ORDER = { program: 0, kegiatan: 1, subkegiatan: 2 };
   let chain = Promise.resolve();
   const queue = (fn) => (chain = chain.then(fn, fn));
 
@@ -125,19 +127,40 @@ const lines = (d, more, own, kind) => {
     const y = EP.state.year, y2 = nextYear(y), canEdit = EP.canEdit(), L = EP.LEVEL_LABEL, C = EP.LEVEL_COLOR;
     if (!R.init) { R.init = true; EP.flat((n) => SCOPE.includes(n.level)).forEach((n) => R.open.add(n.id)); }
     const dis = canEdit ? '' : ' disabled';
-    view.innerHTML = `<div class="card"><div class="sp-bar"><div class="sp-search">${EP.icon('search')}<input id="rj-q" placeholder="Cari kode / uraian / indikator…" value="${esc(R.q)}"></div>
-        <button class="icon-btn" id="rj-open" title="Buka semua">${EP.icon('expand')}</button><button class="icon-btn" id="rj-close" title="Tutup semua">${EP.icon('collapse')}</button><div class="grow"></div>
-        ${canEdit ? `<button class="btn sm" id="rj-copy" title="Isi pagu Renja yang masih kosong dengan pagu Matrik">${EP.icon('download')} Salin pagu Matrik</button>` : ''}
-        <button class="btn sm" id="rj-xls">${EP.icon('download')} Excel</button><button class="btn sm" id="rj-prt">${EP.icon('print')} Cetak Renja</button>
-        ${canEdit ? `<button class="sp-primary" id="rj-addprog">${EP.icon('plus')} Program</button>` : ''}</div>
-      <div class="re-tabs"><span class="re-stat" id="rj-stat" style="margin-left:0">Renja ${y}${y2 ? ` · prakiraan maju ${y2}` : ''}. Struktur, indikator, dan target sama dengan Matrik/Cascading (satu data). Pagu Renja diisi per sub kegiatan dan menjadi dasar PK; kolom Matrik hanya acuan.</span></div>
-      <div class="sp-wrap" id="rj-wrap"><table class="sp-tbl sp-mx" id="rj-tbl"></table></div></div>`;
+    const opt = (v, t, cur) => `<option value="${v}"${cur === v ? ' selected' : ''}>${t}</option>`;
+    view.innerHTML = `<div class="md-stack">
+      <div class="md-card">
+        <div class="md-filter">
+          <div class="md-f"><label for="rj-y">Tahun</label><select class="md-in" id="rj-y">${EP.years().map((x) => opt(x, x, y)).join('')}</select></div>
+          <div class="md-f grow"><label for="rj-q">Cari</label><input class="md-in" id="rj-q" placeholder="Kode / uraian / indikator" value="${esc(R.q)}"></div>
+          <div class="md-f"><label for="rj-lvl">Tingkat</label><select class="md-in" id="rj-lvl">${opt('', 'Semua Tingkat', R.lvl)}${opt('program', 'Program', R.lvl)}${opt('kegiatan', 'Program s.d. Kegiatan', R.lvl)}</select></div>
+          <div class="md-f"><span class="lb">Tinjauan</span><label class="md-chk"><input type="checkbox" id="rj-tj"${R.tj ? ' checked' : ''}> Pagu beda dengan Matrik</label></div>
+        </div>
+        <div class="md-btns">
+          <button class="md-btn pri" id="rj-apply">Terapkan</button><button class="md-btn" id="rj-reset">Reset</button>
+          <button class="md-btn ol" id="rj-xls">${EP.icon('download')} Export Excel</button><button class="md-btn ol" id="rj-prt">${EP.icon('print')} Cetak Renja</button>
+          <button class="md-btn" id="rj-open" title="Buka semua">${EP.icon('expand')} Buka</button><button class="md-btn" id="rj-close" title="Tutup semua">${EP.icon('collapse')} Tutup</button>
+          <div class="grow"></div>
+          ${canEdit ? `<button class="md-btn" id="rj-copy" title="Isi pagu Renja yang masih kosong dengan pagu Matrik">${EP.icon('download')} Salin pagu Matrik</button>` : ''}
+          ${canEdit ? `<button class="md-btn pri" id="rj-addprog">${EP.icon('plus')} Program</button>` : ''}
+        </div>
+      </div>
+      <div class="md-card"><div class="md-h">Pagu per program · tahun ${y}${y2 ? ` &amp; prakiraan maju ${y2}` : ''}</div><div class="md-chart" id="rj-chart"></div></div>
+      <div class="md-card md-tbl-card">
+        <div class="md-note" id="rj-stat" style="padding-bottom:0">Renja ${y}${y2 ? ` · prakiraan maju ${y2}` : ''}. Struktur, indikator, dan target sama dengan Matrik/Cascading (satu data). Pagu Renja diisi per sub kegiatan dan menjadi dasar PK; kolom Matrik hanya acuan.</div>
+        <div class="sp-wrap" id="rj-wrap" style="margin-top:10px"><table class="sp-tbl sp-mx" id="rj-tbl"></table></div>
+        <div class="md-foot"><span id="rj-count"></span><div class="md-pg"><button id="rj-prev">« Sebelumnya</button><b id="rj-pgn"></b><button id="rj-next">Selanjutnya »</button></div></div>
+      </div></div>`;
     const wrap = view.querySelector('#rj-wrap'), tbl = view.querySelector('#rj-tbl'), stat = view.querySelector('#rj-stat');
     const say = (m, bad) => { stat.textContent = m; stat.classList.toggle('bad', !!bad); };
 
     const matchSet = () => {
-      const q = R.q.trim().toLowerCase(); if (!q) return null; const keep = new Set();
-      EP.flat((n) => SCOPE.includes(n.level)).forEach((n) => { if ([n.kode, n.nomenklatur, n.kinerja, ...n.inds.map((i) => i.nama)].some((x) => x && String(x).toLowerCase().includes(q))) EP.path(n).forEach((p) => keep.add(p.id)); });
+      const q = R.q.trim().toLowerCase(); if (!q && !R.tj) return null; const keep = new Set();
+      const diff = (n) => EP.isLeaf(n) ? (EP.renjaFallback(n, y) || EP.renjaEff(n, y) !== (n.paguTotal[y] || 0)) : false;
+      EP.flat((n) => SCOPE.includes(n.level)).forEach((n) => {
+        const hit = (!q || [n.kode, n.nomenklatur, n.kinerja, ...n.inds.map((i) => i.nama)].some((x) => x && String(x).toLowerCase().includes(q))) && (!R.tj || diff(n));
+        if (hit) EP.path(n).forEach((p) => keep.add(p.id));
+      });
       return keep;
     };
     const head = () => `<thead><tr><th class="sp-kd">Kode</th><th>Program/Kegiatan/Sub Kegiatan</th><th>Lokasi</th><th>Sumber</th><th class="n">Pagu Matrik ${y} (Rp)</th><th class="n">Target ${y} / Pagu Renja (Rp)</th><th class="n">Selisih</th>${y2 ? `<th class="n">Target ${y2} / Pagu (Rp)</th>` : ''}<th class="sp-act"></th></tr></thead>`;
@@ -145,34 +168,49 @@ const lines = (d, more, own, kind) => {
       const leaf = EP.isLeaf(n), kid = CHILD[n.level], dis2 = dis;
       const tg = hasKids ? `<button class="sp-tg" data-tog="${n.id}" aria-label="Buka/tutup" title="${open ? 'Tutup' : 'Buka'}">${open ? '−' : '+'}</button>` : '<span class="sp-tgx"></span>';
       const inds = n.inds.length ? n.inds : [null];
-      const acts = `<td class="sp-act">${canEdit ? `${kid ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}<button class="sp-ab" data-edit="${n.id}" title="Edit lengkap (indikator, target, pagu Matrik)">${EP.icon('edit')}</button>` : `<button class="sp-ab" data-edit="${n.id}" title="Lihat">${EP.icon('open')}</button>`}</td>`;
+      const acts = `<td class="sp-act"><div class="act-w">${canEdit
+        ? `<button class="ab-t det" data-detail="${n.id}" title="Detail">${EP.icon('eye')}<span>Detail</span></button><button class="ab-t edt" data-edit="${n.id}" title="Edit lengkap (indikator, target, pagu Matrik)">${EP.icon('edit')}<span>Edit</span></button><button class="ab-t hps" data-del="${n.id}" title="Hapus">${EP.icon('trash')}<span>Hapus</span></button>${kid ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}`
+        : `<button class="ab-t det" data-detail="${n.id}" title="Detail">${EP.icon('eye')}<span>Detail</span></button>`}</div></td>`;
       const fb = leaf && EP.renjaFallback(n, y);
       const inp = (key, val, cls) => `<input class="re-in ${cls || ''}" data-id="${n.id}" data-k="${key}" value="${esc(val)}" inputmode="${cls ? 'numeric' : 'text'}"${dis2}>`;
       const p1 = leaf ? `<td class="n">${inp('p1', EP.renjaVal(n, y) != null ? fmt(EP.renjaVal(n, y)) : '', 're-num')}${fb ? '<div class="re-warn" style="font-weight:500">kosong → memakai Matrik</div>' : ''}</td>` : `<td class="n" data-sum="${n.id}|p1">${fmt(EP.renjaEff(n, y))}</td>`;
       const p2 = y2 ? (leaf ? `<td class="n">${inp('p2', EP.renjaVal(n, y2) != null ? fmt(EP.renjaVal(n, y2)) : '', 're-num')}</td>` : `<td class="n" data-sum="${n.id}|p2">${fmt(EP.renjaEff(n, y2))}</td>`) : '';
       const dif = EP.renjaEff(n, y) - (n.paguTotal[y] || 0);
-      const nm = `<tr class="l-${n.level}" data-id="${n.id}"><td class="sp-kd" style="padding-left:${10 + d * 22}px">${lines(d, more, own, 'name')}<div class="kd-w">${tg}<div><b class="kd-l">${esc(L[n.level] || '')}</b><div class="kd-c">${esc(kodeOf(n))}</div></div></div></td><td class="sp-u">${esc(nameOf(n))}</td>
+      const nm = `<tr class="l-${n.level}" data-id="${n.id}"><td class="sp-kd" style="padding-left:${10 + d * 22}px">${lines(d, more, own, 'name')}<div class="kd-w">${tg}<div>${EP.pill(n.level)}<div class="kd-c">${esc(kodeOf(n))}</div></div></div></td><td class="sp-u">${esc(nameOf(n))}</td>
         <td>${leaf ? inp('lokasi', n.lokasi || '') : ''}</td><td>${leaf ? inp('sumber_dana', n.sumber_dana || '') : ''}</td>
         <td class="n">${fmt(n.paguTotal[y] || 0)}</td>${p1}<td class="n" data-sum="${n.id}|d" style="${dif ? 'color:' + (dif > 0 ? '#b42318' : '#0E7A4F') + ';font-weight:600' : ''}">${dif ? (dif > 0 ? '+' : '−') + fmt(Math.abs(dif)) : ''}</td>
         ${y2 ? p2 : ''}${acts}</tr>`;
       const rows = n.inds.length ? n.inds : [null];
       return nm + rows.map((i, k) => `<tr class="ind l-${n.level}${k === rows.length - 1 ? ' last' : ''}" data-id="${n.id}"><td class="sp-kd">${lines(d, more, own, 'ind')}</td><td class="sp-i">${i ? esc(i.nama) : '<span class="re-warn" style="font-size:10px">Belum ada indikator</span>'}</td><td></td><td></td><td></td><td class="v">${i ? esc(withUnit((i.targets || {})[y], i.satuan)) : ''}</td><td></td>${y2 ? `<td class="v">${i ? esc(withUnit((i.targets || {})[y2], i.satuan)) : ''}</td>` : ''}<td></td></tr>`).join('');
     };
+    const chartDraw = () => {
+      const pr = EP.flat((n) => n.level === 'program');
+      const series = [{ name: `Pagu Matrik ${y} (acuan)`, color: '#7BA7F0', values: pr.map((p) => p.paguTotal[y] || 0) }, { name: `Pagu Renja ${y}`, color: '#2FB88A', values: pr.map((p) => EP.renjaEff(p, y)) }];
+      if (y2) series.push({ name: `Prakiraan maju ${y2}`, color: '#F5B84B', values: pr.map((p) => EP.renjaEff(p, y2)) });
+      EP.barChart(view.querySelector('#rj-chart'), { labels: pr.map((p) => p.kode || String(nameOf(p)).replace(/^Program\s+/i, '')), tips: pr.map((p) => (p.kode ? p.kode + ' ' : '') + nameOf(p)), series, title: 'Pagu per program' });
+    };
     const draw = () => {
-      const keep = matchSet(), out = [];
+      const keep = matchSet(), out = [], lim = R.lvl ? LVL_ORDER[R.lvl] : 2;
       const walk = (n, d, more) => {
-        const kids = n.children.filter((c) => SCOPE.includes(c.level) && (!keep || keep.has(c.id)));
+        const kidsAll = n.children.filter((c) => SCOPE.includes(c.level) && LVL_ORDER[c.level] <= lim);
+        const kids = kidsAll.filter((c) => !keep || keep.has(c.id));
         const open = keep ? true : R.open.has(n.id);
-        out.push(rowHtml(n, d, open, n.children.some((c) => SCOPE.includes(c.level)), more, open && kids.length > 0));
+        out.push(rowHtml(n, d, open, kidsAll.length > 0, more, open && kids.length > 0));
         if (open) kids.forEach((c, i) => walk(c, d + 1, more.concat(i < kids.length - 1)));
       };
       const pl = EP.flat((n) => n.level === 'program').filter((p) => !keep || keep.has(p.id));
-      pl.forEach((p, i) => walk(p, 0, [i < pl.length - 1]));
+      const pages = Math.max(1, Math.ceil(pl.length / PAGE)); R.page = Math.min(Math.max(1, R.page), pages);
+      const pg = pl.slice((R.page - 1) * PAGE, R.page * PAGE);
+      pg.forEach((p, i) => walk(p, 0, [i < pg.length - 1]));
       const progs = EP.flat((n) => n.level === 'program');
       const t1 = progs.reduce((a, p) => a + EP.renjaEff(p, y), 0), ta = progs.reduce((a, p) => a + (p.paguTotal[y] || 0), 0), t2 = y2 ? progs.reduce((a, p) => a + EP.renjaEff(p, y2), 0) : 0;
       const tot = `<tfoot><tr><td colspan="4">Jumlah</td><td class="n" id="rj-ta">${fmt(ta)}</td><td class="n" id="rj-t1">${fmt(t1)}</td><td class="n" id="rj-td">${t1 - ta ? fmt(Math.abs(t1 - ta)) : ''}</td>${y2 ? `<td class="n" id="rj-t2">${fmt(t2)}</td>` : ''}<td></td></tr></tfoot>`;
-      tbl.innerHTML = head() + `<tbody>${out.join('') || `<tr><td colspan="${8 + (y2 ? 1 : 0)}" class="re-empty">Belum ada program.</td></tr>`}</tbody>` + (out.length ? tot : '');
+      tbl.innerHTML = head() + `<tbody>${out.join('') || `<tr><td colspan="${8 + (y2 ? 1 : 0)}" class="re-empty">${keep ? 'Tidak ada baris yang cocok dengan filter.' : 'Belum ada program.'}</td></tr>`}</tbody>` + (out.length ? tot : '');
       wrap.scrollTop = R.scroll;
+      const from = pl.length ? (R.page - 1) * PAGE + 1 : 0, to = Math.min(pl.length, R.page * PAGE);
+      view.querySelector('#rj-count').textContent = `Menampilkan ${from}-${to} dari ${pl.length} program${keep ? ' (terfilter)' : ''}`;
+      view.querySelector('#rj-pgn').textContent = `Halaman ${R.page} dari ${pages}`;
+      view.querySelector('#rj-prev').disabled = R.page <= 1; view.querySelector('#rj-next').disabled = R.page >= pages;
     };
     const recalc = () => {
       tbl.querySelectorAll('[data-sum]').forEach((td) => {
@@ -182,7 +220,7 @@ const lines = (d, more, own, kind) => {
       });
       const progs = EP.flat((n) => n.level === 'program'), t1 = progs.reduce((a, p) => a + EP.renjaEff(p, y), 0), ta = progs.reduce((a, p) => a + (p.paguTotal[y] || 0), 0);
       const s1 = tbl.querySelector('#rj-t1'), s2 = tbl.querySelector('#rj-t2'), sd = tbl.querySelector('#rj-td');
-      if (s1) s1.textContent = fmt(t1); if (s2) s2.textContent = fmt(progs.reduce((a, p) => a + EP.renjaEff(p, y2), 0)); if (sd) sd.textContent = t1 - ta ? fmt(Math.abs(t1 - ta)) : '';
+      chartDraw(); if (s1) s1.textContent = fmt(t1); if (s2) s2.textContent = fmt(progs.reduce((a, p) => a + EP.renjaEff(p, y2), 0)); if (sd) sd.textContent = t1 - ta ? fmt(Math.abs(t1 - ta)) : '';
     };
     tbl.addEventListener('mouseover', (e) => { const tr = e.target.closest('tr[data-id]'); const id = tr ? tr.dataset.id : null; if (tbl._hv === id) return; tbl._hv = id; tbl.querySelectorAll('tr.hv').forEach((r) => r.classList.remove('hv')); if (id) tbl.querySelectorAll(`tr[data-id="${id}"]`).forEach((r) => r.classList.add('hv')); });
     tbl.addEventListener('mouseleave', () => { tbl._hv = null; tbl.querySelectorAll('tr.hv').forEach((r) => r.classList.remove('hv')); });
@@ -207,8 +245,10 @@ const lines = (d, more, own, kind) => {
     tbl.addEventListener('click', async (e) => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.tog) { const id = +b.dataset.tog; R.open.has(id) ? R.open.delete(id) : R.open.add(id); R.scroll = wrap.scrollTop; draw(); return; }
-      const n = EP.model.byId.get(+(b.dataset.edit || b.dataset.add || b.dataset.del)); if (!n) return;
+      const n = EP.model.byId.get(+(b.dataset.detail || b.dataset.edit || b.dataset.add || b.dataset.del)); if (!n) return;
+      if (b.dataset.detail) return EP.views.editNode(n, null, { canEdit: false });
       if (b.dataset.edit) return EP.views.editNode(n, null, { canEdit, onDelete: canEdit ? () => delRow(n) : null });
+      if (b.dataset.del) return delRow(n);
       if (b.dataset.add) return addRow(n);
     });
     const delRow = async (n) => {
@@ -252,7 +292,13 @@ const lines = (d, more, own, kind) => {
         onMount: (m) => { m.el.querySelector('#rj-sas-ok').onclick = () => { const id = +m.el.querySelector('#rj-sas').value; m.close(); addRow(EP.model.byId.get(id)); }; }
       });
     };
-    const q = view.querySelector('#rj-q'); let tm; q.oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => { R.q = e.target.value; draw(); }, 200); };
+    const apply = () => { R.q = view.querySelector('#rj-q').value; R.lvl = view.querySelector('#rj-lvl').value; R.tj = view.querySelector('#rj-tj').checked; R.page = 1; R.scroll = 0; draw(); };
+    view.querySelector('#rj-apply').onclick = apply;
+    view.querySelector('#rj-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') apply(); });
+    view.querySelector('#rj-reset').onclick = () => { R.q = ''; R.lvl = ''; R.tj = false; R.page = 1; R.scroll = 0; view.querySelector('#rj-q').value = ''; view.querySelector('#rj-lvl').value = ''; view.querySelector('#rj-tj').checked = false; draw(); };
+    view.querySelector('#rj-prev').onclick = () => { R.page--; R.scroll = 0; draw(); };
+    view.querySelector('#rj-next').onclick = () => { R.page++; R.scroll = 0; draw(); };
+    view.querySelector('#rj-y').onchange = (e) => { EP.state.year = e.target.value; const ys = document.querySelector('#year-sel'); if (ys) ys.value = e.target.value; EP.buildModel(); EP.route(); };
     view.querySelector('#rj-open').onclick = () => { EP.flat((n) => SCOPE.includes(n.level)).forEach((n) => R.open.add(n.id)); draw(); };
     view.querySelector('#rj-close').onclick = () => { R.open.clear(); draw(); };
     view.querySelector('#rj-xls').onclick = () => exportXlsx(y);
@@ -270,6 +316,6 @@ const lines = (d, more, own, kind) => {
       } catch (err) { EP.toast(err.message, true); cp.disabled = false; }
     };
     wrap.addEventListener('scroll', () => { R.scroll = wrap.scrollTop; });
-    draw();
+    draw(); chartDraw();
   };
 })();

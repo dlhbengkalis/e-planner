@@ -156,6 +156,40 @@
   };
   EP.stamp = () => { const d = new Date(), p = (x) => String(x).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
 
+
+  /* ---------- Komponen gaya "Manajemen Data" (dipakai Matrik & Renja) ---------- */
+  EP.pill = (lv) => `<span class="md-pill" style="--c:${EP.LEVEL_COLOR[lv]}">${EP.esc(EP.LEVEL_LABEL[lv] || lv)}</span>`;
+
+  // Grafik batang berkelompok (SVG). cfg: { labels:[], series:[{name,color,values:[]}], unit:'miliar'|'juta'|'', tips:[] }
+  EP.barChart = function (el, cfg) {
+    const labels = cfg.labels || [], series = cfg.series || [];
+    const all = series.flatMap((s) => s.values.map((v) => +v || 0)), mx = Math.max(0, ...all);
+    if (!labels.length || !mx) { el.innerHTML = '<div class="md-empty">Belum ada data pagu untuk ditampilkan.</div>'; return; }
+    const div = mx >= 1e9 ? 1e9 : 1e6, unit = div === 1e9 ? 'Miliar' : 'Juta';
+    const raw = mx / div / 5, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((k) => k >= raw) || raw;
+    const top = step * 5, W = 1000, H = 250, L = 52, R = 10, T = 12, B = 34, iw = W - L - R, ih = H - T - B;
+    const gw = iw / labels.length, bw = Math.min(26, (gw * 0.7) / series.length), gap = 3;
+    const y = (v) => T + ih - (v / div / top) * ih;
+    const fmtT = (v) => v.toLocaleString('id-ID', { maximumFractionDigits: 1 });
+    let g = '';
+    for (let k = 0; k <= 5; k++) {
+      const v = step * k, yy = T + ih - (v / top) * ih;
+      g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#E5E9F0" stroke-width="1"/><text x="${L - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#64748B">${fmtT(v)}</text>`;
+    }
+    labels.forEach((lb, i) => {
+      const cx = L + gw * i + gw / 2, tw = series.length * bw + (series.length - 1) * gap;
+      series.forEach((s, j) => {
+        const v = +s.values[i] || 0, x = cx - tw / 2 + j * (bw + gap), yy = y(v);
+        if (v > 0) g += `<rect x="${x}" y="${yy}" width="${bw}" height="${T + ih - yy}" rx="3" fill="${s.color}"><title>${EP.esc(lb)} · ${EP.esc(s.name)}: ${EP.rp(v)}</title></rect>`;
+      });
+      const short = String(lb).length > 14 ? String(lb).slice(0, 13) + '…' : lb;
+      g += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="11" fill="#64748B"><title>${EP.esc((cfg.tips && cfg.tips[i]) || lb)}</title>${EP.esc(short)}</text>`;
+    });
+    g += `<text x="12" y="${T + ih / 2}" transform="rotate(-90 12 ${T + ih / 2})" text-anchor="middle" font-size="11" fill="#64748B">${unit} Rp</text>`;
+    el.innerHTML = `<div class="md-legend">${series.map((s) => `<span><i style="background:${s.color}"></i>${EP.esc(s.name)}</span>`).join('')}</div>
+      <svg viewBox="0 0 ${W} ${H}" class="md-svg" role="img" aria-label="${EP.esc(cfg.title || 'Grafik')}">${g}</svg>`;
+  };
+
   const I = {
     dashboard: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
     tree: '<circle cx="5" cy="12" r="2.2"/><circle cx="19" cy="5" r="2.2"/><circle cx="19" cy="12" r="2.2"/><circle cx="19" cy="19" r="2.2"/><path d="M7.2 12H17M10 12c0-4 2-7 7-7M10 12c0 4 2 7 7 7"/>',
@@ -175,6 +209,7 @@
     collapse: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
     image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
     file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+    eye: '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
     open: '<path d="M14 3h7v7M10 14L21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/>'
   };
   EP.icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[k] || ''}</svg>`;

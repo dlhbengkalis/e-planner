@@ -105,7 +105,7 @@
     const allSubs = EP.flat((n) => n.level === 'subkegiatan');
     const free = allSubs.filter((s) => !assigned.has(s.id) && EP.renjaEff(s, y) > 0), freeSum = free.reduce((a, s) => a + EP.renjaEff(s, y), 0);
     const fb = allSubs.filter((s) => EP.renjaFallback(s, y));
-    const progTot = EP.flat((n) => n.level === 'program').reduce((a, p) => a + EP.renjaEff(p, y), 0), renstraTot = EP.flat((n) => n.level === 'program').reduce((a, p) => a + (p.paguTotal[y] || 0), 0);
+    const progTot = EP.flat((n) => n.level === 'program').reduce((a, p) => a + EP.renjaEff(p, y), 0), matrikTot = EP.flat((n) => n.level === 'program').reduce((a, p) => a + (p.paguTotal[y] || 0), 0);
     const rows = list.map((p, i) => { const d = EP.pkBuild(p, y), a = atasanOf(p), w = who(p, 'p1'); return `<tr><td class="re-c">${i + 1}</td><td><b>${esc(w.nama || '')}</b><div class="muted" style="font-size:12px">${esc(w.jabatan || '')}</div></td><td style="font-size:12.5px">${esc(a.jabatan || '—')}</td><td style="font-size:12px">${esc(LAMP[p.lampiran])}</td><td class="re-c">${p.lampiran === 'program' ? '—' : d.nSub}</td><td class="re-n">${rpn(d.total)}</td>
       <td style="white-space:nowrap;text-align:right"><button class="btn sm" data-pv="${p.id}">${EP.icon('open')} Pratinjau</button> <button class="btn sm" data-pp="${p.id}">${EP.icon('print')} PDF</button>${canEdit ? ` <button class="btn sm" data-pe="${p.id}">${EP.icon('edit')}</button> <button class="icon-btn danger" data-pd="${p.id}" title="Hapus">${EP.icon('trash')}</button>` : ''}</td></tr>`; }).join('');
     view.innerHTML = `
@@ -117,7 +117,7 @@
       <div class="card" style="margin-top:14px"><div class="card-h"><h3>Pemeriksaan sinkronisasi ${y}</h3></div><div class="card-b" style="font-size:13px;line-height:1.7">
         <div>${free.length ? `<span class="sev peringatan">Perhatian</span> ${free.length} sub kegiatan berpagu (Rp ${rpn(freeSum)}) belum ditetapkan pada PK mana pun: ${esc(free.slice(0, 6).map((s) => nameOf(s).slice(0, 45)).join('; '))}${free.length > 6 ? '…' : ''}` : '<span class="sev saran">OK</span> Semua sub kegiatan berpagu sudah ditetapkan pada PK.'}</div>
         <div>${fb.length ? `<span class="sev peringatan">Perhatian</span> ${fb.length} sub kegiatan memakai pagu Matrik karena pagu Renja ${y} belum diisi (menu Renja).` : '<span class="sev saran">OK</span> Pagu seluruh sub kegiatan bersumber dari Renja.'}</div>
-        <div>${progTot !== renstraTot ? `<span class="sev peringatan">Selisih</span> Total Renja Rp ${rpn(progTot)} berbeda dari total Matrik Rp ${rpn(renstraTot)} (selisih Rp ${rpn(Math.abs(progTot - renstraTot))}) — wajar bila Renja memuat pagu APBD yang telah disesuaikan, tetapi perlu diverifikasi.` : '<span class="sev saran">OK</span> Total Renja sama dengan total Matrik.'}</div>
+        <div>${progTot !== matrikTot ? `<span class="sev peringatan">Selisih</span> Total Renja Rp ${rpn(progTot)} berbeda dari total Matrik Rp ${rpn(matrikTot)} (selisih Rp ${rpn(Math.abs(progTot - matrikTot))}) — wajar bila Renja memuat pagu APBD yang telah disesuaikan, tetapi perlu diverifikasi.` : '<span class="sev saran">OK</span> Total Renja sama dengan total Matrik.'}</div>
       </div></div>`;
     const find = (id) => list.find((p) => p.id === +id);
     view.addEventListener('click', async (e) => {

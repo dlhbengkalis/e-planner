@@ -6,7 +6,7 @@
   const ROUTES = [
     { path: 'dashboard', label: 'Dashboard', icon: 'dashboard', sec: 'Kinerja' },
     { path: 'pohon', label: 'Cascading', icon: 'tree' },
-    { path: 'renstra', label: 'Matrik', icon: 'table' },
+    { path: 'matrik', label: 'Matrik', icon: 'table' },
     { path: 'master', label: 'Master', icon: 'file' },
     { path: 'renja', label: 'Renja', icon: 'table', sec: 'Perencanaan Tahunan' },
     { path: 'pk', label: 'Perjanjian Kinerja', icon: 'check' },
@@ -44,7 +44,8 @@
 
   async function route() {
     if (!EP.state.user || !EP.model) return;
-    const path = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('?')[0];
+    const path0 = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('?')[0];
+    const path = path0 === 'renstra' ? 'matrik' : path0; // alamat lama #/renstra → #/matrik
     const r = ROUTES.find((x) => x.path === path && (!x.admin || EP.can('admin'))) || ROUTES[0];
     $('#page-title').textContent = r.label;
     document.title = r.label + ' · e-planner';
