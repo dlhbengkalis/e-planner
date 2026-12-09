@@ -184,31 +184,29 @@
       return keep;
     };
     const nameOf = (n) => (EP.hasNomenklatur(n.level) ? (n.nomenklatur || '') : (n.kinerja || ''));
-    const fz = '<th class="sp-kd">Kode</th><th>Program / Kegiatan / Sub Kegiatan</th>';
+    const fz = () => `<th class="sp-kd">Kode</th><th>Program / Kegiatan / Sub Kegiatan${R.tab === 'kinerja' ? ' dan Indikator Kinerja' : ''}</th>`;
     const head = () => {
-      if (R.tab === 'kinerja') return `<thead><tr>${fz}<th>Indikator Kinerja</th><th>Satuan</th><th class="c">Baseline ${+years[0] - 1}</th>${years.map((y) => `<th class="c">Target ${y}</th>`).join('')}<th class="sp-act"></th></tr></thead>`;
-      if (R.tab === 'pagu') return `<thead><tr>${fz}${years.map((y) => `<th class="n">Pagu ${y} (Rp)</th>`).join('')}<th class="n">Jumlah (Rp)</th><th class="sp-act"></th></tr></thead>`;
-      return `<thead><tr>${fz}<th style="min-width:240px">Penanggung Jawab</th><th style="min-width:240px">Catatan</th><th class="sp-act"></th></tr></thead>`;
+      if (R.tab === 'kinerja') return `<thead><tr>${fz()}<th>Satuan</th><th class="c">Baseline ${+years[0] - 1}</th>${years.map((y) => `<th class="c">Target ${y}</th>`).join('')}<th class="sp-act"></th></tr></thead>`;
+      if (R.tab === 'pagu') return `<thead><tr>${fz()}${years.map((y) => `<th class="n">Pagu ${y} (Rp)</th>`).join('')}<th class="n">Jumlah (Rp)</th><th class="sp-act"></th></tr></thead>`;
+      return `<thead><tr>${fz()}<th style="min-width:240px">Penanggung Jawab</th><th style="min-width:240px">Catatan</th><th class="sp-act"></th></tr></thead>`;
     };
     const nodeRows = (n, d, open, hasKids) => {
-      const inds = R.tab === 'kinerja' && n.inds.length ? n.inds : [null], span = inds.length, rs = span > 1 ? ` rowspan="${span}"` : '';
+      const kin = R.tab === 'kinerja', inds = kin && n.level !== 'rencana_aksi' ? (n.inds.length ? n.inds : [null]) : [];
       const tg = hasKids ? `<button class="sp-tg" data-tog="${n.id}" aria-label="Buka/tutup">${open ? '▾' : '▸'}</button>` : '<span class="sp-tg dot"></span>';
       const kid = CHILD[n.level];
-      const act = `<td class="sp-act"${rs}>${canEdit ? `${kid ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}<button class="sp-ab${R.sel === n.id ? ' on' : ''}" data-edit="${n.id}" title="Edit">${EP.icon('edit')}</button><button class="sp-ab del" data-del="${n.id}" title="Hapus">${EP.icon('trash')}</button>` : `<button class="sp-ab" data-edit="${n.id}" title="Lihat">${EP.icon('open')}</button>`}</td>`;
-      const first = `<td class="sp-kd"${rs} style="padding-left:${12 + d * 20}px">${tg}${esc(EP.hasNomenklatur(n.level) ? n.kode || '' : '')}</td><td class="sp-u"${rs}>${esc(nameOf(n))}</td>`;
-      const tr = (inner) => `<tr class="l-${n.level}${R.sel === n.id ? ' sel' : ''}" data-id="${n.id}">${inner}</tr>`;
-      const out = [];
+      const act = `<td class="sp-act">${canEdit ? `${kid ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}<button class="sp-ab${R.sel === n.id ? ' on' : ''}" data-edit="${n.id}" title="Edit">${EP.icon('edit')}</button><button class="sp-ab del" data-del="${n.id}" title="Hapus">${EP.icon('trash')}</button>` : `<button class="sp-ab" data-edit="${n.id}" title="Lihat">${EP.icon('open')}</button>`}</td>`;
+      const sel = R.sel === n.id ? ' sel' : '';
+      const pad = 12 + d * 20;
+      let mid;
+      if (kin) mid = `<td colspan="${2 + years.length}"></td>`;
+      else if (R.tab === 'pagu') { const none = n.level === 'rencana_aksi'; mid = years.map((y) => `<td class="n">${none ? '' : fmtP(n.paguTotal[y])}</td>`).join('') + `<td class="n">${none ? '' : fmtP(years.reduce((a, y) => a + (n.paguTotal[y] || 0), 0))}</td>`; }
+      else mid = `<td>${esc(n.pj || '').replace(/\n/g, '<br>')}</td><td>${esc(n.catatan || '')}</td>`;
+      const out = [`<tr class="l-${n.level}${sel}" data-id="${n.id}"><td class="sp-kd" style="padding-left:${pad}px">${tg}${esc(EP.hasNomenklatur(n.level) ? n.kode || '' : '')}</td><td class="sp-u">${esc(nameOf(n))}</td>${mid}${act}</tr>`];
       inds.forEach((i, k) => {
-        let cells = k === 0 ? first : '';
-        if (R.tab === 'kinerja') {
-          if (i) cells += `<td>${esc(i.nama)}</td><td>${esc(i.satuan || '')}</td><td class="c">${esc(i.baseline || '')}</td>${years.map((y) => `<td class="c">${esc((i.targets && i.targets[y]) || '')}</td>`).join('')}`;
-          else cells += `<td>${n.level === 'rencana_aksi' ? '' : '<span class="re-warn">Belum ada indikator</span>'}</td><td></td><td></td>${years.map(() => '<td></td>').join('')}`;
-        } else if (R.tab === 'pagu') {
-          const none = n.level === 'rencana_aksi';
-          cells += years.map((y) => `<td class="n">${none ? '' : fmtP(n.paguTotal[y])}</td>`).join('') + `<td class="n">${none ? '' : fmtP(years.reduce((a, y) => a + (n.paguTotal[y] || 0), 0))}</td>`;
-        } else cells += `<td>${esc(n.pj || '').replace(/\n/g, '<br>')}</td><td>${esc(n.catatan || '')}</td>`;
-        if (k === 0) cells += act;
-        out.push(tr(cells));
+        const last = k === inds.length - 1 ? ' last' : '';
+        const body = i ? `<td class="sp-i">${esc(i.nama)}</td><td>${esc(i.satuan || '')}</td><td class="c">${esc(i.baseline || '')}</td>${years.map((y) => `<td class="c">${esc((i.targets && i.targets[y]) || '')}</td>`).join('')}`
+          : `<td class="sp-i"><span class="re-warn" style="font-size:10px">Belum ada indikator</span></td><td></td><td></td>${years.map(() => '<td></td>').join('')}`;
+        out.push(`<tr class="ind l-${n.level}${sel}${last}" data-id="${n.id}"><td></td>${body}<td></td></tr>`);
       });
       return out.join('');
     };
@@ -221,7 +219,7 @@
         if (open) kids.forEach((c) => walk(c, d + 1));
       };
       progs().filter((p) => !keep || keep.has(p.id)).forEach((p) => walk(p, 0));
-      const cols = R.tab === 'kinerja' ? 6 + years.length : R.tab === 'pagu' ? 4 + years.length : 5;
+      const cols = R.tab === 'kinerja' ? 5 + years.length : R.tab === 'pagu' ? 4 + years.length : 5;
       let foot = '';
       if (R.tab === 'pagu' && out.length) { const pr = progs(); foot = `<tfoot><tr><td colspan="2">Jumlah</td>${years.map((y) => `<td class="n">${fmtP(pr.reduce((a, p) => a + (p.paguTotal[y] || 0), 0))}</td>`).join('')}<td class="n">${fmtP(pr.reduce((a, p) => a + years.reduce((b, y) => b + (p.paguTotal[y] || 0), 0), 0))}</td><td></td></tr></tfoot>`; }
       tbl.innerHTML = head() + `<tbody>${out.join('') || `<tr><td colspan="${cols}" class="re-empty">Belum ada program. ${canEdit ? 'Klik “+ Program”.' : ''}</td></tr>`}</tbody>` + foot;

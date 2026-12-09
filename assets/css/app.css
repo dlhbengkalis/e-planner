@@ -526,3 +526,12 @@ td.re-u{min-width:480px;max-width:640px}.re-tbl th.re-u{min-width:480px}
 .sp-ab svg{width:14px;height:14px}.sp-ab:hover{background:#EAF1FB}.sp-ab.del:hover{background:#FDECEC;color:var(--crit)}.sp-ab.on{background:var(--primary);border-color:var(--primary);color:#fff}
 .sp-hr{border:0;border-top:1px dashed #d5dde8;margin:5px 0}
 .sp-tbl .re-in{text-align:left;min-width:110px}.sp-tbl .re-in.re-num{text-align:right;min-width:130px;font-variant-numeric:tabular-nums}
+/* satu kolom uraian: nama 12px, indikator 10px abu-abu */
+.sp-tbl{font-size:12px}
+.sp-tbl td.sp-u{font-size:12px}
+.sp-tbl tr.ind td{border-bottom:0;padding-top:1px;padding-bottom:1px;font-size:10px;color:#6b7280;font-weight:400;line-height:1.35}
+.sp-tbl tr.ind.last td{border-bottom:1px solid var(--line-2);padding-bottom:9px}
+.sp-tbl tr.ind:hover td{background:inherit}
+.sp-tbl tbody tr:not(.l-program):not(.ind):hover td{background:#F8FAFF}
+.sp-tbl tr:not(.ind):has(+ tr.ind) td{border-bottom:0;padding-bottom:3px}
+.sp-tbl td.sp-i{padding-left:14px}
