@@ -131,7 +131,7 @@
     const head = () => `<thead><tr><th class="sp-kd">Kode</th><th>Program/Kegiatan/Sub Kegiatan</th><th>Lokasi</th><th>Sumber</th><th class="n">Pagu Matrik ${y} (Rp)</th><th class="n">Target ${y} / Pagu Renja (Rp)</th><th class="n">Selisih</th>${y2 ? `<th class="n">Target ${y2} / Pagu (Rp)</th>` : ''}<th class="sp-act"></th></tr></thead>`;
     const rowHtml = (n, d, open, hasKids) => {
       const leaf = EP.isLeaf(n), kid = CHILD[n.level], dis2 = dis;
-      const tg = hasKids ? `<button class="sp-tg" data-tog="${n.id}" aria-label="Buka/tutup" title="${open ? 'Tutup' : 'Buka'}">${open ? '−' : '+'}</button>` : '';
+      const tg = hasKids ? `<button class="sp-tg" data-tog="${n.id}" aria-label="Buka/tutup" title="${open ? 'Tutup' : 'Buka'}">${open ? '−' : '+'}</button>` : '<span class="sp-tgx"></span>';
       const inds = n.inds.length ? n.inds : [null];
       const acts = `<td class="sp-act">${canEdit ? `${kid ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}<button class="sp-ab" data-edit="${n.id}" title="Edit lengkap (indikator, target, pagu Matrik)">${EP.icon('edit')}</button><button class="sp-ab del" data-del="${n.id}" title="Hapus">${EP.icon('trash')}</button>` : `<button class="sp-ab" data-edit="${n.id}" title="Lihat">${EP.icon('open')}</button>`}</td>`;
       const fb = leaf && EP.renjaFallback(n, y);
@@ -139,7 +139,7 @@
       const p1 = leaf ? `<td class="n">${inp('p1', EP.renjaVal(n, y) != null ? fmt(EP.renjaVal(n, y)) : '', 're-num')}${fb ? '<div class="re-warn" style="font-weight:500">kosong → memakai Matrik</div>' : ''}</td>` : `<td class="n" data-sum="${n.id}|p1">${fmt(EP.renjaEff(n, y))}</td>`;
       const p2 = y2 ? (leaf ? `<td class="n">${inp('p2', EP.renjaVal(n, y2) != null ? fmt(EP.renjaVal(n, y2)) : '', 're-num')}</td>` : `<td class="n" data-sum="${n.id}|p2">${fmt(EP.renjaEff(n, y2))}</td>`) : '';
       const dif = EP.renjaEff(n, y) - (n.paguTotal[y] || 0);
-      const nm = `<tr class="l-${n.level}" data-id="${n.id}"><td class="sp-kd"><div class="kd-w"><div><b class="kd-l">${esc(L[n.level] || '')}</b><div class="kd-c">${esc(kodeOf(n))}</div></div>${tg}</div></td><td class="sp-u">${esc(nameOf(n))}</td>
+      const nm = `<tr class="l-${n.level}" data-id="${n.id}"><td class="sp-kd"><div class="kd-w">${tg}<div><b class="kd-l">${esc(L[n.level] || '')}</b><div class="kd-c">${esc(kodeOf(n))}</div></div></div></td><td class="sp-u">${esc(nameOf(n))}</td>
         <td>${leaf ? inp('lokasi', n.lokasi || '') : ''}</td><td>${leaf ? inp('sumber_dana', n.sumber_dana || '') : ''}</td>
         <td class="n">${fmt(n.paguTotal[y] || 0)}</td>${p1}<td class="n" data-sum="${n.id}|d" style="${dif ? 'color:' + (dif > 0 ? '#b42318' : '#0E7A4F') + ';font-weight:600' : ''}">${dif ? (dif > 0 ? '+' : '−') + fmt(Math.abs(dif)) : ''}</td>
         ${y2 ? p2 : ''}${acts}</tr>`;

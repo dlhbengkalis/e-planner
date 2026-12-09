@@ -192,7 +192,7 @@
     };
     const nodeRows = (n, d, open, hasKids) => {
       const kin = R.tab === 'kinerja', inds = kin && n.level !== 'rencana_aksi' ? (n.inds.length ? n.inds : [null]) : [];
-      const tg = hasKids ? `<button class="sp-tg" data-tog="${n.id}" aria-label="Buka/tutup" title="${open ? 'Tutup' : 'Buka'}">${open ? '−' : '+'}</button>` : '';
+      const tg = hasKids ? `<button class="sp-tg" data-tog="${n.id}" aria-label="Buka/tutup" title="${open ? 'Tutup' : 'Buka'}">${open ? '−' : '+'}</button>` : '<span class="sp-tgx"></span>';
       const kid = CHILD[n.level];
       const act = `<td class="sp-act">${canEdit ? `${kid ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}<button class="sp-ab${R.sel === n.id ? ' on' : ''}" data-edit="${n.id}" title="Edit">${EP.icon('edit')}</button><button class="sp-ab del" data-del="${n.id}" title="Hapus">${EP.icon('trash')}</button>` : `<button class="sp-ab" data-edit="${n.id}" title="Lihat">${EP.icon('open')}</button>`}</td>`;
       const sel = R.sel === n.id ? ' sel' : '';
@@ -201,7 +201,7 @@
       if (kin) mid = `<td class="v"></td>` + years.map((y) => `<td class="v">${n.level === 'rencana_aksi' ? '' : fmtP(n.paguTotal[y])}</td>`).join('');
       else if (R.tab === 'pagu') { const none = n.level === 'rencana_aksi'; mid = years.map((y) => `<td class="n">${none ? '' : fmtP(n.paguTotal[y])}</td>`).join('') + `<td class="n">${none ? '' : fmtP(years.reduce((a, y) => a + (n.paguTotal[y] || 0), 0))}</td>`; }
       else mid = `<td>${esc(n.pj || '').replace(/\n/g, '<br>')}</td><td>${esc(n.catatan || '')}</td>`;
-      const out = [`<tr class="l-${n.level}${sel}" data-id="${n.id}"><td class="sp-kd"><div class="kd-w"><div><b class="kd-l">${esc(L[n.level] || '')}</b><div class="kd-c">${esc(EP.hasNomenklatur(n.level) ? n.kode || '' : '')}</div></div>${tg}</div></td><td class="sp-u">${esc(nameOf(n))}</td>${mid}${act}</tr>`];
+      const out = [`<tr class="l-${n.level}${sel}" data-id="${n.id}"><td class="sp-kd"><div class="kd-w">${tg}<div><b class="kd-l">${esc(L[n.level] || '')}</b><div class="kd-c">${esc(EP.hasNomenklatur(n.level) ? n.kode || '' : '')}</div></div></div></td><td class="sp-u">${esc(nameOf(n))}</td>${mid}${act}</tr>`];
       inds.forEach((i, k) => {
         const last = k === inds.length - 1 ? ' last' : '';
         const wu = (v, st) => (v ? String(v) + (st ? ' ' + st : '') : '');

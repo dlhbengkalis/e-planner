@@ -536,27 +536,25 @@ td.re-u{min-width:480px;max-width:640px}.re-tbl th.re-u{min-width:480px}
 .sp-tbl tr:not(.ind):has(+ tr.ind) td{border-bottom:0;padding-bottom:3px}
 .sp-tbl td.sp-i{padding-left:14px}
 
-/* ===== Format matrik (Matrik & Renja): grid hitam, kode + toggle bergaris ===== */
-.sp-tbl.sp-mx{border-collapse:collapse;border-spacing:0;font-size:12px}
-.sp-mx th,.sp-mx td{border:1px solid #1f2937;background:#fff}
-.sp-mx th{background:#fff;color:#111;font-weight:700;text-align:center;padding:12px 10px;font-size:13px;border-bottom:1px solid #1f2937}
-.sp-mx th.sp-act,.sp-mx td.sp-act{border-color:#d6dbe4}
-.sp-mx tr.l-program td,.sp-mx tr.l-kegiatan td{background:#fff;font-weight:400}
-.sp-mx td.sp-u{font-weight:700;font-size:12px;vertical-align:top}
-.sp-mx td{vertical-align:top;padding:8px 10px}
-.sp-mx tr:not(.ind) td{border-bottom:none}
-.sp-mx tr.ind td{border-top:none;border-bottom:none;padding-top:1px;padding-bottom:1px;color:#6b7280;font-size:10px;font-weight:400}
-.sp-mx tr.ind.last td{border-bottom:1px solid #1f2937;padding-bottom:8px}
-.sp-mx tr.ind.last td.sp-act{border-bottom-color:#d6dbe4}
-.sp-mx tr:not(.ind):not(:has(+ tr.ind)) td{border-bottom:1px solid #1f2937}
-.sp-mx tr:not(.ind) td.sp-act{border-bottom:none}
+/* ===== Format matrik (Matrik & Renja): warna tabel SIPD, kode + toggle bergaris di kiri ===== */
+.sp-tbl.sp-mx{border-collapse:separate;border-spacing:0;font-size:12px}
+.sp-mx th{background:#F6F8FB;color:#1f2a44;font-weight:700;text-align:center;padding:12px 10px;font-size:13px;border-bottom:1px solid var(--line)}
+.sp-mx td{background:#fff;border-bottom:1px solid var(--line-2);vertical-align:top;padding:8px 10px}
+.sp-mx tr.l-program td{background:#EEF4FF}
+.sp-mx tr.l-kegiatan td{background:#fff}
+.sp-mx td.sp-u{font-weight:700;font-size:12px}
+.sp-mx tr:not(.ind):has(+ tr.ind) td{border-bottom:0;padding-bottom:3px}
+.sp-mx tr.ind td{border-bottom:0;padding-top:1px;padding-bottom:1px;color:#6b7280;font-size:10px;font-weight:400}
+.sp-mx tr.ind.l-program td{background:#EEF4FF}
+.sp-mx tr.ind.last td{border-bottom:1px solid var(--line-2);padding-bottom:8px}
 .sp-mx td.v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:400;font-size:12px;color:#111;min-width:110px}
 .sp-mx tr.ind td.v{color:#6b7280;font-size:10px}
-.sp-mx td.sp-kd{min-width:150px;vertical-align:top}
-.sp-mx .kd-w{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.sp-mx td.sp-kd{min-width:150px}
+.sp-mx .kd-w{display:flex;align-items:flex-start;gap:10px}
 .sp-mx .kd-l{display:block;font-size:12.5px;font-weight:700;color:#111}
 .sp-mx .kd-c{font-size:11px;color:#6b7280;font-weight:400;margin-top:2px;white-space:nowrap}
-.sp-mx .sp-tg{width:18px;height:18px;margin:0;border:1.5px solid #374151;border-radius:3px;background:#fff;color:#111;font-size:14px;line-height:1;font-weight:700;flex:0 0 auto;cursor:pointer}
+.sp-mx .sp-tg,.sp-mx .sp-tgx{width:18px;height:18px;margin:1px 0 0;border:1.5px solid #374151;border-radius:3px;background:#fff;color:#111;font-size:14px;line-height:1;font-weight:700;flex:0 0 18px;cursor:pointer;padding:0}
+.sp-mx .sp-tgx{border-color:transparent;background:none;cursor:default}
 .sp-mx .sp-tg:hover{background:#EEF4FF}
-.sp-mx tfoot td{border:1px solid #1f2937;background:#fff;position:static;font-weight:700}
+.sp-mx tfoot td{background:#F6F8FB;position:sticky;bottom:0;font-weight:700;border-top:1px solid var(--line)}
 .sp-mx tbody tr.sel td{background:#FFF7D6}
