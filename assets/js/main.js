@@ -8,6 +8,8 @@
     { path: 'pohon', label: 'Cascading', icon: 'tree' },
     { path: 'renstra', label: 'Matrik', icon: 'table' },
     { path: 'master', label: 'Master', icon: 'file' },
+    { path: 'renja', label: 'Renja', icon: 'table', sec: 'Perencanaan Tahunan' },
+    { path: 'pk', label: 'Perjanjian Kinerja', icon: 'check' },
     { path: 'ekspor', label: 'Cetak & Ekspor', icon: 'print', sec: 'Keluaran' },
     { path: 'pengaturan', label: 'Pengaturan', icon: 'settings', sec: 'Sistem', admin: true }
   ];

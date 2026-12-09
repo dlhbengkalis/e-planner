@@ -1,0 +1,256 @@
+/* e-planner — Renja: rencana kerja tahunan (program, kegiatan, sub kegiatan, pagu APBD) sinkron dengan struktur Renstra */
+(function () {
+  'use strict';
+  const EP = window.EP, esc = EP.esc;
+  const SCOPE = ['program', 'kegiatan', 'subkegiatan'];
+  const CHILD = { program: 'kegiatan', kegiatan: 'subkegiatan' };
+  const fmt = (v) => (v ? Math.round(v).toLocaleString('id-ID') : '');
+  const num = (s) => Number(String(s == null ? '' : s).replace(/\D/g, '')) || 0;
+
+  /* ---------- Fungsi bersama (dipakai juga menu PK) ---------- */
+  EP.renjaReady = () => !!(EP.state.nodes[0] && 'pagu_renja' in EP.state.nodes[0]);
+  EP.isLeaf = (n) => n.level === 'subkegiatan' || !n.children.some((c) => SCOPE.includes(c.level));
+  // Nilai Renja yang diisi eksplisit (null bila belum diisi)
+  EP.renjaVal = (n, y) => { const r = n.pagu_renja; return r && r[y] != null && r[y] !== '' ? +r[y] : null; };
+  // Pagu Renja efektif satu node: terisi -> Renja, kosong -> pagu Renstra (acuan); node induk = jumlah turunan
+  EP.renjaEff = (n, y) => {
+    if (EP.isLeaf(n)) { const v = EP.renjaVal(n, y); return v != null ? v : +(n.pagu && n.pagu[y]) || 0; }
+    return n.children.filter((c) => SCOPE.includes(c.level)).reduce((a, c) => a + EP.renjaEff(c, y), 0);
+  };
+  EP.renjaFallback = (n, y) => EP.isLeaf(n) && EP.renjaVal(n, y) == null && !!(+(n.pagu && n.pagu[y]));
+
+  const withUnit = (v, sat) => (String(v == null ? '' : v).trim() === '' ? '' : String(v).trim() + (sat ? ' ' + sat : ''));
+  const kodeOf = (n) => (EP.hasNomenklatur(n.level) ? n.kode || '' : '');
+  const nameOf = (n) => (EP.hasNomenklatur(n.level) ? n.nomenklatur || n.kinerja || '' : n.kinerja || '');
+  const nodePayload = (n, extra) => Object.assign({ id: n.id, level: n.level, parent_id: n.parent_id, kode: n.kode, nomenklatur: n.nomenklatur, kinerja: n.kinerja, pj: n.pj, pagu: n.pagu, urutan: n.urutan, catatan: n.catatan }, extra || {});
+  const nextYear = (y) => { const z = String(+y + 1); return EP.years().includes(z) ? z : null; };
+
+  EP.renjaRows = function (y) {
+    const y2 = nextYear(y), rows = [];
+    const progs = EP.flat((n) => n.level === 'program');
+    const walk = (n) => {
+      rows.push({
+        n, lv: n.level, kode: kodeOf(n), uraian: n.level === 'program' ? String(nameOf(n)).toUpperCase() : nameOf(n),
+        inds: n.inds.map((i) => ({ nama: i.nama, t1: withUnit((i.targets || {})[y], i.satuan), t2: y2 ? withUnit((i.targets || {})[y2], i.satuan) : '' })),
+        lokasi: n.lokasi || '', sumber: n.sumber_dana || (EP.isLeaf(n) ? 'APBD' : ''), p1: EP.renjaEff(n, y), p2: y2 ? EP.renjaEff(n, y2) : 0, acuan: n.paguTotal[y] || 0
+      });
+      n.children.filter((c) => SCOPE.includes(c.level)).forEach(walk);
+    };
+    progs.forEach(walk);
+    return rows;
+  };
+
+  const RENJA_SQL_HINT = 'supabase/migrasi_pk_renja.sql';
+  let SQL_TEXT = null;
+  const sqlBox = async (view, judul) => {
+    if (SQL_TEXT == null) { try { SQL_TEXT = await (await fetch('supabase/migrasi_pk_renja.sql?v=' + Date.now())).text(); } catch (_) { SQL_TEXT = '-- Gagal memuat SQL. Salin dari repo: ' + RENJA_SQL_HINT; } }
+    view.innerHTML = `<div class="card"><div class="card-h"><h3>${judul}</h3></div><div class="card-b">
+      <p>Kolom/tabel pendukung belum ada di database. Jalankan SQL berikut <b>sekali</b> di <b>Supabase → SQL Editor</b> (file yang sama: <code>${RENJA_SQL_HINT}</code>), lalu muat ulang halaman ini (Ctrl+F5).</p>
+      <pre style="background:#0f172a;color:#e2e8f0;padding:14px;border-radius:10px;overflow:auto;font-size:12px;max-height:380px">${esc(SQL_TEXT)}</pre>
+      <button class="btn sm" id="sq-copy">${EP.icon('file')} Salin SQL</button></div></div>`;
+    view.querySelector('#sq-copy').onclick = () => navigator.clipboard.writeText(SQL_TEXT).then(() => EP.toast('SQL disalin'));
+  };
+  EP.sqlBox = sqlBox;
+
+  const judul = (y) => {
+    const s = EP.state.settings, y2 = nextYear(y);
+    return ['TABEL T-C.31', `RUMUSAN RENCANA PROGRAM, KEGIATAN, DAN SUB KEGIATAN PERANGKAT DAERAH TAHUN ${y}${y2 ? ` DAN PRAKIRAAN MAJU TAHUN ${y2}` : ''}`, String(s.nama_instansi || '').toUpperCase(), String(s.nama_pemda || '').toUpperCase()].filter(Boolean);
+  };
+
+  function printIt(y) {
+    const rows = EP.renjaRows(y), y2 = nextYear(y), s = EP.state.settings;
+    const w = window.open('', '_blank'); if (!w) return EP.toast('Pop-up diblokir browser.', true);
+    const inst = String(s.nama_instansi || '').toUpperCase();
+    const body = rows.map((r) => {
+      const n = Math.max(1, r.inds.length), cls = 'rj-' + r.lv; let out = '';
+      for (let k = 0; k < n; k++) {
+        const i = r.inds[k];
+        out += `<tr class="${cls}">` + (k === 0 ? `<td rowspan="${n}" class="c">${esc(r.kode)}</td><td rowspan="${n}">${esc(r.uraian)}</td>` : '') + `<td>${i ? esc(i.nama) : ''}</td>` + (k === 0 ? `<td rowspan="${n}">${esc(r.lokasi)}</td>` : '') + `<td class="c">${i ? esc(i.t1) : ''}</td>` + (k === 0 ? `<td rowspan="${n}" class="r">${fmt(r.p1)}</td><td rowspan="${n}" class="c">${esc(r.sumber)}</td>` : '') + (y2 ? `<td class="c">${i ? esc(i.t2) : ''}</td>` + (k === 0 ? `<td rowspan="${n}" class="r">${fmt(r.p2)}</td>` : '') : '') + '</tr>';
+      }
+      return out;
+    }).join('');
+    const tot1 = rows.filter((r) => r.lv === 'program').reduce((a, r) => a + r.p1, 0), tot2 = rows.filter((r) => r.lv === 'program').reduce((a, r) => a + r.p2, 0);
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Renja ${y}</title><style>
+      @page{size:A3 landscape;margin:12mm}body{font-family:Arial,Helvetica,sans-serif;font-size:9px;color:#000}
+      h4{margin:0;text-align:center;font-size:12px;line-height:1.5}table{border-collapse:collapse;width:100%;margin-top:10px}
+      th,td{border:1px solid #000;padding:3px 4px;vertical-align:top}th{background:#f2f2f2;text-align:center;vertical-align:middle}
+      .c{text-align:center}.r{text-align:right;white-space:nowrap}.rj-program td{font-weight:700;background:#e5e5e5}.rj-kegiatan td{font-weight:700;background:#f2f2f2}
+      tr{page-break-inside:avoid}.ttd{margin:24px 0 0 70%;text-align:center;line-height:1.5}</style></head><body>
+      ${judul(y).map((t) => `<h4>${esc(t)}</h4>`).join('')}
+      <table><thead><tr><th rowspan="3">Kode</th><th rowspan="3">Program / Kegiatan / Sub Kegiatan</th><th rowspan="3">Indikator Kinerja Program / Kegiatan / Sub Kegiatan</th><th rowspan="3">Lokasi</th><th colspan="3">Rencana Tahun ${y}</th>${y2 ? `<th colspan="2">Prakiraan Maju Tahun ${y2}</th>` : ''}</tr>
+      <tr><th rowspan="2">Target Capaian Kinerja</th><th rowspan="2">Kebutuhan Dana / Pagu Indikatif (Rp)</th><th rowspan="2">Sumber Dana</th>${y2 ? '<th rowspan="2">Target Capaian Kinerja</th><th rowspan="2">Kebutuhan Dana / Pagu Indikatif (Rp)</th>' : ''}</tr><tr></tr></thead>
+      <tbody>${body}<tr><td colspan="5" class="r"><b>JUMLAH</b></td><td class="r"><b>${fmt(tot1)}</b></td><td></td>${y2 ? `<td></td><td class="r"><b>${fmt(tot2)}</b></td>` : ''}</tr></tbody></table>
+      <div class="ttd">Bengkalis, ......................................<br>KEPALA ${esc(inst)}<br><br><br><br><b><u>${esc(s.kepala_nama || '')}</u></b><br>${s.kepala_nip ? 'NIP. ' + esc(s.kepala_nip) : ''}</div>
+      <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
+    w.document.close();
+  }
+
+  function exportXlsx(y) {
+    if (!window.XLSX) return EP.toast('Pustaka Excel belum termuat, coba lagi sebentar.', true);
+    const rows = EP.renjaRows(y), y2 = nextYear(y);
+    const head = ['Kode', 'Program / Kegiatan / Sub Kegiatan', 'Indikator Kinerja', 'Lokasi', `Target ${y}`, `Pagu Renja ${y} (Rp)`, 'Sumber Dana', `Pagu Renstra ${y} (Rp, acuan)`].concat(y2 ? [`Target ${y2}`, `Pagu ${y2} (Rp)`] : []);
+    const aoa = judul(y).map((t) => [t]); aoa.push([], head);
+    rows.forEach((r) => {
+      const n = Math.max(1, r.inds.length);
+      for (let k = 0; k < n; k++) {
+        const i = r.inds[k];
+        aoa.push([k ? '' : r.kode, k ? '' : r.uraian, i ? i.nama : '', k ? '' : r.lokasi, i ? i.t1 : '', k ? '' : Math.round(r.p1) || '', k ? '' : r.sumber, k ? '' : Math.round(r.acuan) || ''].concat(y2 ? [i ? i.t2 : '', k ? '' : Math.round(r.p2) || ''] : []));
+      }
+    });
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [18, 60, 55, 20, 16, 18, 12, 20, 16, 18].map((w) => ({ wch: w }));
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Renja ' + y);
+    XLSX.writeFile(wb, `Renja_${y}_${EP.stamp()}.xlsx`);
+  }
+
+  /* ================= MENU RENJA ================= */
+  const R = { open: new Set(), init: false, q: '', scroll: 0 };
+  let chain = Promise.resolve();
+  const queue = (fn) => (chain = chain.then(fn, fn));
+
+  EP.views.renja = async function (view) {
+    if (!EP.renjaReady()) return sqlBox(view, 'Renja');
+    const y = EP.state.year, y2 = nextYear(y), canEdit = EP.canEdit(), L = EP.LEVEL_LABEL, C = EP.LEVEL_COLOR;
+    if (!R.init) { R.init = true; EP.flat((n) => SCOPE.includes(n.level)).forEach((n) => R.open.add(n.id)); }
+    const dis = canEdit ? '' : ' disabled';
+    view.innerHTML = `<div class="card">
+      <div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Renja ${y}${y2 ? ` · Prakiraan maju ${y2}` : ''}</h3><div class="spacer"></div>
+        <div class="search" style="min-width:200px">${EP.icon('search')}<input class="input" id="rj-q" placeholder="Cari kode / uraian…" value="${esc(R.q)}"></div>
+        <button class="icon-btn" id="rj-open" title="Buka semua">${EP.icon('expand')}</button><button class="icon-btn" id="rj-close" title="Tutup semua">${EP.icon('collapse')}</button>
+        ${canEdit ? `<button class="btn sm" id="rj-copy" title="Isi pagu Renja yang masih kosong dengan pagu Renstra">${EP.icon('download')} Salin pagu Renstra</button>` : ''}
+        <button class="btn sm" id="rj-xls">${EP.icon('download')} Excel</button><button class="btn sm" id="rj-prt">${EP.icon('print')} Cetak Renja</button></div>
+      <div class="re-tabs"><span class="re-stat" id="rj-stat" style="margin-left:0">Struktur, indikator, dan target sama dengan menu Matrik/Cascading (satu data). Pagu Renja diisi per sub kegiatan dan menjadi dasar PK. Kolom Renstra hanya acuan.</span></div>
+      <div class="re-wrap" id="rj-wrap"><table class="re-tbl" id="rj-tbl"></table></div></div>`;
+    const wrap = view.querySelector('#rj-wrap'), tbl = view.querySelector('#rj-tbl'), stat = view.querySelector('#rj-stat');
+    const say = (m, bad) => { stat.textContent = m; stat.classList.toggle('bad', !!bad); };
+
+    const matchSet = () => {
+      const q = R.q.trim().toLowerCase(); if (!q) return null; const keep = new Set();
+      EP.flat((n) => SCOPE.includes(n.level)).forEach((n) => { if ([n.kode, n.nomenklatur, n.kinerja, ...n.inds.map((i) => i.nama)].some((x) => x && String(x).toLowerCase().includes(q))) EP.path(n).forEach((p) => keep.add(p.id)); });
+      return keep;
+    };
+    const head = () => `<thead><tr><th class="re-act"></th><th class="re-tgc"></th><th class="re-lvc">Level</th><th class="re-kd">Kode</th><th class="re-u">Uraian</th><th style="min-width:260px">Indikator</th><th>Target ${y}</th><th style="min-width:130px">Lokasi</th><th style="min-width:80px">Sumber</th><th>Pagu Renstra ${y}<br><small>(acuan)</small></th><th style="min-width:130px">Pagu Renja ${y} (Rp)</th><th>Selisih</th>${y2 ? `<th>Target ${y2}</th><th style="min-width:130px">Pagu ${y2} (Rp)</th>` : ''}</tr></thead>`;
+    const calcCells = (n) => {
+      const p1 = EP.renjaEff(n, y), ac = n.paguTotal[y] || 0, d = p1 - ac;
+      return `<td class="re-n" data-sum="${n.id}|a">${fmt(ac)}</td>`;
+    };
+    const rowHtml = (n, d, open, hasKids) => {
+      const leaf = EP.isLeaf(n), sel = '';
+      const tog = hasKids ? `<button class="re-tog" data-tog="${n.id}">${open ? '−' : '+'}</button>` : '<span class="re-tog dot"></span>';
+      const inds = n.inds.length ? n.inds : [null];
+      const kid = CHILD[n.level];
+      const acts = `<td class="re-act">${canEdit ? `${kid ? `<button class="re-b" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}<button class="re-b" data-edit="${n.id}" title="Edit lengkap (indikator, target, pagu Renstra)">${EP.icon('edit')}</button><button class="re-b del" data-del="${n.id}" title="Hapus">${EP.icon('trash')}</button>` : `<button class="re-b" data-edit="${n.id}" title="Lihat">${EP.icon('open')}</button>`}</td>`;
+      const fb = leaf && EP.renjaFallback(n, y);
+      const inp = (key, val, cls) => `<input class="re-in ${cls || ''}" data-id="${n.id}" data-k="${key}" value="${esc(val)}" inputmode="${cls ? 'numeric' : 'text'}"${dis}>`;
+      const p1 = leaf ? `<td class="re-n">${inp('p1', EP.renjaVal(n, y) != null ? fmt(EP.renjaVal(n, y)) : '', 're-num')}${fb ? '<div class="re-warn" style="font-weight:500">kosong → memakai Renstra</div>' : ''}</td>` : `<td class="re-n re-calc" data-sum="${n.id}|p1">${fmt(EP.renjaEff(n, y))}</td>`;
+      const p2 = y2 ? (leaf ? `<td class="re-n">${inp('p2', EP.renjaVal(n, y2) != null ? fmt(EP.renjaVal(n, y2)) : '', 're-num')}</td>` : `<td class="re-n re-calc" data-sum="${n.id}|p2">${fmt(EP.renjaEff(n, y2))}</td>`) : '';
+      const sel2 = `<td>${leaf ? inp('sumber_dana', n.sumber_dana || '') : ''}</td>`;
+      const lok = `<td>${leaf ? inp('lokasi', n.lokasi || '') : ''}</td>`;
+      const dif = EP.renjaEff(n, y) - (n.paguTotal[y] || 0);
+      return `<tr class="re-node re-${n.level}" data-id="${n.id}" style="--lc:${C[n.level]}">${acts}<td class="re-tgc"><div class="re-tgw" style="padding-left:${d * 12}px">${tog}</div></td><td class="re-lvc"><span class="re-lv" style="color:${C[n.level]};background:${C[n.level]}1f">${L[n.level]}</span></td><td class="re-kd">${esc(kodeOf(n))}</td><td class="re-u"><div class="re-uw"><span class="re-nm">${esc(nameOf(n))}</span></div></td>
+        <td class="re-ic">${inds.map((i) => (i ? esc(i.nama) : '<span class="re-warn">Belum ada indikator</span>')).join('<hr style="border:0;border-top:1px dashed #d5dde8;margin:3px 0">')}</td>
+        <td class="re-c">${inds.map((i) => (i ? esc(withUnit((i.targets || {})[y], i.satuan)) : '')).join('<br>')}</td>${lok}${sel2}
+        <td class="re-n" data-sum="${n.id}|a">${fmt(n.paguTotal[y] || 0)}</td>${p1}<td class="re-n" data-sum="${n.id}|d" style="${dif ? 'color:' + (dif > 0 ? '#b42318' : '#0E7A4F') + ';font-weight:600' : ''}">${dif ? (dif > 0 ? '+' : '−') + fmt(Math.abs(dif)) : ''}</td>
+        ${y2 ? `<td class="re-c">${inds.map((i) => (i ? esc(withUnit((i.targets || {})[y2], i.satuan)) : '')).join('<br>')}</td>${p2}` : ''}</tr>`;
+    };
+    const draw = () => {
+      const keep = matchSet(), out = [];
+      const walk = (n, d) => {
+        const kids = n.children.filter((c) => SCOPE.includes(c.level) && (!keep || keep.has(c.id)));
+        const open = keep ? true : R.open.has(n.id);
+        out.push(rowHtml(n, d, open, n.children.some((c) => SCOPE.includes(c.level))));
+        if (open) kids.forEach((c) => walk(c, d + 1));
+      };
+      EP.flat((n) => n.level === 'program').filter((p) => !keep || keep.has(p.id)).forEach((p) => walk(p, 0));
+      const progs = EP.flat((n) => n.level === 'program');
+      const t1 = progs.reduce((a, p) => a + EP.renjaEff(p, y), 0), ta = progs.reduce((a, p) => a + (p.paguTotal[y] || 0), 0), t2 = y2 ? progs.reduce((a, p) => a + EP.renjaEff(p, y2), 0) : 0;
+      const tot = `<tr class="re-node" style="--lc:#0F172A"><td colspan="9" class="re-n" style="font-weight:700">JUMLAH SELURUH PROGRAM</td><td class="re-n" style="font-weight:700" id="rj-ta">${fmt(ta)}</td><td class="re-n" style="font-weight:700" id="rj-t1">${fmt(t1)}</td><td class="re-n" id="rj-td" style="font-weight:700">${t1 - ta ? fmt(Math.abs(t1 - ta)) : ''}</td>${y2 ? `<td></td><td class="re-n" style="font-weight:700" id="rj-t2">${fmt(t2)}</td>` : ''}</tr>`;
+      tbl.innerHTML = head() + `<tbody>${out.join('') || '<tr><td colspan="13" class="re-empty">Belum ada program.</td></tr>'}${out.length ? tot : ''}</tbody>`;
+      wrap.scrollTop = R.scroll;
+    };
+    const recalc = () => {
+      tbl.querySelectorAll('[data-sum]').forEach((td) => {
+        const [id, k] = td.dataset.sum.split('|'), n = EP.model.byId.get(+id); if (!n) return;
+        if (k === 'p1') td.textContent = fmt(EP.renjaEff(n, y)); else if (k === 'p2') td.textContent = fmt(EP.renjaEff(n, y2));
+        else if (k === 'd') { const dif = EP.renjaEff(n, y) - (n.paguTotal[y] || 0); td.textContent = dif ? (dif > 0 ? '+' : '−') + fmt(Math.abs(dif)) : ''; td.style.color = dif > 0 ? '#b42318' : '#0E7A4F'; }
+      });
+      const progs = EP.flat((n) => n.level === 'program'), t1 = progs.reduce((a, p) => a + EP.renjaEff(p, y), 0), ta = progs.reduce((a, p) => a + (p.paguTotal[y] || 0), 0);
+      const s1 = tbl.querySelector('#rj-t1'), s2 = tbl.querySelector('#rj-t2'), sd = tbl.querySelector('#rj-td');
+      if (s1) s1.textContent = fmt(t1); if (s2) s2.textContent = fmt(progs.reduce((a, p) => a + EP.renjaEff(p, y2), 0)); if (sd) sd.textContent = t1 - ta ? fmt(Math.abs(t1 - ta)) : '';
+    };
+    const flash = (el, ok) => { el.classList.add(ok ? 'saved' : 'err'); setTimeout(() => el.classList.remove('saved', 'err'), 900); };
+
+    tbl.addEventListener('focusin', (e) => { if (e.target.matches('.re-num')) e.target.select(); });
+    tbl.addEventListener('input', (e) => { const t = e.target; if (t.matches('.re-num')) { const d = num(t.value); t.value = d ? d.toLocaleString('id-ID') : ''; } });
+    tbl.addEventListener('change', (e) => {
+      const t = e.target; if (!t.matches('.re-in')) return;
+      const n = EP.model.byId.get(+t.dataset.id), k = t.dataset.k; if (!n) return;
+      queue(async () => {
+        try {
+          let extra;
+          if (k === 'p1' || k === 'p2') { const yy = k === 'p1' ? y : y2, pr = Object.assign({}, n.pagu_renja); if (t.value.trim() === '') delete pr[yy]; else pr[yy] = num(t.value); extra = { pagu_renja: pr }; }
+          else extra = { [k]: t.value };
+          await EP.api('node_save', nodePayload(n, extra));
+          if (extra.pagu_renja) n.pagu_renja = extra.pagu_renja; else n[k] = t.value.trim() || null;
+          flash(t, true); recalc(); say('Tersimpan.');
+        } catch (err) { flash(t, false); say(err.message, true); }
+      });
+    });
+    tbl.addEventListener('click', async (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.tog) { const id = +b.dataset.tog; R.open.has(id) ? R.open.delete(id) : R.open.add(id); R.scroll = wrap.scrollTop; draw(); return; }
+      const n = EP.model.byId.get(+(b.dataset.edit || b.dataset.add || b.dataset.del)); if (!n) return;
+      if (b.dataset.edit) return EP.views.editNode(n, null, { canEdit });
+      if (b.dataset.add) return addRow(n);
+      if (b.dataset.del) {
+        const desc = EP.flat().filter((x) => EP.path(x).includes(n)).length - 1;
+        if (!confirm(`Hapus "${nameOf(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Ini juga menghapusnya dari Matrik dan Renstra. Tidak dapat dibatalkan.`)) return;
+        try { await EP.api('node_delete', { id: n.id }); EP.toast('Dihapus'); await EP.refresh(); } catch (err) { EP.toast(err.message, true); }
+      }
+    });
+    const addRow = (par) => {
+      const lv = CHILD[par.level], pk = par.kode ? par.kode + '.' : '';
+      const have = new Set(par.children.map((c) => c.kode));
+      const cand = (EP.state.master || []).filter((m) => m.level === lv && (!pk || m.kode.startsWith(pk)) && !have.has(m.kode)).sort((a, b) => a.kode.localeCompare(b.kode, 'id', { numeric: true }));
+      EP.modal({
+        title: `Tambah ${L[lv]} di ${esc(String(nameOf(par)).slice(0, 80))}`,
+        body: `${cand.length ? `<div class="field"><label>Pilih dari Master</label><select class="input" id="ad-m"><option value="">— ketik manual di bawah —</option>${cand.map((m, i) => `<option value="${i}">${esc(m.kode + ' – ' + m.nomenklatur)}</option>`).join('')}</select></div>` : ''}
+          <div class="field"><label>Kode</label><input class="input mono" id="ad-k" value="${esc(pk)}"></div>
+          <div class="field"><label>Nomenklatur</label><textarea class="input" id="ad-n" rows="2"></textarea></div>
+          <div class="err" id="ad-e"></div><p class="muted" style="font-size:12.5px">Baris baru otomatis muncul juga di Matrik dan Cascading. Indikator, target, dan pagu diisi setelahnya.</p>`,
+        foot: '<button class="btn" data-close>Batal</button><button class="btn primary" id="ad-ok">Tambah</button>',
+        onMount: (m) => {
+          const $ = (s) => m.el.querySelector(s);
+          if ($('#ad-m')) $('#ad-m').onchange = () => { const v = $('#ad-m').value; if (v === '') return; $('#ad-k').value = cand[+v].kode; $('#ad-n').value = cand[+v].nomenklatur; };
+          $('#ad-ok').onclick = async () => {
+            const kode = $('#ad-k').value.trim(), nom = $('#ad-n').value.trim();
+            if (!kode || !nom) { $('#ad-e').textContent = 'Kode dan nomenklatur wajib diisi.'; return; }
+            try {
+              const r = await EP.api('node_save', { level: lv, parent_id: par.id, kode, nomenklatur: nom, kinerja: nom, pj: '', pagu: {}, urutan: par.children.length + 1, catatan: '' });
+              R.open.add(par.id); R.open.add(r.id); m.close(); EP.toast('Baris ditambahkan'); await EP.refresh();
+            } catch (err) { $('#ad-e').textContent = err.message; }
+          };
+        }
+      });
+    };
+    const q = view.querySelector('#rj-q'); let tm; q.oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => { R.q = e.target.value; draw(); }, 200); };
+    view.querySelector('#rj-open').onclick = () => { EP.flat((n) => SCOPE.includes(n.level)).forEach((n) => R.open.add(n.id)); draw(); };
+    view.querySelector('#rj-close').onclick = () => { R.open.clear(); draw(); };
+    view.querySelector('#rj-xls').onclick = () => exportXlsx(y);
+    view.querySelector('#rj-prt').onclick = () => printIt(y);
+    const cp = view.querySelector('#rj-copy');
+    if (cp) cp.onclick = async () => {
+      const subs = EP.flat((n) => EP.isLeaf(n) && SCOPE.includes(n.level)), yrs = [y].concat(y2 ? [y2] : []);
+      const todo = subs.filter((n) => yrs.some((yy) => EP.renjaVal(n, yy) == null && +(n.pagu && n.pagu[yy])));
+      if (!todo.length) return EP.toast('Tidak ada pagu Renja kosong yang bisa diisi dari Renstra.');
+      if (!confirm(`Isi pagu Renja yang masih kosong (tahun ${yrs.join(' & ')}) dari pagu Renstra pada ${todo.length} baris? Nilai yang sudah diisi tidak diubah.`)) return;
+      cp.disabled = true;
+      try {
+        for (const n of todo) { const pr = Object.assign({}, n.pagu_renja); yrs.forEach((yy) => { if (EP.renjaVal(n, yy) == null && +(n.pagu && n.pagu[yy])) pr[yy] = +n.pagu[yy]; }); await EP.api('node_save', nodePayload(n, { pagu_renja: pr })); }
+        EP.toast(`${todo.length} baris diisi`); await EP.refresh();
+      } catch (err) { EP.toast(err.message, true); cp.disabled = false; }
+    };
+    wrap.addEventListener('scroll', () => { R.scroll = wrap.scrollTop; });
+    draw();
+  };
+})();

@@ -97,9 +97,10 @@
     async data() {
       const [nodes, ind, s] = await Promise.all([all('ep_nodes'), all('ep_indikator'), settings()]);
       let master = null; try { master = await all('ep_master'); } catch (_) { master = null; } // null = tabel master belum dibuat
-      nodes.forEach((n) => { n.pagu = n.pagu || {}; });
+      let pk = null, pkSub = null; try { [pk, pkSub] = await Promise.all([all('ep_pk', 'urutan'), all('ep_pk_sub', 'node_id')]); } catch (_) { pk = null; pkSub = null; } // null = tabel PK belum dibuat
+      nodes.forEach((n) => { n.pagu = n.pagu || {}; if ('pagu_renja' in n) n.pagu_renja = n.pagu_renja || {}; });
       ind.forEach((i) => { i.targets = i.targets || {}; });
-      return { ok: true, nodes, indikator: ind, settings: s, master };
+      return { ok: true, nodes, indikator: ind, settings: s, master, pk, pkSub };
     },
     async node_save(b) {
       const row = {
@@ -107,6 +108,9 @@
         kinerja: nul(b.kinerja), pj: nul(b.pj), pagu: b.pagu || {}, urutan: +b.urutan || 0, catatan: nul(b.catatan)
       };
       if (!row.kinerja) throw new Error('Pernyataan kinerja wajib diisi.');
+      if ('pagu_renja' in b) row.pagu_renja = b.pagu_renja || {};
+      if ('lokasi' in b) row.lokasi = nul(b.lokasi);
+      if ('sumber_dana' in b) row.sumber_dana = nul(b.sumber_dana);
       let id = b.id;
       if (id) await q(sb.from('ep_nodes').update(row).eq('id', id));
       else id = (await q(sb.from('ep_nodes').insert(row).select('id').single())).id;
@@ -125,6 +129,29 @@
       if (id) await q(sb.from('ep_indikator').update(row).eq('id', id));
       else id = (await q(sb.from('ep_indikator').insert(row).select('id').single())).id;
       return { ok: true, id };
+    },
+    async pk_save(b) {
+      const f = ['tahun', 'urutan', 'lampiran', 'unit', 'p1_nama', 'p1_nip', 'p1_pangkat', 'p1_jabatan', 'atasan_id', 'p2_nama', 'p2_nip', 'p2_pangkat', 'p2_jabatan', 'sasaran_label', 'tanggal'];
+      const row = {};
+      f.forEach((k) => { if (k in b) row[k] = ['tahun', 'urutan'].includes(k) ? +b[k] || 0 : k === 'atasan_id' ? (b.atasan_id ? +b.atasan_id : null) : nul(b[k]); });
+      if ('tampil_anggaran' in b) row.tampil_anggaran = !!b.tampil_anggaran;
+      if (!b.id && (!row.p1_nama || !row.p1_jabatan)) throw new Error('Nama dan jabatan pihak pertama wajib diisi.');
+      let id = b.id;
+      if (id) await q(sb.from('ep_pk').update(row).eq('id', id));
+      else id = (await q(sb.from('ep_pk').insert(row).select('id').single())).id;
+      logx(b.id ? 'ubah_pk' : 'tambah_pk', `#${id} ${row.p1_jabatan || ''}`);
+      return { ok: true, id };
+    },
+    async pk_delete(b) { await q(sb.from('ep_pk').delete().eq('id', b.id)); logx('hapus_pk', '#' + b.id); return { ok: true }; },
+    // Menetapkan sub kegiatan pada sebuah PK (mengambil alih dari PK lain pada tahun yang sama)
+    async pk_subs_set(b) {
+      const ids = (b.node_ids || []).map(Number), tahun = +b.tahun;
+      await q(sb.from('ep_pk_sub').delete().eq('pk_id', b.pk_id));
+      if (ids.length) {
+        await q(sb.from('ep_pk_sub').delete().eq('tahun', tahun).in('node_id', ids));
+        await q(sb.from('ep_pk_sub').insert(ids.map((node_id) => ({ pk_id: b.pk_id, node_id, tahun }))));
+      }
+      return { ok: true };
     },
     async master_save(b) {
       const row = { level: b.level, kode: nul(b.kode), nomenklatur: nul(b.nomenklatur) };
