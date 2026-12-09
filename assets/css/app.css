@@ -708,3 +708,18 @@ select.md-in{padding-right:28px}
 .ab-t{height:22px}
 .sp-mx .tl.h{top:13px}.sp-mx .tl.vh{height:14px}.sp-mx .tl.vb{top:23px}
 #re-tbl th:nth-child(1){width:23%}
+
+/* rapat maksimum */
+.sp-mx td{padding-top:2px;padding-bottom:2px;line-height:1.25}
+.sp-mx tr.ind td{padding-top:0;padding-bottom:1px}
+.sp-mx tr:not(.ind):has(+ tr.ind) td{padding-bottom:0}
+.sp-mx td.sp-act{padding:1px 8px}
+.sp-mx .ab-t{height:20px;font-size:10px;padding:0 6px}
+.sp-mx .sp-ab{width:22px;height:22px;margin:0}
+.sp-mx .kd-w,.sp-mx .kd-w>div{gap:6px}
+.sp-mx .md-pill{font-size:9px;padding:0 8px;line-height:1.4}
+.sp-mx .kd-c{font-size:11px}
+.sp-mx td.sp-u{font-size:12.5px;line-height:1.25}
+.sp-mx .tl.h{top:11px}.sp-mx .tl.vh{height:12px}.sp-mx .tl.vb{top:20px}
+.sp-mx th{padding-top:8px;padding-bottom:8px}
+#re-tbl th:nth-child(1){width:20%}
