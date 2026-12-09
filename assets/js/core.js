@@ -214,3 +214,10 @@
   };
   EP.icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[k] || ''}</svg>`;
 })();
+
+/* kode ringkas per level: Program 02, Kegiatan 2.01, Sub Kegiatan 0006 (dari kode lengkap 2.11.02.2.01.0006) */
+EP.kodeShort = function (n) {
+  const k = String(n && n.kode || '').trim(); if (!k || !EP.hasNomenklatur(n.level)) return '';
+  const seg = k.split('.'), take = n.level === 'kegiatan' ? 2 : n.level === 'subkegiatan' || n.level === 'program' ? 1 : seg.length;
+  return seg.length > take ? seg.slice(-take).join('.') : k;
+};
