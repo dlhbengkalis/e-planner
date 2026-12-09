@@ -568,3 +568,10 @@ td.re-u{min-width:480px;max-width:640px}.re-tbl th.re-u{min-width:480px}
 .sp-mx .kd-c{margin-top:0;line-height:1.25}.sp-mx .kd-l{line-height:1.25}
 .ra-head{font-size:13px;margin-bottom:10px;color:#334155}
 .ra-it{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}.ra-it .input{flex:1;font-size:13px}.ra-no{width:22px;padding-top:9px;color:#6b7280;font-size:12.5px}
+
+/* warna blok per level: program biru, kegiatan hijau, sub kegiatan kuning */
+.sp-mx tr.l-program td,.sp-mx tr.ind.l-program td{background:#E3EEFF}
+.sp-mx tr.l-kegiatan td,.sp-mx tr.ind.l-kegiatan td{background:#E4F5E9}
+.sp-mx tr.l-subkegiatan td,.sp-mx tr.ind.l-subkegiatan td{background:#FFF6D1}
+.sp-mx tbody tr.sel td{box-shadow:inset 0 2px 0 var(--primary),inset 0 -2px 0 var(--primary)}
+.sp-mx tbody tr:not(.ind):hover td{filter:brightness(.98)}
