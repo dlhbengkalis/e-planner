@@ -159,15 +159,15 @@
     const dis = canEdit ? '' : ' disabled';
     view.innerHTML = `
       <div class="card">
-        <div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Tabel Entri Renstra ${years[0]}–${years[years.length - 1]}</h3><div class="spacer"></div>
-          <div class="search" style="min-width:200px">${EP.icon('search')}<input class="input" id="re-q" placeholder="Cari kode / uraian / indikator…" value="${esc(R.q)}"></div>
+        <div class="sp-bar"><div class="sp-search">${EP.icon('search')}<input id="re-q" placeholder="Cari kode / uraian / indikator…" value="${esc(R.q)}"></div>
           <button class="icon-btn" id="re-open" title="Buka semua">${EP.icon('expand')}</button><button class="icon-btn" id="re-close" title="Tutup semua">${EP.icon('collapse')}</button>
-          ${canEdit ? `<button class="btn sm primary" id="re-addprog">${EP.icon('plus')} Tambah Program</button>` : ''}
+          <div class="grow"></div>
           ${canEdit ? `<label class="btn sm" title="Impor sub kegiatan, indikator, kinerja, dan rencana aksi dari file RENAKSI (.xlsx)" style="cursor:pointer">${EP.icon('upload')} Impor RENAKSI<input type="file" id="re-imp" accept=".xlsx,.xls" hidden></label>` : ''}
           <button class="btn sm" id="re-xls" title="Unduh Tabel 4.2 (format cetak)">${EP.icon('download')} Excel Tabel 4.2</button>
-          <button class="btn sm" id="re-prt" title="Cetak Tabel 4.2 (format cetak)">${EP.icon('print')} Cetak Tabel 4.2</button></div>
+          <button class="btn sm" id="re-prt" title="Cetak Tabel 4.2 (format cetak)">${EP.icon('print')} Cetak Tabel 4.2</button>
+          ${canEdit ? `<button class="sp-primary" id="re-addprog">${EP.icon('plus')} Program</button>` : ''}</div>
         <div class="re-tabs" id="re-tabs">${TABS.map(([k, t]) => `<button data-tab="${k}" class="${R.tab === k ? 'on' : ''}">${t}</button>`).join('')}<span class="re-stat" id="re-stat">Klik baris atau tombol Edit untuk mengubah data di form samping. Data sama dengan Pohon Kinerja dan Pengisian Cascading.</span></div>
-        <div class="re-wrap" id="re-wrap"><table class="re-tbl" id="re-tbl"></table></div>
+        <div class="sp-wrap" id="re-wrap"><table class="sp-tbl" id="re-tbl"></table></div>
       </div>
       <div class="card isi-detail re-panel" id="re-panel" style="display:none"><div class="card-h" id="re-dh"></div><div class="card-b" id="re-db"></div><div class="isi-foot" id="re-ft"></div></div>`;
     view.classList.add('re-layout');
@@ -183,48 +183,48 @@
       });
       return keep;
     };
-    const head = () => {
-      const f = '<th class="re-act"></th><th class="re-tgc"></th><th class="re-lvc">Level</th><th class="re-kd">Kode</th><th class="re-u">Uraian</th>';
-      if (R.tab === 'kinerja') return `<thead><tr>${f}<th class="re-ik2">Indikator Kinerja</th><th>Satuan</th><th>Baseline ${+years[0] - 1}</th>${years.map((y) => `<th>Target ${y}</th>`).join('')}</tr></thead>`;
-      if (R.tab === 'pagu') return `<thead><tr>${f}${years.map((y) => `<th>Pagu ${y}</th>`).join('')}<th>Jumlah</th></tr></thead>`;
-      return `<thead><tr>${f}<th style="min-width:260px">Penanggung Jawab</th><th style="min-width:260px">Catatan</th></tr></thead>`;
-    };
     const nameOf = (n) => (EP.hasNomenklatur(n.level) ? (n.nomenklatur || '') : (n.kinerja || ''));
-    const nodeRows = (n, d, open, hasKids, cont, isLast) => {
-      const inds = R.tab === 'kinerja' && n.inds.length ? n.inds : [null], span = inds.length;
-      const tog = hasKids ? `<button class="re-tog" data-tog="${n.id}">${open ? '−' : '+'}</button>` : '<span class="re-tog dot"></span>';
-      const rs = span > 1 ? ` rowspan="${span}"` : '';
-      const act = `<td class="re-act"${rs}><button class="re-b${R.sel === n.id ? ' on' : ''}" data-edit="${n.id}" title="Edit" aria-label="Edit">${EP.icon('edit')}</button></td>`;
-      const kd = `<td class="re-kd"${rs}>${esc(EP.hasNomenklatur(n.level) ? n.kode || '' : '')}</td>`;
-      const lines = d ? cont.map((c, j) => c ? `<i class="re-vl" style="left:${j * 12 + 8}px"></i>` : '').join('') + `<i class="re-vl${isLast ? ' half' : ''}" style="left:${(d - 1) * 12 + 8}px"></i><i class="re-hl" style="left:${(d - 1) * 12 + 8}px"></i>` : '';
-      const head1 = `<td class="re-tgc"${rs}>${lines}<div class="re-tgw" style="padding-left:${d * 12}px">${tog}</div></td><td class="re-lvc"${rs}><span class="re-lv" style="color:${C[n.level]};background:${C[n.level]}1f">${L[n.level]}</span></td>` + kd + `<td class="re-u"${rs}><div class="re-uw"><span class="re-nm">${esc(nameOf(n))}</span></div></td>`;
-      const tr = (inner) => `<tr class="re-node re-${n.level}${R.sel === n.id ? ' re-sel' : ''}" data-id="${n.id}" style="--lc:${C[n.level]}">${inner}</tr>`;
+    const fz = '<th class="sp-kd">Kode</th><th>Program / Kegiatan / Sub Kegiatan</th>';
+    const head = () => {
+      if (R.tab === 'kinerja') return `<thead><tr>${fz}<th>Indikator Kinerja</th><th>Satuan</th><th class="c">Baseline ${+years[0] - 1}</th>${years.map((y) => `<th class="c">Target ${y}</th>`).join('')}<th class="sp-act"></th></tr></thead>`;
+      if (R.tab === 'pagu') return `<thead><tr>${fz}${years.map((y) => `<th class="n">Pagu ${y} (Rp)</th>`).join('')}<th class="n">Jumlah (Rp)</th><th class="sp-act"></th></tr></thead>`;
+      return `<thead><tr>${fz}<th style="min-width:240px">Penanggung Jawab</th><th style="min-width:240px">Catatan</th><th class="sp-act"></th></tr></thead>`;
+    };
+    const nodeRows = (n, d, open, hasKids) => {
+      const inds = R.tab === 'kinerja' && n.inds.length ? n.inds : [null], span = inds.length, rs = span > 1 ? ` rowspan="${span}"` : '';
+      const tg = hasKids ? `<button class="sp-tg" data-tog="${n.id}" aria-label="Buka/tutup">${open ? '▾' : '▸'}</button>` : '<span class="sp-tg dot"></span>';
+      const kid = CHILD[n.level];
+      const act = `<td class="sp-act"${rs}>${canEdit ? `${kid ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}<button class="sp-ab${R.sel === n.id ? ' on' : ''}" data-edit="${n.id}" title="Edit">${EP.icon('edit')}</button><button class="sp-ab del" data-del="${n.id}" title="Hapus">${EP.icon('trash')}</button>` : `<button class="sp-ab" data-edit="${n.id}" title="Lihat">${EP.icon('open')}</button>`}</td>`;
+      const first = `<td class="sp-kd"${rs} style="padding-left:${12 + d * 20}px">${tg}${esc(EP.hasNomenklatur(n.level) ? n.kode || '' : '')}</td><td class="sp-u"${rs}>${esc(nameOf(n))}</td>`;
+      const tr = (inner) => `<tr class="l-${n.level}${R.sel === n.id ? ' sel' : ''}" data-id="${n.id}">${inner}</tr>`;
       const out = [];
       inds.forEach((i, k) => {
-        let cells = k === 0 ? act + head1 : '';
+        let cells = k === 0 ? first : '';
         if (R.tab === 'kinerja') {
-          if (i) cells += `<td class="re-ic">${esc(i.nama)}</td><td class="re-c">${esc(i.satuan || '')}</td><td class="re-c">${esc(i.baseline || '')}</td>${years.map((y) => `<td class="re-c">${esc((i.targets && i.targets[y]) || '')}</td>`).join('')}`;
-          else cells += `<td class="re-ic">${n.level === 'rencana_aksi' ? '' : '<span class="re-warn">Belum ada indikator</span>'}</td><td></td><td></td>${years.map(() => '<td></td>').join('')}`;
+          if (i) cells += `<td>${esc(i.nama)}</td><td>${esc(i.satuan || '')}</td><td class="c">${esc(i.baseline || '')}</td>${years.map((y) => `<td class="c">${esc((i.targets && i.targets[y]) || '')}</td>`).join('')}`;
+          else cells += `<td>${n.level === 'rencana_aksi' ? '' : '<span class="re-warn">Belum ada indikator</span>'}</td><td></td><td></td>${years.map(() => '<td></td>').join('')}`;
         } else if (R.tab === 'pagu') {
           const none = n.level === 'rencana_aksi';
-          cells += years.map((y) => `<td class="re-n">${none ? '' : fmtP(n.paguTotal[y])}</td>`).join('') + `<td class="re-n re-sum">${none ? '' : fmtP(years.reduce((a, y) => a + (n.paguTotal[y] || 0), 0))}</td>`;
-        } else cells += `<td class="re-txt">${esc(n.pj || '').replace(/\n/g, '<br>')}</td><td class="re-txt">${esc(n.catatan || '')}</td>`;
+          cells += years.map((y) => `<td class="n">${none ? '' : fmtP(n.paguTotal[y])}</td>`).join('') + `<td class="n">${none ? '' : fmtP(years.reduce((a, y) => a + (n.paguTotal[y] || 0), 0))}</td>`;
+        } else cells += `<td>${esc(n.pj || '').replace(/\n/g, '<br>')}</td><td>${esc(n.catatan || '')}</td>`;
+        if (k === 0) cells += act;
         out.push(tr(cells));
       });
       return out.join('');
     };
     const draw = () => {
       const keep = matchSet(), out = [];
-      const walk = (n, d, cont, isLast) => {
+      const walk = (n, d) => {
         const kids = n.children.filter((c) => SCOPE.includes(c.level) && (!keep || keep.has(c.id)));
         const open = keep ? true : R.open.has(n.id);
-        out.push(nodeRows(n, d, open, n.children.some((c) => SCOPE.includes(c.level)), cont, isLast));
-        const cc = d ? cont.concat([!isLast]) : [];
-        if (open) kids.forEach((c, i) => walk(c, d + 1, cc, i === kids.length - 1));
+        out.push(nodeRows(n, d, open, n.children.some((c) => SCOPE.includes(c.level))));
+        if (open) kids.forEach((c) => walk(c, d + 1));
       };
-      progs().filter((p) => !keep || keep.has(p.id)).forEach((p, i, arr) => walk(p, 0, [], i === arr.length - 1));
+      progs().filter((p) => !keep || keep.has(p.id)).forEach((p) => walk(p, 0));
       const cols = R.tab === 'kinerja' ? 6 + years.length : R.tab === 'pagu' ? 4 + years.length : 5;
-      tbl.innerHTML = head() + `<tbody>${out.join('') || `<tr><td colspan="${cols}" class="re-empty">Belum ada program. ${canEdit ? 'Klik “Tambah Program”.' : ''}</td></tr>`}</tbody>`;
+      let foot = '';
+      if (R.tab === 'pagu' && out.length) { const pr = progs(); foot = `<tfoot><tr><td colspan="2">Jumlah</td>${years.map((y) => `<td class="n">${fmtP(pr.reduce((a, p) => a + (p.paguTotal[y] || 0), 0))}</td>`).join('')}<td class="n">${fmtP(pr.reduce((a, p) => a + years.reduce((b, y) => b + (p.paguTotal[y] || 0), 0), 0))}</td><td></td></tr></tfoot>`; }
+      tbl.innerHTML = head() + `<tbody>${out.join('') || `<tr><td colspan="${cols}" class="re-empty">Belum ada program. ${canEdit ? 'Klik “+ Program”.' : ''}</td></tr>`}</tbody>` + foot;
       wrap.scrollTop = R.scroll;
     };
     const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
@@ -250,10 +250,17 @@
         R.sel = r.id; await reload(); drawPanel();
       } catch (err) { EP.toast(err.message, true); }
     };
+    const delNode = async (n) => {
+      const desc = EP.flat().filter((x) => EP.path(x).includes(n)).length - 1;
+      if (!confirm(`Hapus "${nameOf(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Tindakan ini tidak dapat dibatalkan.`)) return;
+      try { await EP.api('node_delete', { id: n.id }); if (R.sel === n.id) R.sel = null; await EP.refresh(); } catch (err) { EP.toast(err.message, true); }
+    };
     tbl.addEventListener('click', async (e) => {
       const b = e.target.closest('button');
       if (!b) { const tr = e.target.closest('tr[data-id]'); if (tr) { R.sel = +tr.dataset.id; R.scroll = wrap.scrollTop; draw(); drawPanel(); } return; }
       if (b.dataset.tog) { const id = +b.dataset.tog; R.open.has(id) ? R.open.delete(id) : R.open.add(id); R.scroll = wrap.scrollTop; draw(); return; }
+      if (b.dataset.add) { const n = EP.model.byId.get(+b.dataset.add); if (n && CHILD[n.level]) addNode(n.id, CHILD[n.level]); return; }
+      if (b.dataset.del) { const n = EP.model.byId.get(+b.dataset.del); if (n) delNode(n); return; }
       if (b.dataset.edit) { R.sel = +b.dataset.edit; R.scroll = wrap.scrollTop; draw(); drawPanel(); }
     });
     view.querySelector('#re-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; R.tab = b.dataset.tab; view.querySelectorAll('#re-tabs [data-tab]').forEach((x) => x.classList.toggle('on', x === b)); R.scroll = 0; draw(); });

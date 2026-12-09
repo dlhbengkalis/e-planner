@@ -496,3 +496,33 @@ td.re-u{min-width:480px;max-width:640px}.re-tbl th.re-u{min-width:480px}
 .re-tbl td.re-kd,.re-tbl th.re-kd{left:204px;min-width:118px;width:118px;max-width:118px;padding:0 2px}
 .re-tbl td.re-u,.re-tbl th.re-u{left:322px;padding-left:2px}
 .re-hl{width:8px}
+
+/* ===== Tabel gaya SIPD (Matrik Renstra & Renja) ===== */
+.sp-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:16px 18px 12px}
+.sp-bar .grow{flex:1}
+.sp-search{position:relative;flex:0 1 340px;min-width:220px}
+.sp-search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--muted)}
+.sp-search input{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px 38px;font:inherit;font-size:14px;background:#fff;color:inherit}
+.sp-search input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(0,110,255,.12)}
+.sp-primary{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--primary);color:#fff;font:inherit;font-weight:700;font-size:14px;padding:10px 20px;border-radius:999px;cursor:pointer}
+.sp-primary:hover{filter:brightness(.93)}.sp-primary svg{width:16px;height:16px}
+.sp-wrap{margin:0 18px 18px;border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:calc(100vh - 270px);background:#fff}
+.sp-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+.sp-tbl th{position:sticky;top:0;z-index:3;background:#F6F8FB;color:#1f2a44;font-weight:700;padding:14px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.sp-tbl th.n{text-align:right}.sp-tbl th.c,.sp-tbl td.c{text-align:center}
+.sp-tbl td{padding:11px 14px;border-bottom:1px solid var(--line-2);vertical-align:middle;background:#fff;line-height:1.4}
+.sp-tbl td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sp-tbl td.sp-kd,.sp-tbl th.sp-kd{white-space:nowrap;min-width:150px}
+.sp-tbl td.sp-u{min-width:300px}
+.sp-tbl tr.l-program td{background:#EEF4FF;font-weight:700}
+.sp-tbl tr.l-kegiatan td{font-weight:600}
+.sp-tbl tbody tr:not(.l-program):hover td{background:#F8FAFF}
+.sp-tbl tbody tr{cursor:default}.sp-tbl tbody tr.sel td{background:#FFF7D6}
+.sp-tbl tfoot td{position:sticky;bottom:0;z-index:3;background:#F6F8FB;font-weight:700;border-top:1px solid var(--line);border-bottom:0;padding:14px}
+.sp-tg{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-right:10px;border:0;background:none;color:#334155;font-size:11px;cursor:pointer;padding:0;vertical-align:middle}
+.sp-tg.dot{cursor:default}
+.sp-act{white-space:nowrap;text-align:right;width:1%}
+.sp-ab{width:32px;height:32px;border:1px solid var(--line);background:#fff;border-radius:9px;display:inline-grid;place-items:center;cursor:pointer;color:#334155;margin-left:4px;padding:0}
+.sp-ab svg{width:14px;height:14px}.sp-ab:hover{background:#EAF1FB}.sp-ab.del:hover{background:#FDECEC;color:var(--crit)}.sp-ab.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.sp-hr{border:0;border-top:1px dashed #d5dde8;margin:5px 0}
+.sp-tbl .re-in{text-align:left;min-width:110px}.sp-tbl .re-in.re-num{text-align:right;min-width:130px;font-variant-numeric:tabular-nums}
