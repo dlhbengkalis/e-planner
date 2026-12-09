@@ -10,6 +10,7 @@
     { path: 'master', label: 'Master', icon: 'file' },
     { path: 'renja', label: 'Renja', icon: 'table', sec: 'Perencanaan Tahunan' },
     { path: 'pk', label: 'Perjanjian Kinerja', icon: 'check' },
+    { path: 'pegawai', label: 'Pegawai', icon: 'file' },
     { path: 'ekspor', label: 'Cetak & Ekspor', icon: 'print', sec: 'Keluaran' },
     { path: 'pengaturan', label: 'Pengaturan', icon: 'settings', sec: 'Sistem', admin: true }
   ];

@@ -7,7 +7,10 @@
   const withUnit = (v, sat) => (String(v == null ? '' : v).trim() === '' ? '' : String(v).trim() + (sat ? ' ' + sat : ''));
   const nameOf = (n) => (EP.hasNomenklatur(n.level) ? n.nomenklatur || n.kinerja || '' : n.kinerja || '');
 
-  EP.pkReady = () => Array.isArray(EP.state.pk);
+  EP.pkReady = () => Array.isArray(EP.state.pk) && Array.isArray(EP.state.pegawai);
+  const peg = (id) => id && (EP.state.pegawai || []).find((x) => x.id === id);
+  // Data penandatangan: dari daftar pegawai (selalu terbaru); bila belum dipilih, memakai salinan teks pada PK
+  const who = (pk, k) => { const g = peg(pk[k + '_pegawai_id']); return g ? { nama: g.nama, nip: g.nip, pangkat: g.pangkat, jabatan: g.jabatan } : { nama: pk[k + '_nama'], nip: pk[k + '_nip'], pangkat: pk[k + '_pangkat'], jabatan: pk[k + '_jabatan'] }; };
   const pkList = (y) => (EP.state.pk || []).filter((p) => String(p.tahun) === String(y)).sort((a, b) => a.urutan - b.urutan || a.id - b.id);
   const descIds = (pk) => { const out = new Set([pk.id]); let ch = true; while (ch) { ch = false; (EP.state.pk || []).forEach((p) => { if (p.atasan_id && out.has(p.atasan_id) && !out.has(p.id)) { out.add(p.id); ch = true; } }); } return out; };
   const subsOf = (pk, y) => {
@@ -16,7 +19,7 @@
     const byKode = (a, b) => String(a.kode || '').localeCompare(String(b.kode || ''), 'id', { numeric: true }) || a.id - b.id;
     return out.sort(byKode);
   };
-  const atasanOf = (pk) => { const a = pk.atasan_id && (EP.state.pk || []).find((p) => p.id === pk.atasan_id); return a ? { nama: a.p1_nama, nip: a.p1_nip, pangkat: a.p1_pangkat, jabatan: a.p1_jabatan } : { nama: pk.p2_nama, nip: pk.p2_nip, pangkat: pk.p2_pangkat, jabatan: pk.p2_jabatan }; };
+  const atasanOf = (pk) => { const a = pk.atasan_id && (EP.state.pk || []).find((p) => p.id === pk.atasan_id); return a ? who(a, 'p1') : who(pk, 'p2'); };
 
   // Isi lampiran sebuah PK untuk tahun y
   EP.pkBuild = function (pk, y) {
@@ -60,7 +63,7 @@
 
   EP.pkPagesHtml = function (pk, y) {
     const s = EP.state.settings, a = atasanOf(pk), tgl = pk.tanggal || 'Januari ' + y, d = EP.pkBuild(pk, y);
-    const p1 = { nama: pk.p1_nama, nip: pk.p1_nip, pangkat: pk.p1_pangkat, jabatan: pk.p1_jabatan };
+    const p1 = who(pk, 'p1');
     const row = (lbl, v) => `<tr><td>${lbl}</td><td>:</td><td>${esc(v || '')}</td></tr>`;
     const cover = `<section class="pg"><div class="lg"><img src="${logoUrl()}" alt=""></div><h1>PERJANJIAN KINERJA TAHUN ${esc(y)}</h1>
       <p>Dalam rangka mewujudkan manajemen pemerintahan yang efektif, transparan dan akuntabel serta berorientasi pada hasil, kami yang bertanda tangan di bawah ini :</p>
@@ -84,13 +87,14 @@
   const docHtml = (pks, y, auto) => `<!doctype html><html><head><meta charset="utf-8"><title>Perjanjian Kinerja ${esc(y)}</title><style>${CSS}</style></head><body>${pks.map((p) => EP.pkPagesHtml(p, y)).join('')}${auto ? '<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script>' : ''}</body></html>`;
   const printPks = (pks, y) => { const w = window.open('', '_blank'); if (!w) return EP.toast('Pop-up diblokir browser.', true); w.document.write(docHtml(pks, y, true)); w.document.close(); };
   const previewPk = (pk, y) => EP.modal({
-    title: 'Pratinjau PK — ' + esc(pk.p1_jabatan || ''), size: 'lg',
+    title: 'Pratinjau PK — ' + esc(who(pk, 'p1').jabatan || ''), size: 'lg',
     body: `<iframe style="width:100%;height:68vh;border:1px solid var(--line);border-radius:8px;background:#fff" srcdoc="${esc(docHtml([pk], y, false))}"></iframe>`,
     foot: `<button class="btn" data-close>Tutup</button><button class="btn primary" id="pv-p">${EP.icon('print')} Cetak / Simpan PDF</button>`,
     onMount: (m) => { m.el.querySelector('#pv-p').onclick = () => printPks([pk], y); }
   });
 
   /* ---------- Menu PK ---------- */
+  const infoPeg = (g) => g ? `NIP ${esc(g.nip || '—')} · ${esc(g.pangkat || '—')} · ${esc(g.jabatan || '')}` : 'NIP, pangkat/gol, dan jabatan terisi otomatis setelah pegawai dipilih. Tambah pegawai di menu Pegawai.';
   EP.views.pk = async function (view) {
     if (!EP.pkReady() || !EP.renjaReady()) return EP.sqlBox(view, 'Perjanjian Kinerja');
     const y = EP.state.year, canEdit = EP.canEdit(), list = pkList(y);
@@ -100,7 +104,7 @@
     const free = allSubs.filter((s) => !assigned.has(s.id) && EP.renjaEff(s, y) > 0), freeSum = free.reduce((a, s) => a + EP.renjaEff(s, y), 0);
     const fb = allSubs.filter((s) => EP.renjaFallback(s, y));
     const progTot = EP.flat((n) => n.level === 'program').reduce((a, p) => a + EP.renjaEff(p, y), 0), renstraTot = EP.flat((n) => n.level === 'program').reduce((a, p) => a + (p.paguTotal[y] || 0), 0);
-    const rows = list.map((p, i) => { const d = EP.pkBuild(p, y), a = atasanOf(p); return `<tr><td class="re-c">${i + 1}</td><td><b>${esc(p.p1_nama || '')}</b><div class="muted" style="font-size:12px">${esc(p.p1_jabatan || '')}</div></td><td style="font-size:12.5px">${esc(a.jabatan || '—')}</td><td style="font-size:12px">${esc(LAMP[p.lampiran])}</td><td class="re-c">${p.lampiran === 'program' ? '—' : d.nSub}</td><td class="re-n">${rpn(d.total)}</td>
+    const rows = list.map((p, i) => { const d = EP.pkBuild(p, y), a = atasanOf(p), w = who(p, 'p1'); return `<tr><td class="re-c">${i + 1}</td><td><b>${esc(w.nama || '')}</b><div class="muted" style="font-size:12px">${esc(w.jabatan || '')}</div></td><td style="font-size:12.5px">${esc(a.jabatan || '—')}</td><td style="font-size:12px">${esc(LAMP[p.lampiran])}</td><td class="re-c">${p.lampiran === 'program' ? '—' : d.nSub}</td><td class="re-n">${rpn(d.total)}</td>
       <td style="white-space:nowrap;text-align:right"><button class="btn sm" data-pv="${p.id}">${EP.icon('open')} Pratinjau</button> <button class="btn sm" data-pp="${p.id}">${EP.icon('print')} PDF</button>${canEdit ? ` <button class="btn sm" data-pe="${p.id}">${EP.icon('edit')}</button> <button class="icon-btn danger" data-pd="${p.id}" title="Hapus">${EP.icon('trash')}</button>` : ''}</td></tr>`; }).join('');
     view.innerHTML = `
       <div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Perjanjian Kinerja Tahun ${y}</h3><div class="spacer"></div>
@@ -119,7 +123,7 @@
       if (b.dataset.pv) previewPk(find(b.dataset.pv), y);
       if (b.dataset.pp) printPks([find(b.dataset.pp)], y);
       if (b.dataset.pe) editor(find(b.dataset.pe));
-      if (b.dataset.pd) { const p = find(b.dataset.pd); if (confirm(`Hapus PK "${p.p1_jabatan}"? Penetapan sub kegiatannya ikut terhapus.`)) { try { await EP.api('pk_delete', { id: p.id }); await EP.refresh(); } catch (err) { EP.toast(err.message, true); } } }
+      if (b.dataset.pd) { const p = find(b.dataset.pd); if (confirm(`Hapus PK "${who(p, 'p1').jabatan}"? Penetapan sub kegiatannya ikut terhapus.`)) { try { await EP.api('pk_delete', { id: p.id }); await EP.refresh(); } catch (err) { EP.toast(err.message, true); } } }
     });
     const bind = (id, fn) => { const el = view.querySelector(id); if (el) el.onclick = fn; };
     bind('#pk-all', () => printPks(list, y));
@@ -137,28 +141,35 @@
     function editor(pk) {
       const isNew = !pk, cur = pk || { tahun: y, urutan: list.length + 1, lampiran: 'subkegiatan', tanggal: 'Januari ' + y, tampil_anggaran: true };
       const mine = new Set((EP.state.pkSub || []).filter((r) => pk && r.pk_id === pk.id && String(r.tahun) === String(y)).map((r) => r.node_id));
-      const owner = new Map((EP.state.pkSub || []).filter((r) => String(r.tahun) === String(y) && (!pk || r.pk_id !== pk.id)).map((r) => [r.node_id, (EP.state.pk.find((p) => p.id === r.pk_id) || {}).p1_jabatan || 'PK lain']));
+      const owner = new Map((EP.state.pkSub || []).filter((r) => String(r.tahun) === String(y) && (!pk || r.pk_id !== pk.id)).map((r) => [r.node_id, (EP.state.pk.find((p) => p.id === r.pk_id) ? who(EP.state.pk.find((p) => p.id === r.pk_id), 'p1').jabatan : '') || 'PK lain']));
       const inp = (id, lbl, v, ph) => `<div class="field"><label>${lbl}</label><input class="input" id="${id}" value="${esc(v || '')}" placeholder="${esc(ph || '')}"></div>`;
+      const opts = (sel, k, c) => { const act = (EP.state.pegawai || []).filter((g) => g.aktif !== false || g.id === sel); return `<option value="">— pilih pegawai —</option>` + act.map((g) => `<option value="${g.id}"${g.id === sel ? ' selected' : ''}>${esc(g.nama + ' — ' + g.jabatan)}</option>`).join(''); };
+      const pegPick = (id, lbl, sel, c, k) => `<div class="field"><label>${lbl}</label><select class="input" id="${id}">${opts(sel)}</select><div class="muted" id="${id}-i" style="font-size:12px;margin-top:4px">${infoPeg(peg(sel) || (c[k + '_nama'] ? { nama: c[k + '_nama'], nip: c[k + '_nip'], pangkat: c[k + '_pangkat'], jabatan: c[k + '_jabatan'] } : null))}</div></div>`;
       const cand = list.filter((p) => !pk || (p.id !== pk.id && !descIds(pk).has(p.id)));
       const kegs = EP.flat((n) => n.level === 'kegiatan' && n.children.some((c) => c.level === 'subkegiatan'));
       const subHtml = kegs.map((k) => `<div style="margin:8px 0 2px;font-weight:700;font-size:12.5px;color:#33507a">${esc((k.kode || '') + ' ' + nameOf(k))}</div>${k.children.filter((c) => c.level === 'subkegiatan').map((s) => `<label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;padding:2px 0"><input type="checkbox" class="pk-s" value="${s.id}"${mine.has(s.id) ? ' checked' : ''}><span>${esc(nameOf(s))} <span class="muted">· Rp ${rpn(EP.renjaEff(s, y))}${owner.has(s.id) ? ` · saat ini: ${esc(owner.get(s.id))}` : ''}</span></span></label>`).join('')}`).join('');
       EP.modal({
         title: isNew ? 'Tambah PK' : 'Edit PK', size: 'lg',
-        body: `<div class="grid2">${inp('k-n', 'Nama pihak pertama', cur.p1_nama)}${inp('k-nip', 'NIP', cur.p1_nip)}${inp('k-pg', 'Pangkat/Gol', cur.p1_pangkat, 'mis. Penata Tingkat I (III/d)')}${inp('k-jb', 'Jabatan', cur.p1_jabatan)}</div>
-          <div class="grid2"><div class="field"><label>Atasan langsung (pihak kedua)</label><select class="input" id="k-at"><option value="">— pejabat di luar daftar (mis. Bupati) —</option>${cand.map((p) => `<option value="${p.id}"${cur.atasan_id === p.id ? ' selected' : ''}>${esc((p.p1_nama || '') + ' — ' + (p.p1_jabatan || ''))}</option>`).join('')}</select></div>
+        body: `${pegPick('k-p1', 'Pihak pertama (pegawai)', cur.p1_pegawai_id, cur, 'p1')}
+          <div class="grid2"><div class="field"><label>Atasan langsung (pihak kedua)</label><select class="input" id="k-at"><option value="">— pejabat di luar daftar (mis. Bupati) —</option>${cand.map((p) => `<option value="${p.id}"${cur.atasan_id === p.id ? ' selected' : ''}>${esc((who(p, 'p1').nama || '') + ' — ' + (who(p, 'p1').jabatan || ''))}</option>`).join('')}</select></div>
           <div class="field"><label>Isi lampiran</label><select class="input" id="k-lp">${Object.entries(LAMP).map(([k, v]) => `<option value="${k}"${cur.lampiran === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div></div>
-          <div id="k-p2" class="grid2" style="${cur.atasan_id ? 'display:none' : ''}">${inp('k-n2', 'Nama pihak kedua', cur.p2_nama)}${inp('k-nip2', 'NIP pihak kedua', cur.p2_nip)}${inp('k-pg2', 'Pangkat/Gol pihak kedua', cur.p2_pangkat)}${inp('k-jb2', 'Jabatan pihak kedua', cur.p2_jabatan)}</div>
+          <div id="k-p2" style="${cur.atasan_id ? 'display:none' : ''}">${pegPick('k-q2', 'Pihak kedua (pegawai)', cur.p2_pegawai_id, cur, 'p2')}</div>
           <div class="grid3">${inp('k-un', 'Nama unit pada judul lampiran', cur.unit, 'mis. Bidang Tata Lingkungan')}${inp('k-lb', 'Judul kolom sasaran (opsional)', cur.sasaran_label, 'mis. SASARAN KEGIATAN')}${inp('k-tg', 'Tanggal pada tanda tangan', cur.tanggal)}</div>
           <div class="grid3"><div class="field"><label>Urutan</label><input class="input mono" id="k-ur" type="number" value="${cur.urutan || 0}"></div><div class="field"><label>Tabel anggaran</label><select class="input" id="k-ta"><option value="1">Tampilkan</option><option value="0"${cur.tampil_anggaran === false ? ' selected' : ''}>Sembunyikan</option></select></div></div>
           <div id="k-subs"><div class="sec-title" style="margin-top:8px">Sub kegiatan yang menjadi tanggung jawab PK ini <span class="muted" style="font-weight:400">(PK atasan otomatis menjumlahkan bawahannya)</span></div><div style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px">${subHtml || '<span class="muted">Belum ada sub kegiatan.</span>'}</div></div><div class="err" id="k-e" style="margin-top:10px"></div>`,
         foot: '<button class="btn" data-close>Batal</button><button class="btn primary" id="k-ok">Simpan</button>',
         onMount: (m) => {
           const $ = (s) => m.el.querySelector(s), sync = () => { $('#k-p2').style.display = $('#k-at').value ? 'none' : ''; $('#k-subs').style.display = $('#k-lp').value === 'program' ? 'none' : ''; };
+          const upd = (sel, box) => { $(sel).onchange = () => { $(box).innerHTML = infoPeg(peg(+$(sel).value)); }; };
+          upd('#k-p1', '#k-p1-i'); upd('#k-q2', '#k-q2-i');
           $('#k-at').onchange = sync; $('#k-lp').onchange = sync; sync();
           $('#k-ok').onclick = async () => {
             const b = $('#k-ok'); b.disabled = true;
             try {
-              const r = await EP.api('pk_save', { id: pk && pk.id, tahun: y, urutan: $('#k-ur').value, lampiran: $('#k-lp').value, unit: $('#k-un').value, p1_nama: $('#k-n').value, p1_nip: $('#k-nip').value, p1_pangkat: $('#k-pg').value, p1_jabatan: $('#k-jb').value, atasan_id: $('#k-at').value || null, p2_nama: $('#k-n2').value, p2_nip: $('#k-nip2').value, p2_pangkat: $('#k-pg2').value, p2_jabatan: $('#k-jb2').value, sasaran_label: $('#k-lb').value, tanggal: $('#k-tg').value, tampil_anggaran: $('#k-ta').value === '1' });
+              const g1 = peg(+$('#k-p1').value), g2 = $('#k-at').value ? null : peg(+$('#k-q2').value);
+              if (!g1) throw new Error('Pilih pegawai sebagai pihak pertama.');
+              if (!$('#k-at').value && !g2) throw new Error('Pilih atasan langsung atau pegawai pihak kedua.');
+              const r = await EP.api('pk_save', { id: pk && pk.id, tahun: y, urutan: $('#k-ur').value, lampiran: $('#k-lp').value, unit: $('#k-un').value, p1_pegawai_id: g1.id, p1_nama: g1.nama, p1_nip: g1.nip, p1_pangkat: g1.pangkat, p1_jabatan: g1.jabatan, atasan_id: $('#k-at').value || null, p2_pegawai_id: g2 ? g2.id : null, p2_nama: g2 ? g2.nama : null, p2_nip: g2 ? g2.nip : null, p2_pangkat: g2 ? g2.pangkat : null, p2_jabatan: g2 ? g2.jabatan : null, sasaran_label: $('#k-lb').value, tanggal: $('#k-tg').value, tampil_anggaran: $('#k-ta').value === '1' });
               await EP.api('pk_subs_set', { pk_id: r.id, tahun: y, node_ids: $('#k-lp').value === 'program' ? [] : Array.from(m.el.querySelectorAll('.pk-s:checked')).map((c) => +c.value) });
               m.close(); EP.toast('PK tersimpan'); await EP.refresh();
             } catch (err) { $('#k-e').textContent = err.message; b.disabled = false; }
