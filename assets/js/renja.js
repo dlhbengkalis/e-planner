@@ -145,7 +145,6 @@ const lines = (d, more, own, kind) => {
           ${canEdit ? `<button class="md-btn pri" id="rj-addprog">${EP.icon('plus')} Program</button>` : ''}
         </div>
       </div>
-      <div class="md-card"><div class="md-h">Pagu per program · tahun ${y}${y2 ? ` &amp; prakiraan maju ${y2}` : ''}</div><div class="md-chart" id="rj-chart"></div></div>
       <div class="md-card md-tbl-card">
         <div class="md-note" id="rj-stat" style="padding-bottom:0">Renja ${y}${y2 ? ` · prakiraan maju ${y2}` : ''}. Struktur, indikator, dan target sama dengan Matrik/Cascading (satu data). Pagu Renja diisi per sub kegiatan dan menjadi dasar PK; kolom Matrik hanya acuan.</div>
         <div class="sp-wrap" id="rj-wrap" style="margin-top:10px"><table class="sp-tbl sp-mx" id="rj-tbl"></table></div>
@@ -182,6 +181,7 @@ const lines = (d, more, own, kind) => {
       return nm + rows.map((i, k) => `<tr class="ind l-${n.level}${k === rows.length - 1 ? ' last' : ''}" data-id="${n.id}"><td class="sp-kd">${lines(d, more, own, 'ind')}</td><td class="sp-i">${i ? esc(i.nama) : '<span class="re-warn" style="font-size:10px">Belum ada indikator</span>'}</td><td></td><td></td><td></td><td class="v">${i ? esc(withUnit((i.targets || {})[y], i.satuan)) : ''}</td><td></td>${y2 ? `<td class="v">${i ? esc(withUnit((i.targets || {})[y2], i.satuan)) : ''}</td>` : ''}<td></td></tr>`).join('');
     };
     const chartDraw = () => {
+      if (!view.querySelector('#rj-chart')) return;
       const pr = EP.flat((n) => n.level === 'program');
       const series = [{ name: `Pagu Matrik ${y} (acuan)`, color: '#7BA7F0', values: pr.map((p) => p.paguTotal[y] || 0) }, { name: `Pagu Renja ${y}`, color: '#2FB88A', values: pr.map((p) => EP.renjaEff(p, y)) }];
       if (y2) series.push({ name: `Prakiraan maju ${y2}`, color: '#F5B84B', values: pr.map((p) => EP.renjaEff(p, y2)) });

@@ -191,7 +191,6 @@ const lines = (d, more, own, kind) => {
             ${canEdit ? `<button class="md-btn pri" id="re-addprog">${EP.icon('plus')} Program</button>` : ''}
           </div>
         </div>
-        <div class="md-card"><div class="md-h">Tren pagu per tahun (Matrik${EP.renjaReady() ? ' &amp; Renja' : ''})</div><div class="md-chart" id="re-chart"></div></div>
         <div class="md-card md-tbl-card" id="re-tcard">
           <div class="md-note" id="re-stat" style="padding-bottom:0">Baris hanya menampilkan kode dan nama. Klik Detail untuk melihat baseline, target per tahun, pagu, dan penanggung jawab; Edit untuk mengubahnya. Data sama dengan Pohon Kinerja dan Pengisian Cascading.</div>
           <div class="sp-wrap" id="re-wrap" style="margin-top:10px"><table class="sp-tbl sp-mx" id="re-tbl"></table></div>
@@ -229,6 +228,7 @@ const lines = (d, more, own, kind) => {
     };
     const maxD = () => (R.lvl ? LVL_ORDER[R.lvl] : 2);
     const chartDraw = () => {
+      if (!view.querySelector('#re-chart')) return;
       const pr = progs(), hasR = EP.renjaReady();
       const series = [{ name: 'Pagu Matrik (Rp)', color: '#7BA7F0', values: years.map((y) => pr.reduce((a, p) => a + (p.paguTotal[y] || 0), 0)) }];
       if (hasR) series.push({ name: 'Pagu Renja (Rp)', color: '#F5B84B', values: years.map((y) => pr.reduce((a, p) => a + EP.renjaEff(p, y), 0)) });
