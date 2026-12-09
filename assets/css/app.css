@@ -595,3 +595,16 @@ td.re-u{min-width:480px;max-width:640px}.re-tbl th.re-u{min-width:480px}
 .sp-mx .tl.vh{top:0;height:19px}
 .sp-mx .tl.vb{top:28px;bottom:0}
 .sp-mx .tl.h{top:18px;height:1px;width:13px}
+
+/* tabel muat selebar layar, tanpa gulir ke samping */
+.sp-tbl.sp-mx{table-layout:fixed;width:100%}
+.sp-mx th{white-space:normal;padding:10px 6px}
+.sp-mx td{overflow-wrap:anywhere;padding-left:8px;padding-right:8px}
+.sp-mx td.v,.sp-mx td.sp-kd,.sp-mx td.sp-u,.sp-mx th.sp-kd{min-width:0}
+.sp-mx td.v{white-space:normal}
+.sp-mx td.sp-kd{overflow-wrap:normal}
+.sp-mx .re-in,.sp-mx .re-in.re-num{min-width:0;width:100%;box-sizing:border-box}
+.sp-mx th.sp-act,.sp-mx td.sp-act{width:96px}
+#re-tbl th:nth-child(1),#rj-tbl th:nth-child(1){width:15%}
+#re-tbl th.c,#re-tbl th.n{width:9%}
+#rj-tbl th:nth-child(3){width:8%}#rj-tbl th:nth-child(4){width:7%}#rj-tbl th.n{width:10.5%}
