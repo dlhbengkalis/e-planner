@@ -168,9 +168,7 @@ const lines = (d, more, own, kind) => {
       const leaf = EP.isLeaf(n), kid = CHILD[n.level], dis2 = dis;
       const tg = hasKids ? `<button class="sp-tg" data-tog="${n.id}" aria-label="Buka/tutup" title="${open ? 'Tutup' : 'Buka'}">${open ? '−' : '+'}</button>` : '<span class="sp-tgx"></span>';
       const inds = n.inds.length ? n.inds : [null];
-      const acts = `<td class="sp-act"><div class="act-w">${canEdit
-        ? `<button class="ab-t det" data-detail="${n.id}" title="Detail">${EP.icon('eye')}<span>Detail</span></button><button class="ab-t edt" data-edit="${n.id}" title="Edit lengkap (indikator, target, pagu Matrik)">${EP.icon('edit')}<span>Edit</span></button><button class="ab-t hps" data-del="${n.id}" title="Hapus">${EP.icon('trash')}<span>Hapus</span></button>${kid ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}`
-        : `<button class="ab-t det" data-detail="${n.id}" title="Detail">${EP.icon('eye')}<span>Detail</span></button>`}</div></td>`;
+      const acts = `<td class="sp-act"><div class="act-w">${canEdit && kid ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}</div></td>`;
       const fb = leaf && EP.renjaFallback(n, y);
       const inp = (key, val, cls) => `<input class="re-in ${cls || ''}" data-id="${n.id}" data-k="${key}" value="${esc(val)}" inputmode="${cls ? 'numeric' : 'text'}"${dis2}>`;
       const p1 = leaf ? `<td class="n">${inp('p1', EP.renjaVal(n, y) != null ? fmt(EP.renjaVal(n, y)) : '', 're-num')}${fb ? '<div class="re-warn" style="font-weight:500">kosong → memakai Matrik</div>' : ''}</td>` : `<td class="n" data-sum="${n.id}|p1">${fmt(EP.renjaEff(n, y))}</td>`;
@@ -243,7 +241,8 @@ const lines = (d, more, own, kind) => {
       });
     });
     tbl.addEventListener('click', async (e) => {
-      const b = e.target.closest('button'); if (!b) return;
+      const b = e.target.closest('button');
+      if (!b) { if (e.target.closest('a,input,select,textarea')) return; const tr = e.target.closest('tr[data-id]'); const n0 = tr && EP.model.byId.get(+tr.dataset.id); if (n0) EP.views.editNode(n0, null, { canEdit, onDelete: canEdit ? () => delRow(n0) : null }); return; }
       if (b.dataset.tog) { const id = +b.dataset.tog; R.open.has(id) ? R.open.delete(id) : R.open.add(id); R.scroll = wrap.scrollTop; draw(); return; }
       const n = EP.model.byId.get(+(b.dataset.detail || b.dataset.edit || b.dataset.add || b.dataset.del)); if (!n) return;
       if (b.dataset.detail) return EP.views.editNode(n, null, { canEdit: false });

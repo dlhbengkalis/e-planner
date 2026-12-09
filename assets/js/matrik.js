@@ -223,10 +223,7 @@ const lines = (d, more, own, kind) => {
       const kid = CHILD[n.level];
       const raN = n.children.filter((c) => c.level === 'rencana_aksi').length;
       const raBtn = n.level === 'subkegiatan' ? `<button class="sp-ab ra" data-ra="${n.id}" title="Rencana Aksi (${raN})">${EP.icon('file')}<i class="ra-n">${raN}</i></button>` : '';
-      const on = (k) => (R.sel === n.id && (k === 'ro' ? R.ro : !R.ro) ? ' on' : '');
-      const act = `<td class="sp-act"><div class="act-w">${canEdit
-        ? `<button class="ab-t det${on('ro')}" data-detail="${n.id}" title="Detail (baseline, target, pagu, PJ)">${EP.icon('eye')}<span>Detail</span></button><button class="ab-t edt${on('ed')}" data-edit="${n.id}" title="Edit">${EP.icon('edit')}<span>Edit</span></button><button class="ab-t hps" data-del="${n.id}" title="Hapus">${EP.icon('trash')}<span>Hapus</span></button>`
-        : `<button class="ab-t det${on('ro')}" data-detail="${n.id}" title="Detail (baseline, target, pagu, PJ)">${EP.icon('eye')}<span>Detail</span></button>`}${raBtn}${canEdit && kid && n.level !== 'subkegiatan' ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}</div></td>`;
+      const act = `<td class="sp-act"><div class="act-w">${raBtn}${canEdit && kid && n.level !== 'subkegiatan' ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}</div></td>`;
       const sel = R.sel === n.id ? ' sel' : '';
       return `<tr class="l-${n.level}${sel}" data-id="${n.id}"><td class="sp-kd" style="padding-left:${10 + d * 22}px">${lines(d, more, own, 'name')}<div class="kd-w">${tg}<div>${EP.pill(n.level)}<div class="kd-c">${esc(EP.hasNomenklatur(n.level) ? n.kode || '' : '')}</div></div></div></td><td class="sp-u">${esc(nameOf(n))}</td>${act}</tr>`;
     };
@@ -323,7 +320,7 @@ const lines = (d, more, own, kind) => {
     };
     tbl.addEventListener('click', async (e) => {
       const b = e.target.closest('button');
-      if (!b) return;
+      if (!b) { if (e.target.closest('a,input,select,textarea')) return; const tr = e.target.closest('tr[data-id]'); if (tr) { R.sel = +tr.dataset.id; R.ro = !canEdit; R.scroll = wrap.scrollTop; draw(); drawPanel(); } return; }
       if (b.dataset.tog) { const id = +b.dataset.tog; R.open.has(id) ? R.open.delete(id) : R.open.add(id); R.scroll = wrap.scrollTop; draw(); return; }
       if (b.dataset.add) { const n = EP.model.byId.get(+b.dataset.add); if (n && CHILD[n.level]) addNode(n.id, CHILD[n.level]); return; }
       if (b.dataset.ra) { const n = EP.model.byId.get(+b.dataset.ra); if (n) openRA(n); return; }

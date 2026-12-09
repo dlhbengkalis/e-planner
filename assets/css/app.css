@@ -723,3 +723,5 @@ select.md-in{padding-right:28px}
 .sp-mx .tl.h{top:11px}.sp-mx .tl.vh{height:12px}.sp-mx .tl.vb{top:20px}
 .sp-mx th{padding-top:8px;padding-bottom:8px}
 #re-tbl th:nth-child(1){width:20%}
+.sp-mx tbody tr[data-id]{cursor:pointer}
+.sp-mx tbody tr[data-id] input{cursor:text}
