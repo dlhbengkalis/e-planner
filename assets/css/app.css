@@ -581,3 +581,17 @@ td.re-u{min-width:480px;max-width:640px}.re-tbl th.re-u{min-width:480px}
 .sp-mx tr.l-program:hover td,.sp-mx tr.ind.l-program:hover td{background:#B9D3FF}
 .sp-mx tr.l-kegiatan:hover td,.sp-mx tr.ind.l-kegiatan:hover td{background:#B7E3C4}
 .sp-mx tr.l-subkegiatan:hover td,.sp-mx tr.ind.l-subkegiatan:hover td{background:#FFE48F}
+
+/* sorot satu blok (baris nama + indikator) dengan warna pekat dan teks gelap */
+.sp-mx tr.hv.l-program td{background:#B9D3FF !important}
+.sp-mx tr.hv.l-kegiatan td{background:#B7E3C4 !important}
+.sp-mx tr.hv.l-subkegiatan td{background:#FFE48F !important}
+.sp-mx tr.hv td{color:#111 !important}
+.sp-mx tr.hv.ind td{color:#374151 !important}
+/* garis penghubung toggle */
+.sp-mx td.sp-kd{position:relative}
+.sp-mx .tl{position:absolute;background:#8b95a5;pointer-events:none;width:1px}
+.sp-mx .tl.v{top:0;bottom:0}
+.sp-mx .tl.vh{top:0;height:19px}
+.sp-mx .tl.vb{top:28px;bottom:0}
+.sp-mx .tl.h{top:18px;height:1px;width:13px}

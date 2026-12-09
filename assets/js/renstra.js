@@ -153,6 +153,18 @@
   let chain = Promise.resolve();
   const queue = (fn) => (chain = chain.then(fn, fn));
 
+const lines = (d, more, own, kind) => {
+    let h = '';
+    for (let k = 0; k < d; k++) {
+      const x = 19 + k * 22;
+      if (k < d - 1) { if (more[k + 1]) h += `<i class="tl v" style="left:${x}px"></i>`; }
+      else if (kind === 'name') h += `<i class="tl ${more[d] ? 'v' : 'vh'}" style="left:${x}px"></i><i class="tl h" style="left:${x}px"></i>`;
+      else if (more[d]) h += `<i class="tl v" style="left:${x}px"></i>`;
+    }
+    if (own) h += `<i class="tl ${kind === 'name' ? 'vb' : 'v'}" style="left:${19 + d * 22}px"></i>`;
+    return h;
+  };
+
   EP.views.renstra = function (view) {
     const years = EP.years(), canEdit = EP.canEdit(), L = EP.LEVEL_LABEL, C = EP.LEVEL_COLOR;
     const progs = () => EP.flat((n) => n.level === 'program');
@@ -191,7 +203,7 @@
       if (R.tab === 'pagu') return `<thead><tr>${fz()}${years.map((y) => `<th class="n">Pagu ${y} (Rp)</th>`).join('')}<th class="n">Jumlah (Rp)</th><th class="sp-act"></th></tr></thead>`;
       return `<thead><tr>${fz()}<th style="min-width:240px">Penanggung Jawab</th><th style="min-width:240px">Catatan</th><th class="sp-act"></th></tr></thead>`;
     };
-    const nodeRows = (n, d, open, hasKids) => {
+    const nodeRows = (n, d, open, hasKids, more, own) => {
       const kin = R.tab === 'kinerja', inds = kin && n.level !== 'rencana_aksi' ? (n.inds.length ? n.inds : [null]) : [];
       const tg = hasKids ? `<button class="sp-tg" data-tog="${n.id}" aria-label="Buka/tutup" title="${open ? 'Tutup' : 'Buka'}">${open ? '−' : '+'}</button>` : '<span class="sp-tgx"></span>';
       const kid = CHILD[n.level];
@@ -204,25 +216,26 @@
       if (kin) mid = `<td class="v"></td>` + years.map((y) => `<td class="v">${n.level === 'rencana_aksi' ? '' : fmtP(n.paguTotal[y])}</td>`).join('');
       else if (R.tab === 'pagu') { const none = n.level === 'rencana_aksi'; mid = years.map((y) => `<td class="n">${none ? '' : fmtP(n.paguTotal[y])}</td>`).join('') + `<td class="n">${none ? '' : fmtP(years.reduce((a, y) => a + (n.paguTotal[y] || 0), 0))}</td>`; }
       else mid = `<td>${esc(n.pj || '').replace(/\n/g, '<br>')}</td><td>${esc(n.catatan || '')}</td>`;
-      const out = [`<tr class="l-${n.level}${sel}" data-id="${n.id}"><td class="sp-kd"><div class="kd-w">${tg}<div><b class="kd-l">${esc(L[n.level] || '')}</b><div class="kd-c">${esc(EP.hasNomenklatur(n.level) ? n.kode || '' : '')}</div></div></div></td><td class="sp-u">${esc(nameOf(n))}</td>${mid}${act}</tr>`];
+      const out = [`<tr class="l-${n.level}${sel}" data-id="${n.id}"><td class="sp-kd" style="padding-left:${10 + d * 22}px">${lines(d, more, own, 'name')}<div class="kd-w">${tg}<div><b class="kd-l">${esc(L[n.level] || '')}</b><div class="kd-c">${esc(EP.hasNomenklatur(n.level) ? n.kode || '' : '')}</div></div></div></td><td class="sp-u">${esc(nameOf(n))}</td>${mid}${act}</tr>`];
       inds.forEach((i, k) => {
         const last = k === inds.length - 1 ? ' last' : '';
         const wu = (v, st) => (v ? String(v) + (st ? ' ' + st : '') : '');
         const body = i ? `<td class="sp-i">${esc(i.nama)}</td><td class="v">${esc(wu(i.baseline, i.satuan))}</td>${years.map((y) => `<td class="v">${esc(wu(i.targets && i.targets[y], i.satuan))}</td>`).join('')}`
           : `<td class="sp-i"><span class="re-warn" style="font-size:10px">Belum ada indikator</span></td><td></td>${years.map(() => '<td></td>').join('')}`;
-        out.push(`<tr class="ind l-${n.level}${sel}${last}" data-id="${n.id}"><td></td>${body}<td></td></tr>`);
+        out.push(`<tr class="ind l-${n.level}${sel}${last}" data-id="${n.id}"><td class="sp-kd">${lines(d, more, own, 'ind')}</td>${body}<td></td></tr>`);
       });
       return out.join('');
     };
     const draw = () => {
       const keep = matchSet(), out = [];
-      const walk = (n, d) => {
+      const walk = (n, d, more) => {
         const kids = n.children.filter((c) => TSCOPE.includes(c.level) && (!keep || keep.has(c.id)));
         const open = keep ? true : R.open.has(n.id);
-        out.push(nodeRows(n, d, open, n.children.some((c) => TSCOPE.includes(c.level))));
-        if (open) kids.forEach((c) => walk(c, d + 1));
+        out.push(nodeRows(n, d, open, n.children.some((c) => TSCOPE.includes(c.level)), more, open && kids.length > 0));
+        if (open) kids.forEach((c, i) => walk(c, d + 1, more.concat(i < kids.length - 1)));
       };
-      progs().filter((p) => !keep || keep.has(p.id)).forEach((p) => walk(p, 0));
+      const pl = progs().filter((p) => !keep || keep.has(p.id));
+      pl.forEach((p, i) => walk(p, 0, [i < pl.length - 1]));
       const cols = R.tab === 'kinerja' ? 4 + years.length : R.tab === 'pagu' ? 4 + years.length : 5;
       let foot = '';
       if (R.tab === 'kinerja' && out.length) { const pr = progs(); foot = `<tfoot><tr><td colspan="3">Jumlah</td>${years.map((y) => `<td class="v">${fmtP(pr.reduce((a, p) => a + (p.paguTotal[y] || 0), 0))}</td>`).join('')}<td></td></tr></tfoot>`; }
@@ -339,6 +352,8 @@
       view.querySelector('#re-px').onclick = closePanel;
       const pk = view.querySelector('#re-pk'); if (pk) pk.onclick = () => addNode(n.id, kid);
     };
+    tbl.addEventListener('mouseover', (e) => { const tr = e.target.closest('tr[data-id]'); const id = tr ? tr.dataset.id : null; if (tbl._hv === id) return; tbl._hv = id; tbl.querySelectorAll('tr.hv').forEach((r) => r.classList.remove('hv')); if (id) tbl.querySelectorAll(`tr[data-id="${id}"]`).forEach((r) => r.classList.add('hv')); });
+    tbl.addEventListener('mouseleave', () => { tbl._hv = null; tbl.querySelectorAll('tr.hv').forEach((r) => r.classList.remove('hv')); });
     wrap.addEventListener('scroll', () => { R.scroll = wrap.scrollTop; });
     draw(); drawPanel();
   };
