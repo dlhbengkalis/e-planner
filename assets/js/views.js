@@ -188,7 +188,8 @@
             drawInds(); filled = true;
           }
           if (mm.pj && !readPjs().some((x) => x.trim())) { pjs.length = 0; pjs.push(...String(mm.pj).split(/\r?\n/).map((x) => x.trim()).filter(Boolean)); drawPjs(); filled = true; }
-          if (filled) { mark(); EP.toast('Indikator dan penanggung jawab diisi dari Master'); }
+          const fk = $('#f-kinerja'); if (mm.kinerja && fk && !fk.value.trim()) { fk.value = mm.kinerja; filled = true; }
+          if (filled) { mark(); EP.toast('Data diisi dari Master'); }
         };
         if ($('#f-knsel')) {
           $('#f-knsel').addEventListener('change', () => {
