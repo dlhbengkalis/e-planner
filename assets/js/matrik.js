@@ -333,7 +333,7 @@ const lines = (d, more, own, kind) => {
       };
       db.innerHTML = '<div id="re-form"></div>';
       EP.views.editNode(n, null, {
-        target: view.querySelector('#re-form'), footTarget: view.querySelector('#re-acts'), canEdit: canEdit && !R.ro, onCancel: () => drawPanel(), onSaved: () => { R.sel = null; },
+        ra: false, target: view.querySelector('#re-form'), footTarget: view.querySelector('#re-acts'), canEdit: canEdit && !R.ro, onCancel: () => drawPanel(), onSaved: () => { R.sel = null; },
         onDelete: canEdit && !R.ro ? delFn : null
       });
       view.querySelector('#re-px').onclick = closePanel;
@@ -341,7 +341,7 @@ const lines = (d, more, own, kind) => {
       ft.style.display = 'none';
       view.querySelectorAll('#re-acts > span').forEach((x) => x.remove());
       view.querySelectorAll('#re-acts .btn').forEach((x) => x.classList.add('sm', 're-bt'));
-      const pk = view.querySelector('#re-pk'); if (pk) pk.onclick = () => EP.views.editNode(null, n, { onSaved: (id) => { R.open.add(n.id); R.open.add(id); } });
+      const pk = view.querySelector('#re-pk'); if (pk) pk.onclick = () => EP.views.editNode(null, n, { ra: false, onSaved: (id) => { R.open.add(n.id); R.open.add(id); } });
     };
     tbl.addEventListener('mouseover', (e) => { const tr = e.target.closest('tr[data-id]'); const id = tr ? tr.dataset.id : null; if (tbl._hv === id) return; tbl._hv = id; tbl.querySelectorAll('tr.hv').forEach((r) => r.classList.remove('hv')); if (id) tbl.querySelectorAll(`tr[data-id="${id}"]`).forEach((r) => r.classList.add('hv')); });
     tbl.addEventListener('mouseleave', () => { tbl._hv = null; tbl.querySelectorAll('tr.hv').forEach((r) => r.classList.remove('hv')); });

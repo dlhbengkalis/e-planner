@@ -303,9 +303,12 @@ const lines = (d, more, own, kind) => {
             ${ys.map((yy, k) => leaf ? fld('rjp-p' + k, `Pagu Renja ${yy} (Rp)`, EP.renjaVal(n, yy) != null ? fmt(EP.renjaVal(n, yy)) : '', 're-num') : `<div class="field"><label>Pagu Renja ${yy} (jumlah turunan)</label><input class="input" value="${fmt(EP.renjaEff(n, yy))}" disabled></div>`).join('')}
             ${leaf ? fld('rjp-pp', `Pagu Renja-P ${y} (Rp, perubahan)`, n.pagu_renja && n.pagu_renja[y + 'P'] != null && n.pagu_renja[y + 'P'] !== '' ? fmt(+n.pagu_renja[y + 'P']) : '', 're-num') : ''}</div>
           ${leaf ? `<div class="rjp-g">${fld('rjp-lok', 'Lokasi', n.lokasi || '')}${fld('rjp-sum', 'Sumber Dana', n.sumber_dana || '')}</div>${EP.renjaFallback(n, y) ? '<p class="re-warn" style="font-weight:500">Pagu Renja kosong → PK memakai pagu Renstra.</p>' : ''}${P && EP.renjaVal(n, yk) == null ? `<p class="muted" style="font-size:12.5px">Pagu Renja-P kosong → memakai pagu Renja ${y}.</p>` : ''}` : '<p class="muted" style="font-size:12.5px">Pagu program dan kegiatan adalah jumlah sub kegiatan di bawahnya; isi pagu pada sub kegiatan.</p>'}
-          <div class="err" id="rjp-err"></div></div>
+          <div class="err" id="rjp-err"></div>
+          ${n.level === 'subkegiatan' ? '<div id="rjp-ra" style="margin-top:16px"></div>' : ''}</div>
 `;
       panel.querySelector('#rjp-x').onclick = closePanel;
+      // Rencana Aksi sub kegiatan (dipindahkan dari Renstra ke Renja)
+      const raBox = panel.querySelector('#rjp-ra'); if (raBox) EP.raEditor(raBox, n, ed, async () => { R.scroll = wrap.scrollTop; await EP.load(); draw(); });
       panel.querySelectorAll('.re-num').forEach((i) => i.addEventListener('input', () => { const d = num(i.value); i.value = d ? d.toLocaleString('id-ID') : ''; }));
       const sv = panel.querySelector('#rjp-sv');
       if (sv) sv.onclick = () => queue(async () => {
