@@ -168,7 +168,7 @@
   .sk-tbl th.tg{background:#DBEAFE;color:#1E40AF}.sk-tbl th.tg2{background:#EFF6FF;color:#1E40AF}.sk-tbl th.rl{background:#DCFCE7;color:#166534}.sk-tbl th.rl2{background:#F0FDF4;color:#166534}
   .sk-tbl .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.sk-tbl .c{text-align:center}
   .skr .u b{font-weight:500}.skr .u .k{color:var(--muted);font-size:11.5px}.skr .sat{color:var(--muted);font-size:11.5px}
-  .skr .sk-ed{width:28px;height:28px}.skr .sk-ed svg{width:14px;height:14px}.skr tbody tr.rw{cursor:pointer}.skr tbody tr.rw:hover td{background:#F8FAFF}.skr tbody tr.rw.op td{background:#FFFBEB}
+  .skr .sk-ed{width:28px;height:28px}.skr .sk-ed svg{width:14px;height:14px}.skr tbody tr.rw:hover td{background:#F8FAFF}
   .skr tfoot td{background:#F8FAFC;font-weight:700;position:sticky;bottom:0}
   .sk-ed{width:34px;height:34px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;border-radius:9px;cursor:pointer;display:grid;place-items:center}.sk-ed svg{width:16px;height:16px}
   .skr tr.rk-x>td{background:#FFFBEB;padding:4px 10px 12px 52px}
@@ -240,8 +240,23 @@
       ${subs.map((s) => docSub(s, y, judul, ver)).join('')}
       </body></html>`;
   }
-  function printDoc(subs, y, judul, ver) {
-    EP.docViewer({ title: (judul === 'DPA' ? 'Dokumen Pelaksanaan Anggaran' : 'Rencana Kerja dan Anggaran') + (subs.length === 1 ? ' — ' + subs[0].nama : ''), sub: `TA ${y}${ver ? ' ' + ver : ''} · ${subs.length} sub kegiatan`, render: () => docHtml(subs, y, judul, ver), onXls: () => exportXlsx(subs, y, judul, ver) });
+  // langsung ke pratinjau; cakupan & judul dapat diganti dari bilah atas penampil
+  function printDoc(subs, y, judul, ver, opt) {
+    const o = opt || {}, st = { all: !o.cur, j: judul };
+    const pick = () => (st.all ? o.all || subs : [o.cur]);
+    const title = () => (st.j === 'DPA' ? 'Dokumen Pelaksanaan Anggaran' : 'Rencana Kerja dan Anggaran') + (!st.all && o.cur ? ' — ' + o.cur.nama : '');
+    const ctl = `${o.cur && o.all ? `<label>Cakupan <select id="dp-c"><option value="1">Sub kegiatan ini</option><option value="all">Semua sub kegiatan (${o.all.length})</option></select></label>` : ''}
+      <label>Judul <select id="dp-j"><option value="DPA">DPA</option><option value="RKA">RKA</option></select></label>`;
+    EP.docViewer({
+      title: title(), sub: `TA ${y}${ver ? ' ' + ver : ''} · A4 landscape`, controls: ctl,
+      render: () => docHtml(pick(), y, st.j, ver), onXls: () => exportXlsx(pick(), y, st.j, ver),
+      onMount: (v) => {
+        const re = () => { v.set(docHtml(pick(), y, st.j, ver)); const t = v.el.querySelector('.dv-tt .t'); if (t) t.textContent = title(); v.sub(`TA ${y}${ver ? ' ' + ver : ''} · ${pick().length} sub kegiatan · A4 landscape`); };
+        const c = v.el.querySelector('#dp-c'); if (c) c.onchange = () => { st.all = c.value === 'all'; re(); };
+        v.el.querySelector('#dp-j').onchange = (e) => { st.j = e.target.value; re(); };
+        v.sub(`TA ${y}${ver ? ' ' + ver : ''} · ${pick().length} sub kegiatan · A4 landscape`);
+      }
+    });
   }
   function exportXlsx(subs, y, judul, ver) {
     if (!window.XLSX) return EP.toast('Pustaka Excel belum termuat, coba lagi sebentar.', true);
@@ -306,7 +321,7 @@
       s._reks.forEach((r) => { tA += r._pagu; });
       const rows = RS.map((r) => {
         const v = volOf(r), k = s._reks.indexOf(r);
-        return `<tr class="rw" data-r="${r.id}" title="Klik untuk membuka rincian belanja"><td class="c" style="color:var(--muted)">${k + 1}</td><td class="u"><b>${esc(r.uraian)}</b><div class="k">${esc(r.kode)}</div></td>
+        return `<tr class="rw" data-r="${r.id}"><td class="c" style="color:var(--muted)">${k + 1}</td><td class="u"><b>${esc(r.uraian)}</b><div class="k">${esc(r.kode)}</div></td>
           <td class="r">${f2(r._pagu)}</td><td class="r">${v.v == null ? '-' : nf(v.v)}<div class="sat">${esc(v.sat)}</div></td>
           <td class="c"><button class="sk-ed" data-er="${r.id}" title="${ed ? 'Edit rekening belanja' : 'Lihat rekening belanja'}">${EP.icon('edit')}</button></td></tr>`;
       }).join('');
@@ -319,14 +334,14 @@
         <div class="sk-wrap"><table class="sk-tbl skr"><thead><tr><th style="width:44px">No.</th><th style="min-width:300px">Kode Rekening / Uraian</th><th style="width:18%">Anggaran (Rp)</th><th style="width:14%">Volume</th><th style="width:46px"></th></tr></thead>
           <tbody>${rows || `<tr><td colspan="5" class="muted c" style="padding:20px">${s._reks.length ? 'Tidak ada rekening yang cocok.' : 'Belum ada rekening belanja.'}</td></tr>`}</tbody>
           <tfoot><tr><td></td><td>Jumlah sub kegiatan</td><td class="r">${f2(tA)}</td><td></td><td></td></tr></tfoot></table></div>
-        <p class="muted" style="font-size:12px;margin:8px 0 0">Klik baris atau tombol edit untuk membuka rekening beserta rincian belanjanya. Volume = jumlah koefisien rincian (bila satuannya seragam).</p>`;
+        <p class="muted" style="font-size:12px;margin:8px 0 0">Klik tombol edit untuk membuka rekening beserta rincian belanjanya. Volume = jumlah koefisien rincian (bila satuannya seragam).</p>`;
       bind(L, ix, s);
     };
     const bind = (L, ix, s) => {
       const $ = (x) => main.querySelector(x);
       let tq; $('#rk-q').addEventListener('input', (e) => { clearTimeout(tq); tq = setTimeout(() => { V.q = e.target.value; draw(); const i = main.querySelector('#rk-q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); });
       $('#rk-xls').onclick = () => scope('Ekspor', s, exportXlsx);
-      $('#rk-prt').onclick = () => scope('Cetak', s, printDoc);
+      $('#rk-prt').onclick = () => printDoc(s ? [s] : S, y, 'DPA', per.v, { cur: s, all: S });
       if ($('#rk-add')) $('#rk-add').onclick = (e) => { e.stopPropagation(); EP.dropMenu($('#rk-add'), [{ label: '+ Program', fn: () => addSub('program') }, { label: '+ Sub Kegiatan', fn: () => addSub('sub') }].concat(s ? [{ label: '+ Rekening Belanja', fn: () => addRek(s) }] : [])); };
       if (!s) return;
       $('#sk-prev').onclick = () => { V.sub = L[ix - 1].id; draw(); };
@@ -336,7 +351,6 @@
       main.querySelector('.skr tbody').addEventListener('click', (e) => {
         const eb = e.target.closest('[data-er]'); if (eb) { V.sel = 'r' + eb.dataset.er; drawPanel(); return; }
         if (e.target.closest('[data-a]')) return onAct(e);
-        const tr = e.target.closest('tr.rw'); if (tr) { V.sel = 'r' + tr.dataset.r; drawPanel(); }
       });
     };
     const scope = (what, s, fn) => EP.modal({
