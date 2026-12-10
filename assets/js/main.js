@@ -14,7 +14,7 @@
     { path: 'master', label: 'Master', icon: 'file', sec: 'Sistem' },
     { path: 'pegawai', label: 'Pegawai', icon: 'file' },
     { path: 'pengaturan', label: 'Pengaturan', icon: 'settings', admin: true },
-    { path: 'ekspor', label: 'Cetak & Ekspor', icon: 'print', sec: 'Keluaran' },
+    { path: 'ekspor', label: 'Cetak', icon: 'print', sec: 'Keluaran' },
     { path: 'pengguna', label: 'Kelola Pengguna', icon: 'users', admin: true, bottom: true }
   ];
   const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -50,8 +50,43 @@
     $('#avatar').textContent = (u.nama || u.username).trim().charAt(0).toUpperCase();
     $('#top-instansi').textContent = s.nama_instansi || '';
     $('#side-foot').textContent = (s.dokumen || '') + ' · v1.0';
-    $('#year-sel').innerHTML = EP.years().map((y) => `<option ${y === EP.state.year ? 'selected' : ''}>${y}</option>`).join('');
+    yearSel();
     buildNav();
+  }
+
+  // Pilihan tahun di kanan atas; menu Renja/PK/SAKIP juga menampilkan periode perubahan (2026-P, ...)
+  function yearSel() {
+    const pr = EP.PER_ROUTES.includes(EP.state.route), pl = EP.perList(), cur = EP.state.year + (EP.per() ? '-P' : '');
+    $('#year-sel').innerHTML = EP.years().map((y) => [y].concat(pr && pl.includes(y) ? [y + '-P'] : [])).flat().map((v) => `<option value="${v}"${v === cur ? ' selected' : ''}>${v}</option>`).join('');
+    $('#per-add').classList.toggle('hidden', !(pr && EP.can('admin')));
+  }
+  EP.yearSel = yearSel;
+  function perDialog() {
+    const ys = EP.years();
+    const draw = (m) => {
+      const pl = EP.perList();
+      m.el.querySelector('#pp-list').innerHTML = pl.length ? pl.map((y) => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><b style="flex:1;color:#0E7A4F">${y}-P</b><span class="muted" style="font-size:12.5px">Renja Perubahan ${y}</span><button class="icon-btn danger" data-rm="${y}" title="Hapus periode ini (pagu Renja-P yang sudah diisi tetap tersimpan)">${EP.icon('trash')}</button></div>`).join('') : '<p class="muted" style="margin:0">Belum ada periode perubahan.</p>';
+      const left = ys.filter((y) => !pl.includes(y));
+      m.el.querySelector('#pp-y').innerHTML = left.map((y) => `<option${y === EP.state.year ? ' selected' : ''}>${y}</option>`).join('');
+      m.el.querySelector('#pp-ok').disabled = !left.length;
+    };
+    const save = async (m, list, pick) => {
+      try { const v = [...new Set(list.map(String))].sort().join(','); const { error } = await EP.sb.from('ep_settings').upsert([{ k: 'periode_p', v }]); if (error) throw new Error(error.message); EP.state.settings.periode_p = v; if (pick) { EP.state.year = pick; EP.state.per = 'P'; EP.buildModel(); } else if (!EP.perList().includes(EP.state.year)) EP.state.per = ''; draw(m); route(); EP.toast('Periode disimpan'); }
+      catch (err) { m.el.querySelector('#pp-e').textContent = err.message; }
+    };
+    EP.modal({
+      title: 'Periode Renja Perubahan',
+      body: `<p class="muted" style="margin-top:0;font-size:13px;line-height:1.55">Tambahkan periode perubahan (mis. 2026-P) untuk mengisi pagu Renja-P. Periode ini muncul di pilihan tahun pada menu Renja, PK, dan SAKIP.</p>
+        <div id="pp-list" style="margin-bottom:12px"></div>
+        <div style="display:flex;gap:8px;align-items:flex-end"><div class="field" style="flex:1;margin:0"><label>Tahun</label><select class="input" id="pp-y"></select></div><button class="btn primary" id="pp-ok">${EP.icon('plus')} Tambah periode</button></div>
+        <div class="err" id="pp-e" style="margin-top:8px"></div>`,
+      foot: '<button class="btn" data-close>Tutup</button>',
+      onMount: (m) => {
+        draw(m);
+        m.el.querySelector('#pp-ok').onclick = () => { const y = m.el.querySelector('#pp-y').value; if (y) save(m, EP.perList().concat(y), y); };
+        m.el.querySelector('#pp-list').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b && confirm(`Hapus periode ${b.dataset.rm}-P dari pilihan? Pagu Renja-P yang sudah diisi tetap tersimpan.`)) save(m, EP.perList().filter((y) => y !== b.dataset.rm)); });
+      }
+    });
   }
 
   async function route() {
@@ -59,6 +94,7 @@
     const path0 = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('?')[0];
     const path = path0 === 'renstra' ? 'matrik' : path0; // alamat lama #/renstra → #/matrik
     const r = ROUTES.find((x) => x.path === path && (!x.admin || EP.can('admin'))) || ROUTES[0];
+    EP.state.route = r.path; yearSel();
     $('#page-title').textContent = r.label;
     document.title = r.label + ' · e-planner';
     EP.$$('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.path === r.path));
@@ -148,7 +184,8 @@
     if (act === 'pwd') EP.views.password();
   });
   document.addEventListener('click', () => akunMenu.classList.add('hidden'));
-  $('#year-sel').addEventListener('change', (e) => { EP.state.year = e.target.value; EP.buildModel(); route(); });
+  $('#year-sel').addEventListener('change', (e) => { const v = e.target.value, p = /-P$/.test(v); EP.state.year = p ? v.slice(0, -2) : v; EP.state.per = p ? 'P' : ''; EP.buildModel(); route(); });
+  $('#per-add').addEventListener('click', (e) => { e.preventDefault(); perDialog(); });
   $('#user-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#user-menu').classList.toggle('hidden'); });
   document.addEventListener('click', () => $('#user-menu').classList.add('hidden'));
   $('#user-menu').addEventListener('click', async (e) => {
