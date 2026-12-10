@@ -182,6 +182,49 @@
     document.body.appendChild(m);
     setTimeout(() => document.addEventListener('click', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off); } }), 0);
   };
+  // Form tambah Program/Kegiatan/Sub Kegiatan: sama dengan form edit, induk dipilih di dalam form
+  EP.addForm = function (level, onSaved) {
+    const parLv = EP.LEVELS[EP.LEVELS.indexOf(level) - 1];
+    if (!EP.flat((n) => n.level === parLv).length) return EP.toast(`Belum ada ${EP.LEVEL_LABEL[parLv]} sebagai induk ${EP.LEVEL_LABEL[level]}.`, true);
+    // induk sementara tanpa kode: daftar master menampilkan semua; induk dipilih di dalam form
+    const tmp = { id: null, level: parLv, kode: '', nomenklatur: '', kinerja: '', children: [] };
+    const m = EP.views.editNode(null, tmp, { onSaved });
+    if (!m || !m.el) return m;
+    const $ = (s) => m.el.querySelector(s), fp = $('#f-parent');
+    const h = m.el.querySelector('.modal-h h3'); if (h) h.textContent = 'Tambah ' + EP.LEVEL_LABEL[level];
+    const fld = fp.closest('.field');
+    fld.querySelector('label').textContent = 'Induk (' + EP.LEVEL_LABEL[parLv] + ')';
+    fp.disabled = false; fp.style.display = ''; fp.className = 'input';
+    fp.options[0].textContent = '— pilih induk —'; fp.value = '';
+    if (fp.nextElementSibling) fp.nextElementSibling.style.display = 'none';
+    const setUrut = () => { const p = EP.model.byId.get(+fp.value); if (p && $('#f-urut')) $('#f-urut').value = p.children.length + 1; };
+    fp.addEventListener('change', setUrut);
+    // memilih kode dari master mengisi induk otomatis (bila belum dipilih)
+    const auto = () => {
+      const k = $('#f-kode') ? $('#f-kode').value : ''; if (fp.value || !k) return;
+      const p = EP.flat((n) => n.level === parLv && n.kode && k.startsWith(n.kode + '.')).sort((x, y) => y.kode.length - x.kode.length)[0];
+      if (p) { fp.value = String(p.id); setUrut(); }
+    };
+    ['#f-knsel', '#f-kn'].forEach((s) => { const e = $(s); if (e) e.addEventListener('change', auto); });
+    m.el.addEventListener('click', (e) => {
+      if (!e.target.closest('#f-save') || fp.value) return;
+      e.stopPropagation(); e.preventDefault(); $('#f-err').textContent = 'Pilih induk terlebih dahulu.'; fp.focus();
+    }, true);
+    return m;
+  };
+  // Menu tambah (+ Program / + Kegiatan / + Sub Kegiatan)
+  EP.addMenu = function (btn, onSaved) {
+    EP.dropMenu(btn, [['program', '+ Program'], ['kegiatan', '+ Kegiatan'], ['subkegiatan', '+ Sub Kegiatan']].map(([lv, label]) => ({ label, fn: () => EP.addForm(lv, onSaved) })));
+  };
+  // Daftar pilihan pencarian (dropdown pada kolom Cari)
+  EP.searchList = function (id, levels) {
+    const seen = new Set(), opt = [];
+    EP.flat((n) => levels.includes(n.level)).forEach((n) => {
+      const v = EP.hasNomenklatur(n.level) ? n.nomenklatur || n.kinerja : n.kinerja; if (!v || seen.has(v)) return; seen.add(v);
+      opt.push(`<option value="${EP.esc(v)}" label="${EP.esc((n.kode ? n.kode + ' · ' : '') + EP.LEVEL_LABEL[n.level])}"></option>`);
+    });
+    return `<datalist id="${id}">${opt.join('')}</datalist>`;
+  };
   // Pilih induk (program/kegiatan/sasaran) lalu jalankan cb(induk); langsung bila hanya satu
   EP.pickParent = function (parLv, childLabel, cb) {
     const pars = EP.flat((n) => n.level === parLv);

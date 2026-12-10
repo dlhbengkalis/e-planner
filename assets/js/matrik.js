@@ -177,14 +177,14 @@ const lines = (d, more, own, kind) => {
       <div class="md-stack" id="re-main">
         <div class="md-card">
           <div class="md-filter">
-            <div class="md-f grow"><label for="re-q">Cari</label><input class="md-in" id="re-q" placeholder="Kode / uraian / indikator / penanggung jawab" value="${esc(R.q)}" autocomplete="off"></div>
+            <div class="md-f grow"><label for="re-q">Cari</label><input class="md-in" id="re-q" placeholder="Kode / uraian / indikator / penanggung jawab" value="${esc(R.q)}" autocomplete="off" list="re-dl">${EP.searchList('re-dl', TSCOPE)}</div>
             <div class="md-f" style="min-width:0"><button class="md-btn pri" id="re-apply" title="Terapkan pencarian; bila kolom cari kosong, tampilan kembali seperti semula">Terapkan</button></div>
           </div>
           <div class="md-btns">
-            <button class="md-btn ol" id="re-prt" title="Cetak Tabel 4.2 (format cetak)">${EP.icon('print')} Cetak</button>
             <div class="grow"></div>
             <button class="md-btn ol" id="re-xls" title="Unduh Tabel 4.2 (format cetak)">${EP.icon('download')} Export Excel</button>
             ${canEdit ? `<button class="md-btn pri" id="re-addprog">${EP.icon('plus')} Program ▾</button>` : ''}
+            <button class="md-btn ol" id="re-prt" title="Cetak Tabel 4.2 (format cetak)">${EP.icon('print')} Cetak</button>
           </div>
         </div>
         <div class="md-card md-tbl-card" id="re-tcard">
@@ -212,7 +212,7 @@ const lines = (d, more, own, kind) => {
     const review = (n) => (EP.issuesByNode.get(n.id) || []).some((i) => i.sev !== 'saran') || !n.inds.length || (n.level === 'subkegiatan' && !years.some((y) => n.paguTotal[y]));
     const nameOf = (n) => (EP.hasNomenklatur(n.level) ? (n.nomenklatur || '') : (n.kinerja || ''));
     const fz = () => `<th class="sp-kd">Kode</th><th>Program/Kegiatan/Sub Kegiatan</th>`;
-    const head = () => `<thead><tr>${fz()}<th class="sp-act"></th></tr></thead>`;
+    const head = () => `<thead><tr>${fz()}</tr></thead>`;
     const nodeRows = (n, d, open, hasKids, more, own) => {
       const tg = hasKids ? `<button class="sp-tg" data-tog="${n.id}" aria-label="Buka/tutup" title="${open ? 'Tutup' : 'Buka'}">${open ? '−' : '+'}</button>` : '<span class="sp-tgx"></span>';
       const kid = CHILD[n.level];
@@ -220,7 +220,7 @@ const lines = (d, more, own, kind) => {
       const raBtn = n.level === 'subkegiatan' ? `<button class="sp-ab ra" data-ra="${n.id}" title="Rencana Aksi (${raN})">${EP.icon('file')}<i class="ra-n">${raN}</i></button>` : '';
       const act = `<td class="sp-act"><div class="act-w">${raBtn}${canEdit && kid && n.level !== 'subkegiatan' ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}</div></td>`;
       const sel = R.sel === n.id ? ' sel' : '';
-      return `<tr class="l-${n.level}${sel}" data-id="${n.id}"><td class="sp-kd" style="padding-left:${10 + d * 22}px">${lines(d, more, own, 'name')}<div class="kd-w">${tg}<div>${EP.pill(n.level)}<div class="kd-c" title="${esc(n.kode || '')}">${esc(EP.kodeShort(n))}</div></div></div></td><td class="sp-u">${esc(nameOf(n))}</td>${act}</tr>`;
+      return `<tr class="l-${n.level}${sel}" data-id="${n.id}"><td class="sp-kd" style="padding-left:${10 + d * 22}px">${lines(d, more, own, 'name')}<div class="kd-w">${tg}<div>${EP.pill(n.level)}<div class="kd-c" title="${esc(n.kode || '')}">${esc(EP.kodeShort(n))}</div></div></div></td><td class="sp-u">${esc(nameOf(n))}</td></tr>`;
     };
     const maxD = () => (R.lvl ? LVL_ORDER[R.lvl] : 2);
     const chartDraw = () => {
@@ -243,7 +243,7 @@ const lines = (d, more, own, kind) => {
       const pages = Math.max(1, Math.ceil(pl.length / PAGE)); R.page = Math.min(Math.max(1, R.page), pages);
       const pg = pl.slice((R.page - 1) * PAGE, R.page * PAGE);
       pg.forEach((p, i) => walk(p, 0, [i < pg.length - 1]));
-      const cols = 3;
+      const cols = 2;
       const foot = '';
       tbl.innerHTML = head() + `<tbody>${out.join('') || `<tr><td colspan="${cols}" class="re-empty">${keep ? 'Tidak ada baris yang cocok dengan filter.' : 'Belum ada program.'} ${canEdit && !keep ? 'Klik “+ Program”.' : ''}</td></tr>`}</tbody>` + foot;
       wrap.scrollTop = R.scroll;
@@ -316,11 +316,7 @@ const lines = (d, more, own, kind) => {
     const ap = view.querySelector('#re-addprog');
     if (ap) ap.onclick = (e) => {
       e.stopPropagation();
-      EP.dropMenu(ap, [
-        { label: '+ Program', fn: () => EP.pickParent('sasaran', 'Program', (p) => addNode(p.id, 'program')) },
-        { label: '+ Kegiatan', fn: () => EP.pickParent('program', 'Kegiatan', (p) => addNode(p.id, 'kegiatan')) },
-        { label: '+ Sub Kegiatan', fn: () => EP.pickParent('kegiatan', 'Sub Kegiatan', (p) => addNode(p.id, 'subkegiatan')) }
-      ]);
+      EP.addMenu(ap, (id) => { R.open.add(id); const n = EP.model.byId.get(id); if (n) EP.path(n).forEach((p) => R.open.add(p.id)); });
     };
     const closePanel = () => { R.sel = null; R.ro = false; panel.style.display = 'none'; wrapCard.classList.remove('re-narrow'); view.classList.remove('re-open'); draw(); };
     const drawPanel = () => {
