@@ -734,3 +734,8 @@ select.md-in{padding-right:28px}
 
 /* kolom kode rapat: lebar tetap (termasuk padding) = isi terlebar 195px (pill SUB KEGIATAN + kode) + jarak ke uraian */
 #re-tbl th:nth-child(1),#rj-tbl th:nth-child(1){width:206px}
+
+/* form edit hanya dibuka lewat label level berwarna; baris & uraian tidak dapat diklik */
+.sp-mx tbody tr[data-id]{cursor:default}
+.sp-mx tbody tr[data-id] .md-pill{cursor:pointer}
+.sp-mx tbody tr[data-id] .md-pill:hover{filter:brightness(.95);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 30%,#fff)}
