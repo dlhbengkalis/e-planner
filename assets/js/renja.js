@@ -266,7 +266,9 @@ const lines = (d, more, own, kind) => {
             const kode = $('#ad-k').value.trim(), nom = $('#ad-n').value.trim();
             if (!kode || !nom) { $('#ad-e').textContent = 'Kode dan nomenklatur wajib diisi.'; return; }
             try {
-              const r = await EP.api('node_save', { level: lv, parent_id: par.id, kode, nomenklatur: nom, kinerja: nom, pj: '', pagu: {}, urutan: par.children.length + 1, catatan: '' });
+              const mm = (EP.state.master || []).find((x) => x.level === lv && x.kode === kode);
+              const r = await EP.api('node_save', { level: lv, parent_id: par.id, kode, nomenklatur: nom, kinerja: nom, pj: mm && mm.pj ? mm.pj : '', pagu: {}, urutan: par.children.length + 1, catatan: '' });
+              if (mm) for (let k = 0; k < (mm.inds || []).length; k++) { const i = mm.inds[k]; await EP.api('ind_save', { node_id: r.id, nama: i.nama, satuan: i.satuan || '', jenis: i.jenis || null, formula: i.formula || '', baseline: '', targets: {}, urutan: k + 1 }); }
               R.open.add(par.id); R.open.add(r.id); m.close(); EP.toast('Baris ditambahkan'); await EP.refresh();
             } catch (err) { $('#ad-e').textContent = err.message; }
           };
