@@ -10,6 +10,7 @@
     { path: 'matrik', label: 'Renstra', icon: 'table' },
     { path: 'renja', label: 'Renja', icon: 'table' },
     { path: 'pk', label: 'PK', icon: 'check' },
+    { path: 'sakip', label: 'SAKIP', icon: 'check' },
     { path: 'master', label: 'Master', icon: 'file', sec: 'Sistem' },
     { path: 'pegawai', label: 'Pegawai', icon: 'file' },
     { path: 'pengaturan', label: 'Pengaturan', icon: 'settings', admin: true },
