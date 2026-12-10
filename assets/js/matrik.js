@@ -151,7 +151,7 @@
   const SCOPE = ['program', 'kegiatan', 'subkegiatan', 'rencana_aksi'];
   const TSCOPE = ['program', 'kegiatan', 'subkegiatan'];
   const JENIS = { program: 'outcome', kegiatan: 'outcome', subkegiatan: 'output', rencana_aksi: 'output' };
-  const TABS = [['kinerja', 'Matrik (Kinerja & Pagu)'], ['pagu', 'Pagu Anggaran'], ['info', 'Penanggung Jawab & Catatan']];
+  const TABS = [['kinerja', 'Renstra (Kinerja & Pagu)'], ['pagu', 'Pagu Anggaran'], ['info', 'Penanggung Jawab & Catatan']];
   let chain = Promise.resolve();
   const queue = (fn) => (chain = chain.then(fn, fn));
 
@@ -230,7 +230,7 @@ const lines = (d, more, own, kind) => {
     const chartDraw = () => {
       if (!view.querySelector('#re-chart')) return;
       const pr = progs(), hasR = EP.renjaReady();
-      const series = [{ name: 'Pagu Matrik (Rp)', color: '#7BA7F0', values: years.map((y) => pr.reduce((a, p) => a + (p.paguTotal[y] || 0), 0)) }];
+      const series = [{ name: 'Pagu Renstra (Rp)', color: '#7BA7F0', values: years.map((y) => pr.reduce((a, p) => a + (p.paguTotal[y] || 0), 0)) }];
       if (hasR) series.push({ name: 'Pagu Renja (Rp)', color: '#F5B84B', values: years.map((y) => pr.reduce((a, p) => a + EP.renjaEff(p, y), 0)) });
       EP.barChart(view.querySelector('#re-chart'), { labels: years, series, title: 'Tren pagu per tahun' });
     };
@@ -286,35 +286,14 @@ const lines = (d, more, own, kind) => {
       try { await EP.api('node_delete', { id: n.id }); if (R.sel === n.id) R.sel = null; await EP.refresh(); } catch (err) { EP.toast(err.message, true); }
     };
     const openRA = (sub) => {
-      const cur = () => EP.model.byId.get(sub.id), ras = () => (cur() ? cur().children.filter((c) => c.level === 'rencana_aksi') : []);
+      const cur = () => EP.model.byId.get(sub.id);
       EP.modal({
         title: 'Form Rencana Aksi', size: 'lg',
-        body: `<div class="ra-head"><b>${esc(cur().kode || '')}</b> ${esc(nameOf(cur()))}</div><div id="ra-list"></div>${canEdit ? `<div class="field" style="margin-top:12px"><label>Rencana Aksi baru</label><textarea class="input" id="ra-new" rows="2" placeholder="Tulis rencana aksi…"></textarea></div><div class="err" id="ra-err"></div>` : ''}`,
-        foot: `<button class="btn" data-close>Tutup</button>${canEdit ? '<button class="btn primary" id="ra-add">' + EP.icon('plus') + ' Tambah Rencana Aksi</button>' : ''}`,
+        body: `<div class="ra-head"><b>${esc(cur().kode || '')}</b> ${esc(nameOf(cur()))}</div><div id="ra-box"></div>`,
+        foot: '<button class="btn" data-close>Tutup</button>',
         onMount: (m) => {
-          const $ = (q) => m.el.querySelector(q), list = $('#ra-list');
-          const paint = () => {
-            const a = ras();
-            list.innerHTML = a.length ? a.map((r, k) => `<div class="ra-it" data-id="${r.id}"><span class="ra-no">${k + 1}.</span><textarea class="input" rows="2" data-rt="${r.id}"${canEdit ? '' : ' readonly'}>${esc(r.kinerja || '')}</textarea>${canEdit ? `<button class="icon-btn danger" data-rd="${r.id}" title="Hapus">${EP.icon('trash')}</button>` : ''}</div>`).join('') : '<p class="muted">Belum ada rencana aksi.</p>';
-          };
-          const sync = async () => { R.scroll = wrap.scrollTop; await EP.load(); paint(); draw(); chartDraw(); };
-          paint();
-          list.addEventListener('change', (e) => {
-            const t = e.target.closest('[data-rt]'); if (!t) return;
-            const r = EP.model.byId.get(+t.dataset.rt); if (!r) return;
-            queue(async () => { try { await EP.api('node_save', nodePayload({ ...r, kinerja: t.value.trim() || r.kinerja })); EP.toast('Tersimpan'); await sync(); } catch (err) { EP.toast(err.message, true); } });
-          });
-          list.addEventListener('click', (e) => {
-            const b = e.target.closest('[data-rd]'); if (!b) return;
-            const r = EP.model.byId.get(+b.dataset.rd); if (!r || !confirm('Hapus rencana aksi ini? Tidak dapat dibatalkan.')) return;
-            queue(async () => { try { await EP.api('node_delete', { id: r.id }); await sync(); } catch (err) { EP.toast(err.message, true); } });
-          });
-          const add = $('#ra-add');
-          if (add) add.onclick = () => {
-            const txt = $('#ra-new').value.trim(); if (!txt) { $('#ra-err').textContent = 'Isi rencana aksi terlebih dahulu.'; return; }
-            $('#ra-err').textContent = '';
-            queue(async () => { try { await EP.api('node_save', { level: 'rencana_aksi', parent_id: sub.id, kode: '', nomenklatur: '', kinerja: txt, pj: '', pagu: {}, urutan: ras().length + 1, catatan: '' }); $('#ra-new').value = ''; await sync(); } catch (err) { $('#ra-err').textContent = err.message; } });
-          };
+          const sync = async () => { R.scroll = wrap.scrollTop; await EP.load(); draw(); chartDraw(); };
+          EP.raEditor(m.el.querySelector('#ra-box'), sub, canEdit, sync);
         }
       });
     };
