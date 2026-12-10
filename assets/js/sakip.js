@@ -40,7 +40,7 @@
   const capN = (y, n, tw) => avg(n.inds.map((i) => capI(y, i, tw)));
   // anggaran: sub kegiatan menyimpan rencana (t) & realisasi (r) kumulatif Rp per TW; induk = jumlah
   const subsOf = (n) => (n.level === 'subkegiatan' ? [n] : EP.flat((x) => x.level === 'subkegiatan' && EP.path(x).includes(n)));
-  const paguN = (n, y) => subsOf(n).reduce((a, s) => a + (EP.renjaEff ? EP.renjaEff(s, y) : +(s.pagu && s.pagu[y]) || 0), 0);
+  const paguN = (n, y) => { const yk = String(y) + (EP.per ? EP.per() : ''); return subsOf(n).reduce((a, s) => a + (EP.renjaEff ? EP.renjaEff(s, yk) : +(s.pagu && s.pagu[y]) || 0), 0); };
   const sumF = (n, y, f, tw) => { let any = false; const v = subsOf(n).reduce((a, s) => { let x = null; for (let k = +tw; k >= 1 && x == null; k--) x = pn(get(rowN(y, s), f, String(k))); if (f === 't' && x == null) x = null; if (x != null) any = true; return a + (x || 0); }, 0); return any ? v : null; };
   const renN = (n, y, tw) => sumF(n, y, 't', tw), relN = (n, y, tw) => sumF(n, y, 'r', tw);
   const serap = (n, y, tw) => { const p = paguN(n, y), r = relN(n, y, tw); return p && r != null ? (r / p) * 100 : null; };
@@ -69,7 +69,7 @@
     }
     const y = EP.state.year, ed = EP.canEdit(), dis = ed ? '' : ' disabled';
     view.innerHTML = `<div class="card">
-      <div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>SAKIP Tahun ${esc(y)}</h3><div class="spacer"></div>
+      <div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>SAKIP ${EP.per() ? "Perubahan " : ""}Tahun ${esc(y)}</h3><div class="spacer"></div>
         ${ed ? `<button class="btn sm" id="sk-auto" title="Isi target triwulan yang masih kosong dari target tahunan / pagu">${EP.icon('check')} Isi target TW otomatis</button>` : ''}
         <button class="btn sm primary" id="sk-prt">${EP.icon('print')} Cetak SAKIP</button></div>
       <div class="re-tabs" id="sk-tabs">${[['kin', 'Kinerja (Indikator)'], ['ang', 'Anggaran (Sub Kegiatan)']].map(([k, t]) => `<button data-t="${k}" class="${V.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
