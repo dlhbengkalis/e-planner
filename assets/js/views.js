@@ -592,14 +592,6 @@
             <label class="btn">${EP.icon('upload')} Impor cadangan JSON<input type="file" id="d-imp" accept=".json,application/json" hidden></label>
           </div>
         </div></div>
-
-        <div class="card" style="grid-column:1/-1"><div class="card-h"><h3>Pengguna</h3><div class="spacer"></div><span class="muted" style="font-size:12.5px">Pengguna mendaftar sendiri lewat halaman masuk → admin mengaktifkan &amp; memberi peran di sini.</span></div>
-          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Email</th><th>Nama</th><th>Jabatan</th><th>Peran</th><th>Status</th><th>Login terakhir</th><th></th></tr></thead><tbody id="u-body"><tr><td colspan="7" class="muted">Memuat…</td></tr></tbody></table></div>
-        </div>
-
-        <div class="card" style="grid-column:1/-1"><div class="card-h"><h3>Log aktivitas (200 terakhir)</h3></div>
-          <div class="tbl-wrap" style="max-height:340px"><table class="tbl"><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Detail</th></tr></thead><tbody id="l-body"></tbody></table></div>
-        </div>
       </div>`;
 
     EP.$('#s-save').onclick = async () => {
@@ -626,7 +618,20 @@
       } catch (err) { EP.toast(err.message || 'Berkas tidak valid', true); }
       e.target.value = '';
     };
+  };
 
+  /* ===================== KELOLA PENGGUNA ===================== */
+  EP.views.pengguna = async function (view) {
+    view.innerHTML = `
+      <div style="display:grid;gap:16px">
+        <div class="card"><div class="card-h"><h3>Pengguna</h3><div class="spacer"></div><span class="muted" style="font-size:12.5px">Pengguna mendaftar sendiri lewat halaman masuk → admin mengaktifkan &amp; memberi peran di sini.</span></div>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Email</th><th>Nama</th><th>Jabatan</th><th>Peran</th><th>Status</th><th>Login terakhir</th><th></th></tr></thead><tbody id="u-body"><tr><td colspan="7" class="muted">Memuat…</td></tr></tbody></table></div>
+        </div>
+
+        <div class="card"><div class="card-h"><h3>Log aktivitas (200 terakhir)</h3></div>
+          <div class="tbl-wrap" style="max-height:340px"><table class="tbl"><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Detail</th></tr></thead><tbody id="l-body"></tbody></table></div>
+        </div>
+      </div>`;
     const userForm = (u) => EP.modal({
       title: u ? 'Edit pengguna' : 'Tambah pengguna', size: 'sm',
       body: `<div class="field"><label>Email</label><input class="input" id="u-un" value="${esc(u ? u.username : '')}" readonly></div>
