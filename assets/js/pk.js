@@ -47,43 +47,76 @@
     return { sas, list, total: list.reduce((a, r) => a + r.amount, 0), nSub: subs.length };
   };
 
-  /* ---------- HTML dokumen (dipakai pratinjau & cetak) ---------- */
-  const CSS = `@page{size:A4;margin:16mm 18mm}*{box-sizing:border-box}body{margin:0;font-family:Calibri,Carlito,Arial,Helvetica,sans-serif;font-size:11.5pt;color:#000;line-height:1.45}
-    .pg{page-break-after:always;padding:2mm 0}.pg:last-child{page-break-after:auto}
-    .lg{text-align:center;margin:6mm 0 8mm}.lg img{height:30mm}
-    h1{font-size:15pt;text-align:center;margin:0 0 7mm;letter-spacing:.2px}
-    p{margin:0 0 5mm;text-align:justify;text-indent:0}.f{border-collapse:collapse;margin:0 0 5mm}.f td{padding:1px 0;vertical-align:top}.f td:first-child{width:34mm}.f td:nth-child(2){width:5mm}
-    .ttd{display:flex;justify-content:space-between;margin-top:14mm;line-height:1.4}.ttd>div{width:48%}.ttd .sp{height:24mm}.ttd b{font-weight:700}
-    h2{font-size:12pt;text-align:center;margin:0;line-height:1.5;text-transform:uppercase}
-    table.t{border-collapse:collapse;width:100%;margin:8mm 0 9mm;font-size:10.5pt}table.t th,table.t td{border:1px solid #000;padding:2mm 2.5mm;vertical-align:top}table.t th{text-align:center;background:#fff}
-    table.t td.c{text-align:center;white-space:nowrap}
-    table.a{border-collapse:collapse;width:100%;font-size:10.5pt;margin-bottom:3mm}table.a td{padding:1mm 1.5mm;vertical-align:top}table.a th{text-align:left;padding:0 1.5mm 1mm}
-    table.a td.r{text-align:right;white-space:nowrap}table.a td.rp{width:9mm}table.a td.n{width:7mm}.tot td{font-weight:700;border-top:1px solid #000}
-    .meta{font-size:9pt;color:#555}`;
-  const sig = (a, b, tgl) => `<div class="ttd"><div>PIHAK KEDUA,<br>${esc(a.jabatan || '')}<div class="sp"></div><b>${esc(a.nama || '')}</b>${a.nip ? `<br>NIP. ${esc(a.nip)}` : ''}</div><div>Bengkalis, ${esc(tgl)}<br>PIHAK PERTAMA,<br>${esc(b.jabatan || '')}<div class="sp"></div><b>${esc(b.nama || '')}</b>${b.nip ? `<br>NIP. ${esc(b.nip)}` : ''}</div></div>`;
+  /* ---------- HTML dokumen (dipakai pratinjau & cetak): meniru format PK resmi, A4, ukuran dalam pt ---------- */
+  const CSS = `@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0}
+    body{font-family:Tahoma,Verdana,'DejaVu Sans',Geneva,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .pg{position:relative;width:595.3pt;height:841.9pt;overflow:hidden;page-break-after:always;break-after:page;background:#fff}
+    .pg:last-child{page-break-after:auto;break-after:auto}
+    .bd{position:absolute;left:48pt;top:48pt;width:506pt;height:742pt;border:1pt solid #00B050}
+    .lg{position:absolute;left:268.5pt;top:105.5pt;width:70.5pt;height:92.5pt}
+    .t1{position:absolute;left:78pt;width:446.6pt;top:211.7pt;font-size:16pt;line-height:19.3pt;font-weight:700;text-align:center}
+    .c1{position:absolute;left:78pt;width:446.6pt;top:249.7pt;font-size:10pt}
+    .c1 p{margin:0 0 6pt;line-height:18.1pt;text-align:justify;word-spacing:-.7pt}.c1 p.in{text-indent:36pt}
+    .id{border-collapse:collapse;margin:0 0 6pt;font-size:10pt}.id td{padding:0;line-height:18.1pt;vertical-align:top}
+    .id td.a{width:106.4pt}.id td.b{width:14.1pt}.id td.c{width:326.1pt}
+    .sg{width:446.6pt;border-collapse:collapse;font-size:10pt}.sg td{padding:0;line-height:18.1pt;text-align:center;vertical-align:top}
+    .sg td.l{width:198.6pt}.sg td.m{width:21.2pt}.sg td.r{width:226.8pt}.sg .nm{font-weight:700;text-decoration:underline}
+    .t2{position:absolute;left:78pt;width:446.6pt;top:92.2pt;font-size:12pt;line-height:14.5pt;font-weight:700;text-align:center}
+    .c2{position:absolute;left:63.5pt;top:160pt;width:468pt;font-size:9pt}
+    .sk{width:468pt;border-collapse:collapse;table-layout:fixed}.sk td,.sk th{border:.5pt solid #000;padding:0 5.7pt;line-height:10.9pt;font-weight:400;vertical-align:middle}
+    .sk th{height:26pt;text-align:center}.sk tr.nr td{height:11pt;text-align:center;padding:0}.sk tr.dt td{height:26pt}.sk .c{text-align:center}
+    .pr{border-collapse:collapse;margin-left:14.5pt;margin-top:44.6pt;font-size:8pt;table-layout:fixed;width:458.6pt}
+    .pr td{padding:0;line-height:9.66pt;vertical-align:top}.pr tr.h td{height:23.7pt;font-weight:700;text-align:center}.pr tr.it td{height:19.4pt}
+    .pr td.no{width:16.5pt;text-align:right}.pr td.nm{width:295.5pt;padding-left:9.9pt;padding-right:20pt}.pr td.rp{width:30pt;padding-left:5.4pt}
+    .pr td.am{width:56.8pt;text-align:right}.pr td.sr{width:59.8pt;text-align:center}
+    .pr tr.tot td{font-weight:700;padding-top:4pt;height:auto}.pr tr.tot td.rl{text-align:right;padding-right:5.6pt}.pr tr.tot td.rp,.pr tr.tot td.am{border-top:.75pt solid #000}
+    .sg2{margin-top:26pt;margin-left:14.5pt}
+    @media screen{body{background:#E5E7EB;padding:12pt 0}.pg{margin:0 auto 12pt;box-shadow:0 1pt 6pt rgba(0,0,0,.25)}}
+    @media print{body{background:#fff}}`;
   const logoUrl = () => new URL('assets/img/lambang-bengkalis.png', location.href).href;
+  const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+  const sigBlock = (a, b, tgl, cls) => `<table class="sg ${cls || ''}"><tr><td class="l"></td><td class="m"></td><td class="r">Bengkalis, ${/^\d/.test(String(tgl).trim()) ? '' : '&nbsp;&nbsp;&nbsp;'}${esc(tgl)}</td></tr>
+      <tr><td class="l">PIHAK KEDUA,</td><td class="m"></td><td class="r">PIHAK PERTAMA,</td></tr>
+      <tr><td class="l" style="height:42.2pt"></td><td class="m"></td><td class="r"></td></tr>
+      <tr><td class="l nm">${esc(a.nama || '')}</td><td class="m"></td><td class="r nm">${esc(b.nama || '')}</td></tr></table>`;
+
+  // Baris lampiran: Eselon II = Tujuan (I, II, ...) diikuti Sasaran Strategis (1, 2, ...); jenjang lain dari pkBuild
+  const lampRows = (pk, y, d) => {
+    const ir = (n) => (n.inds.length ? n.inds : [null]).map((i) => ({ nama: i ? i.nama : '', target: i ? withUnit((i.targets || {})[y], i.satuan) : '' }));
+    if (pk.lampiran === 'program') {
+      const tuj = EP.flat((n) => n.level === 'tujuan'), out = []; let k = 0;
+      if (tuj.length) tuj.forEach((t, ti) => { out.push({ no: (ROM[ti] || ti + 1) + '.', text: t.kinerja, inds: ir(t) }); t.children.filter((c) => c.level === 'sasaran').forEach((s) => out.push({ no: ++k + '.', text: s.kinerja, inds: ir(s) })); });
+      EP.flat((n) => n.level === 'sasaran' && !(n.parent && n.parent.level === 'tujuan')).forEach((s) => out.push({ no: ++k + '.', text: s.kinerja, inds: ir(s) }));
+      return out;
+    }
+    return d.sas.map((x, i) => ({ no: i + 1 + '.', text: x.text, inds: x.inds }));
+  };
 
   EP.pkPagesHtml = function (pk, y) {
-    const s = EP.state.settings, a = atasanOf(pk), tgl = pk.tanggal || 'Januari ' + y, d = EP.pkBuild(pk, y);
-    const p1 = who(pk, 'p1');
-    const row = (lbl, v) => `<tr><td>${lbl}</td><td>:</td><td>${esc(v || '')}</td></tr>`;
-    const cover = `<section class="pg"><div class="lg"><img src="${logoUrl()}" alt=""></div><h1>PERJANJIAN KINERJA TAHUN ${esc(y)}</h1>
-      <p>Dalam rangka mewujudkan manajemen pemerintahan yang efektif, transparan dan akuntabel serta berorientasi pada hasil, kami yang bertanda tangan di bawah ini :</p>
-      <table class="f">${row('Nama', p1.nama)}${row('NIP', p1.nip)}${row('Pangkat/Gol', p1.pangkat)}${row('Jabatan', p1.jabatan)}</table><p>Selanjutnya disebut PIHAK PERTAMA.</p>
-      <table class="f">${row('Nama', a.nama)}${a.nip ? row('NIP', a.nip) : ''}${a.pangkat ? row('Pangkat/Gol', a.pangkat) : ''}${row('Jabatan', a.jabatan)}</table><p>Selaku atasan langsung pihak pertama, selanjutnya disebut PIHAK KEDUA.</p>
+    const s = EP.state.settings, a = atasanOf(pk), tgl = pk.tanggal || 'Januari ' + y, d = EP.pkBuild(pk, y), p1 = who(pk, 'p1');
+    const row = (lbl, v, b) => `<tr><td class="a">${lbl}</td><td class="b">:</td><td class="c">${b ? `<b>${esc(v || '')}</b>` : esc(v || '')}</td></tr>`;
+    const cover = `<section class="pg"><div class="bd"></div><img class="lg" src="${logoUrl()}" alt=""><div class="t1">PERJANJIAN KINERJA TAHUN ${esc(y)}</div>
+      <div class="c1"><p class="in">Dalam rangka mewujudkan manajemen pemerintahan yang efektif, transparan dan akuntabel serta berorientasi pada hasil, kami yang bertanda tangan di bawah ini :</p>
+      <table class="id">${row('Nama', p1.nama, true)}${row('NIP', p1.nip)}${row('Pangkat/Gol', p1.pangkat)}${row('Jabatan', p1.jabatan)}</table>
+      <p>Selanjutnya disebut PIHAK PERTAMA.</p>
+      <table class="id">${row('Nama', a.nama, true)}${a.nip ? row('NIP', a.nip) : ''}${a.pangkat ? row('Pangkat/Gol', a.pangkat) : ''}${row('Jabatan', a.jabatan)}</table>
+      <p>Selaku atasan langsung pihak pertama, selanjutnya disebut PIHAK KEDUA.</p>
       <p>PIHAK PERTAMA berjanji akan mewujudkan target kinerja sesuai dengan lampiran perjanjian ini, dalam rangka mencapai target kinerja jangka menengah seperti yang telah ditetapkan dalam dokumen perencanaan. Keberhasilan dan kegagalan pencapaian target kinerja tersebut menjadi tanggung jawab pihak pertama.</p>
-      <p>PIHAK KEDUA akan melakukan supervisi yang diperlukan serta akan melakukan evaluasi terhadap capaian kinerja dari perjanjian ini dan mengambil tindakan yang diperlukan dalam rangka pemberian penghargaan dan sanksi.</p>${sig(a, p1, tgl)}</section>`;
+      <p>PIHAK KEDUA akan melakukan supervisi yang diperlukan serta akan melakukan evaluasi terhadap capaian kinerja dari perjanjian ini dan mengambil tindakan yang diperlukan dalam rangka pemberian penghargaan dan sanksi.</p>
+      <p style="margin:0">&nbsp;</p>${sigBlock(a, p1, tgl)}</div></section>`;
     const L = pk.lampiran, inst = String(s.nama_instansi || '').toUpperCase();
-    const head = (L === 'program' ? [`LAMPIRAN PERJANJIAN KINERJA TAHUN ${y}`, inst.replace(/ KABUPATEN .*/, ''), (inst.match(/KABUPATEN .*/) || [''])[0]] : [`PERJANJIAN KINERJA TAHUN ${y}`, inst, pk.unit ? String(pk.unit).toUpperCase() : '']).filter(Boolean);
-    const lblS = pk.sasaran_label || (L === 'program' ? 'SASARAN STRATEGIS' : L === 'kegiatan' ? 'SASARAN' : 'SASARAN SUB KEGIATAN'), lblI = L === 'subkegiatan' ? 'INDIKATOR KINERJA' : 'INDIKATOR';
-    let no = 0;
-    const t1 = d.sas.map((x) => { no++; const n = x.inds.length; return x.inds.map((i, k) => `<tr>${k === 0 ? `<td class="c" rowspan="${n}">${no}.</td><td rowspan="${n}">${esc(x.text)}</td>` : ''}<td>${esc(i.nama)}</td><td class="c">${esc(i.target)}</td></tr>`).join(''); }).join('') || '<tr><td colspan="4" class="c">Belum ada data.</td></tr>';
-    const lblL = L === 'program' ? 'PROGRAM' : L === 'kegiatan' ? 'KEGIATAN' : 'SUB KEGIATAN', showSrc = L !== 'subkegiatan';
-    const lst = pk.tampil_anggaran === false ? '' : `<table class="a"><thead><tr><th colspan="2">${lblL}</th><th colspan="2" style="text-align:center">${L === 'subkegiatan' ? 'ANGGARAN' : 'ANGGARAN'}</th>${showSrc ? '<th>SUMBER</th>' : ''}</tr></thead><tbody>
-      ${d.list.map((r, i) => `<tr><td class="n">${i + 1}.</td><td>${esc(r.name)}</td><td class="rp">Rp.</td><td class="r">${rpn(r.amount)},-</td>${showSrc ? '<td>APBD</td>' : ''}</tr>`).join('')}
-      <tr class="tot"><td></td><td style="text-align:right">${L === 'subkegiatan' ? 'TOTAL ANGGARAN' : 'JUMLAH'}</td><td class="rp">Rp.</td><td class="r">${rpn(d.total)},-</td>${showSrc ? '<td></td>' : ''}</tr></tbody></table>`;
-    const lamp = `<section class="pg">${head.map((h) => `<h2>${esc(h)}</h2>`).join('')}
-      <table class="t"><thead><tr><th style="width:11mm">NO.</th><th>${esc(lblS)}</th><th>${lblI}</th><th style="width:26mm">TARGET</th></tr></thead><tbody>${t1}</tbody></table>${lst}${sig(a, p1, tgl)}</section>`;
+    const kabu = (inst.match(/KABUPATEN .*/) || [''])[0], dinas = inst.replace(/ KABUPATEN .*/, '');
+    const head = [`PERJANJIAN KINERJA TAHUN ${y}`, dinas, L === 'program' ? kabu : (pk.unit ? String(pk.unit).toUpperCase() : kabu)].filter(Boolean);
+    const lblS = pk.sasaran_label || (L === 'program' ? 'SASARAN STRATEGIS' : L === 'kegiatan' ? 'SASARAN' : 'SASARAN SUB KEGIATAN');
+    const rows = lampRows(pk, y, d).map((x) => { const n = x.inds.length; return x.inds.map((i, k) => `<tr class="dt">${k === 0 ? `<td class="c" rowspan="${n}">${esc(x.no)}</td><td rowspan="${n}">${esc(x.text)}</td>` : ''}<td>${esc(i.nama)}</td><td class="c">${esc(i.target)}</td></tr>`).join(''); }).join('') || '<tr class="dt"><td colspan="4" class="c">Belum ada data.</td></tr>';
+    const lblL = L === 'program' ? 'PROGRAM' : L === 'kegiatan' ? 'KEGIATAN' : 'SUB KEGIATAN';
+    const prog = pk.tampil_anggaran === false ? '' : `<table class="pr"><colgroup><col style="width:16.5pt"><col style="width:295.5pt"><col style="width:30pt"><col style="width:56.8pt"><col style="width:59.8pt"></colgroup><tr class="h"><td colspan="2">${lblL}</td><td colspan="2">ANGGARAN</td><td class="sr">SUMBER</td></tr>
+      ${d.list.map((r, i) => `<tr class="it"><td class="no">${i + 1}.</td><td class="nm">${esc(r.name)}</td><td class="rp">Rp.</td><td class="am">${rpn(r.amount)}</td><td class="sr">APBD</td></tr>`).join('')}
+      <tr class="tot"><td colspan="2" class="rl">JUMLAH</td><td class="rp">Rp.</td><td class="am">${rpn(d.total)}</td><td></td></tr></table>`;
+    const lamp = `<section class="pg"><div class="bd"></div><div class="t2">${head.map((h) => esc(h)).join('<br>')}</div>
+      <div class="c2"><table class="sk"><colgroup><col style="width:26pt"><col style="width:217pt"><col style="width:181.5pt"><col style="width:43.5pt"></colgroup>
+        <tr><th>NO.</th><th>${esc(lblS)}</th><th>INDIKATOR</th><th>TARGET</th></tr><tr class="nr"><td>1</td><td>2</td><td>3</td><td>4</td></tr>${rows}</table>
+        ${prog}<div class="sg2">${sigBlock(a, p1, tgl)}</div></div></section>`;
     return cover + lamp;
   };
   const docHtml = (pks, y, auto) => `<!doctype html><html><head><meta charset="utf-8"><title>Perjanjian Kinerja ${esc(y)}</title><style>${CSS}</style></head><body>${pks.map((p) => EP.pkPagesHtml(p, y)).join('')}${auto ? '<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script>' : ''}</body></html>`;
