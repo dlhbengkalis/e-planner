@@ -54,6 +54,7 @@
 
   /* ---------- tampilan (format sama dengan menu Renja) ---------- */
   const CSS = `<style>
+  #rk-tbl td.sp-kd{min-width:215px}#rk-tbl td.sp-u{min-width:260px}
   #rk-tbl td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:400}
   #rk-tbl tr.l-subkegiatan td.sp-u{font-weight:600}#rk-tbl tr.l-rek td.sp-u{font-weight:400}
   #rk-tbl .sm2{font-size:10.5px;color:#6b7280;font-weight:400;margin-top:2px}
