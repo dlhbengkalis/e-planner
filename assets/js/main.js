@@ -3,17 +3,25 @@
   'use strict';
   const EP = window.EP, $ = EP.$;
 
+  // Dashboard dibuka lewat logo e-planner; Kelola Pengguna & Akun ada di kiri bawah
   const ROUTES = [
-    { path: 'dashboard', label: 'Dashboard', icon: 'dashboard', sec: 'Kinerja' },
-    { path: 'pohon', label: 'Cascading', icon: 'tree' },
+    { path: 'dashboard', label: 'Dashboard', icon: 'dashboard', hide: true },
+    { path: 'pohon', label: 'Cascading', icon: 'tree', sec: 'Kinerja' },
     { path: 'matrik', label: 'Renstra', icon: 'table' },
-    { path: 'master', label: 'Master', icon: 'file' },
-    { path: 'renja', label: 'Renja', icon: 'table', sec: 'Perencanaan Tahunan' },
-    { path: 'pk', label: 'Perjanjian Kinerja', icon: 'check' },
+    { path: 'renja', label: 'Renja', icon: 'table' },
+    { path: 'pk', label: 'PK', icon: 'check' },
+    { path: 'master', label: 'Master', icon: 'file', sec: 'Sistem' },
     { path: 'pegawai', label: 'Pegawai', icon: 'file' },
+    { path: 'pengaturan', label: 'Pengaturan', icon: 'settings', admin: true },
     { path: 'ekspor', label: 'Cetak & Ekspor', icon: 'print', sec: 'Keluaran' },
-    { path: 'pengaturan', label: 'Pengaturan', icon: 'settings', sec: 'Sistem', admin: true }
+    { path: 'pengguna', label: 'Kelola Pengguna', icon: 'users', admin: true, bottom: true }
   ];
+  const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const ICO = {
+    users: SVG('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
+    user: SVG('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>')
+  };
+  const icon = (k) => ICO[k] || EP.icon(k);
 
   EP.showLogin = function (msg) {
     EP.state.user = null;
@@ -25,8 +33,11 @@
   };
 
   function buildNav() {
-    $('#nav').innerHTML = ROUTES.filter((r) => !r.admin || EP.can('admin')).map((r) =>
-      `${r.sec ? `<div class="nav-sec">${r.sec}</div>` : ''}<a href="#/${r.path}" data-path="${r.path}" title="${r.label}">${EP.icon(r.icon)}<span>${r.label}</span></a>`).join('');
+    const ok = (r) => !r.hide && (!r.admin || EP.can('admin'));
+    const link = (r) => `${r.sec ? `<div class="nav-sec">${r.sec}</div>` : ''}<a href="#/${r.path}" data-path="${r.path}" title="${r.label}">${icon(r.icon)}<span>${r.label}</span></a>`;
+    $('#nav').innerHTML = ROUTES.filter((r) => ok(r) && !r.bottom).map(link).join('');
+    $('#nav-bottom').innerHTML = ROUTES.filter((r) => ok(r) && r.bottom).map(link).join('')
+      + `<a href="#" id="nav-akun" title="Akun">${icon('user')}<span>Akun</span></a>`;
   }
 
   function shell() {
@@ -118,6 +129,24 @@
     btn.disabled = false;
   });
 
+  // Logo e-planner = Dashboard; Akun (kiri bawah) membuka menu ganti kata sandi / keluar
+  $('#side .brand').style.cursor = 'pointer';
+  $('#side .brand').title = 'Dashboard';
+  $('#side .brand').addEventListener('click', () => { location.hash = '#/dashboard'; });
+  const akunMenu = $('#akun-menu');
+  $('#nav-bottom').addEventListener('click', (e) => {
+    if (!e.target.closest('#nav-akun')) return;
+    e.preventDefault(); e.stopPropagation();
+    const r = e.target.closest('#nav-akun').getBoundingClientRect();
+    akunMenu.style.left = (r.right + 8) + 'px'; akunMenu.style.bottom = Math.max(8, window.innerHeight - r.bottom) + 'px';
+    akunMenu.classList.toggle('hidden');
+  });
+  akunMenu.addEventListener('click', async (e) => {
+    const act = e.target.dataset.act; akunMenu.classList.add('hidden');
+    if (act === 'logout') { try { await EP.api('logout', {}); } catch (_) { } EP.showLogin('Anda telah keluar.'); }
+    if (act === 'pwd') EP.views.password();
+  });
+  document.addEventListener('click', () => akunMenu.classList.add('hidden'));
   $('#year-sel').addEventListener('change', (e) => { EP.state.year = e.target.value; EP.buildModel(); route(); });
   $('#user-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#user-menu').classList.toggle('hidden'); });
   document.addEventListener('click', () => $('#user-menu').classList.add('hidden'));
