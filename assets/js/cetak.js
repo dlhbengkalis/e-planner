@@ -135,10 +135,10 @@
 
   // Daftar dokumen (satu baris per dokumen). yr = ada filter tahun; per = ada filter periode Renja/Renja-P
   const DOCS = {
-    renstra: { label: 'Renstra — Tabel 4.2', ket: 'Rencana program, kegiatan, sub kegiatan dan kerangka pendanaan (seluruh periode).', group: 'Perencanaan', fn: renstra, xls: () => EP.renstraXlsx && EP.renstraXlsx() },
-    renja01: { label: 'Renja — Format 01', ket: '(SF) Program dan Kegiatan Perangkat Daerah: capaian program, keluaran sub kegiatan, hasil kegiatan, lokasi, pagu, sumber dana, prakiraan maju.', group: 'Perencanaan', fn: renja01, yr: true, per: true, renja: true },
-    renja02: { label: 'Renja — Format 02 (Tabel 4.1)', ket: 'Program dan kegiatan perangkat daerah: indikator, target, kebutuhan dana tahun rencana dan prakiraan maju.', group: 'Perencanaan', fn: renja02, yr: true, per: true, renja: true },
-    renjatc: { label: 'Renja — Tabel T-C.31', ket: 'Rumusan rencana program, kegiatan, dan sub kegiatan beserta lokasi dan sumber dana.', group: 'Perencanaan', fn: renjaTC31, yr: true, per: true, renja: true },
+    renstra: { label: 'Matrik Renstra', ket: 'Rencana program, kegiatan, sub kegiatan dan kerangka pendanaan (seluruh periode).', group: 'Perencanaan', fn: renstra, xls: () => EP.renstraXlsx && EP.renstraXlsx() },
+    renja01: { label: 'Matrik Renja versi 1', ket: '(SF) Program dan Kegiatan Perangkat Daerah: capaian program, keluaran sub kegiatan, hasil kegiatan, lokasi, pagu, sumber dana, prakiraan maju.', group: 'Perencanaan', fn: renja01, yr: true, per: true, renja: true },
+    renja02: { label: 'Matrik Renja versi 2', ket: 'Program dan kegiatan perangkat daerah: indikator, target, kebutuhan dana tahun rencana dan prakiraan maju.', group: 'Perencanaan', fn: renja02, yr: true, per: true, renja: true },
+    renjatc: { label: 'Matrik Renja versi 3', ket: 'Rumusan rencana program, kegiatan, dan sub kegiatan beserta lokasi dan sumber dana.', group: 'Perencanaan', fn: renjaTC31, yr: true, per: true, renja: true },
     matriks: { label: 'Matriks Cascading', ket: 'Level, kode, pernyataan kinerja, indikator, target, pagu, penanggung jawab.', group: 'Perencanaan', fn: matriks, yr: true },
     renaksi: { label: 'Rencana Aksi', ket: 'Per sub kegiatan: rencana aksi, volume, satuan, indikator, target.', group: 'Perencanaan', fn: renaksi, yr: true },
     pohon: { label: 'Pohon Kinerja (PNG / SVG)', ket: 'Gambar pohon sesuai tampilan terakhir di menu Cascading.', special: 'pohon', group: 'Lainnya' },
@@ -159,11 +159,11 @@
     XLSX.writeFile(wb, name.replace(/[^\w\- ]+/g, '_') + '.xlsx');
   };
 
-  EP.cetakPreview = function (key) {
+  EP.cetakPreview = function (key, P0) {
     const D = DOCS[key]; if (!D) return;
     if (D.renja && EP.renjaReady && !EP.renjaReady()) return EP.toast('Kolom Renja belum tersedia di database.', true);
     if (D.sakip && EP.sakipReady && !EP.sakipReady()) return EP.toast('Data SAKIP belum termuat. Muat ulang halaman.', true);
-    const ys = EP.years(), st = { y: ys.includes(EP.state.year) ? EP.state.year : ys[0], P: false, ex: {} };
+    const ys = EP.years(), st = { y: ys.includes(EP.state.year) ? EP.state.year : ys[0], P: !!P0, ex: {} };
     (D.ex || []).forEach((f) => { st.ex[f.id] = f.def; });
     if (D.special === 'pohon') {
       return EP.modal({
@@ -217,9 +217,9 @@
   EP.views.ekspor = function (view) {
     const ORD = ['Perencanaan', 'SAKIP', 'Lainnya'];
     const list = Object.entries(DOCS).filter(([, d]) => !d.admin || EP.can('admin')).map((e, i) => [e[0], e[1], i]).sort((a, b) => (ORD.indexOf(a[1].group) - ORD.indexOf(b[1].group)) || a[2] - b[2]);
-    view.innerHTML = `<div class="card"><div class="card-h"><h3>Cetak &amp; Ekspor</h3></div>
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:44px">No</th><th>Dokumen</th><th>Keterangan</th><th style="width:130px"></th></tr></thead><tbody>
-      ${list.map(([k, d], i) => `${!i || list[i - 1][1].group !== d.group ? `<tr><td colspan="4" style="background:#EEF4FF;font-weight:700;color:#1D4ED8;letter-spacing:.04em;text-transform:uppercase;font-size:12px">${esc(d.group || 'Lainnya')}</td></tr>` : ''}<tr><td class="c">${i + 1}</td><td style="white-space:nowrap"><b>${esc(d.label)}</b></td><td class="muted" style="font-size:12.5px">${esc(d.ket)}${d.per ? ' <span style="color:#2F80D8">Filter tahun &amp; periode (Renja / Renja-P).</span>' : ''}</td>
+    view.innerHTML = `<div class="card"><div class="card-h"><h3>Cetak</h3></div>
+      <style>.ck-tbl td,.ck-tbl th{padding-top:4px;padding-bottom:4px;line-height:1.35;vertical-align:middle}.ck-tbl .btn.sm{padding:3px 9px}</style><div class="tbl-wrap"><table class="tbl ck-tbl"><thead><tr><th style="width:44px">No</th><th>Dokumen</th><th>Keterangan</th><th style="width:130px"></th></tr></thead><tbody>
+      ${list.map(([k, d], i) => `${!i || list[i - 1][1].group !== d.group ? `<tr><td colspan="4" style="background:#EEF4FF;font-weight:700;color:#1D4ED8;letter-spacing:.04em;text-transform:uppercase;font-size:12px">${esc(d.group || 'Lainnya')}</td></tr>` : ''}<tr><td class="c">${i + 1}</td><td style="white-space:nowrap"><b>${esc(d.label)}</b></td><td class="muted" style="font-size:12.5px">${esc(d.ket)}</td>
         <td style="text-align:right"><button class="btn sm" data-ck="${k}">${EP.icon('open')} Pratinjau</button></td></tr>`).join('')}
       </tbody></table></div></div>`;
     view.addEventListener('click', (e) => { const b = e.target.closest('[data-ck]'); if (b) EP.cetakPreview(b.dataset.ck); });

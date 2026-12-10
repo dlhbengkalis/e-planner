@@ -25,11 +25,12 @@
 
   // Isi lampiran sebuah PK untuk tahun y
   EP.pkBuild = function (pk, y) {
+    const ya = y + EP.per(); // pagu: Renja-P bila periode perubahan dipilih
     const indRows = (n) => (n.inds.length ? n.inds : [null]).map((i) => ({ nama: i ? i.nama : '', target: i ? withUnit((i.targets || {})[y], i.satuan) : '' }));
     let sas = [], list = [], subs = [];
     if (pk.lampiran === 'program') {
       sas = EP.flat((n) => n.level === 'sasaran').map((n) => ({ text: n.kinerja, inds: indRows(n) }));
-      list = EP.flat((n) => n.level === 'program').map((n) => ({ name: nameOf(n), amount: EP.renjaEff(n, y) })).filter((r) => r.amount > 0);
+      list = EP.flat((n) => n.level === 'program').map((n) => ({ name: nameOf(n), amount: EP.renjaEff(n, ya) })).filter((r) => r.amount > 0);
     } else {
       subs = subsOf(pk, y);
       if (pk.lampiran === 'kegiatan') {
@@ -38,10 +39,10 @@
         const byK = (a, b) => String(a.kode || '').localeCompare(String(b.kode || ''), 'id', { numeric: true });
         progs.sort(byK); kegs.sort(byK);
         sas = progs.map((p) => ({ text: p.kinerja, inds: indRows(p) }));
-        list = kegs.map((k) => ({ name: nameOf(k), amount: subs.filter((s) => s.parent === k).reduce((a, s) => a + EP.renjaEff(s, y), 0) })).filter((r) => r.amount > 0);
+        list = kegs.map((k) => ({ name: nameOf(k), amount: subs.filter((s) => s.parent === k).reduce((a, s) => a + EP.renjaEff(s, ya), 0) })).filter((r) => r.amount > 0);
       } else {
         sas = subs.map((s) => ({ text: s.kinerja || nameOf(s), inds: indRows(s) }));
-        list = subs.map((s) => ({ name: nameOf(s), amount: EP.renjaEff(s, y), fb: EP.renjaFallback(s, y) })).filter((r) => r.amount > 0);
+        list = subs.map((s) => ({ name: nameOf(s), amount: EP.renjaEff(s, ya), fb: EP.renjaFallback(s, ya) })).filter((r) => r.amount > 0);
       }
     }
     return { sas, list, total: list.reduce((a, r) => a + r.amount, 0), nSub: subs.length };
@@ -95,7 +96,7 @@
   EP.pkPagesHtml = function (pk, y) {
     const s = EP.state.settings, a = atasanOf(pk), tgl = pk.tanggal || 'Januari ' + y, d = EP.pkBuild(pk, y), p1 = who(pk, 'p1');
     const row = (lbl, v, b) => `<tr><td class="a">${lbl}</td><td class="b">:</td><td class="c">${b ? `<b>${esc(v || '')}</b>` : esc(v || '')}</td></tr>`;
-    const cover = `<section class="pg"><div class="bd"></div><img class="lg" src="${logoUrl()}" alt=""><div class="t1">PERJANJIAN KINERJA TAHUN ${esc(y)}</div>
+    const cover = `<section class="pg"><div class="bd"></div><img class="lg" src="${logoUrl()}" alt=""><div class="t1">PERJANJIAN KINERJA ${EP.per() ? 'PERUBAHAN ' : ''}TAHUN ${esc(y)}</div>
       <div class="c1"><p class="in">Dalam rangka mewujudkan manajemen pemerintahan yang efektif, transparan dan akuntabel serta berorientasi pada hasil, kami yang bertanda tangan di bawah ini :</p>
       <table class="id">${row('Nama', p1.nama, true)}${row('NIP', p1.nip)}${row('Pangkat/Gol', p1.pangkat)}${row('Jabatan', p1.jabatan)}</table>
       <p>Selanjutnya disebut PIHAK PERTAMA.</p>
@@ -106,7 +107,7 @@
       <p style="margin:0">&nbsp;</p>${sigBlock(a, p1, tgl)}</div></section>`;
     const L = pk.lampiran, inst = String(s.nama_instansi || '').toUpperCase();
     const kabu = (inst.match(/KABUPATEN .*/) || [''])[0], dinas = inst.replace(/ KABUPATEN .*/, '');
-    const head = [`PERJANJIAN KINERJA TAHUN ${y}`, dinas, L === 'program' ? kabu : (pk.unit ? String(pk.unit).toUpperCase() : kabu)].filter(Boolean);
+    const head = [`PERJANJIAN KINERJA ${EP.per() ? 'PERUBAHAN ' : ''}TAHUN ${y}`, dinas, L === 'program' ? kabu : (pk.unit ? String(pk.unit).toUpperCase() : kabu)].filter(Boolean);
     const lblS = pk.sasaran_label || (L === 'program' ? 'SASARAN STRATEGIS' : L === 'kegiatan' ? 'SASARAN' : 'SASARAN SUB KEGIATAN');
     const rows = lampRows(pk, y, d).map((x) => { const n = x.inds.length; return x.inds.map((i, k) => `<tr class="dt">${k === 0 ? `<td class="c" rowspan="${n}">${esc(x.no)}</td><td rowspan="${n}">${esc(x.text)}</td>` : ''}<td>${esc(i.nama)}</td><td class="c">${esc(i.target)}</td></tr>`).join(''); }).join('') || '<tr class="dt"><td colspan="4" class="c">Belum ada data.</td></tr>';
     const lblL = L === 'program' ? 'PROGRAM' : L === 'kegiatan' ? 'KEGIATAN' : 'SUB KEGIATAN';
@@ -136,16 +137,16 @@
     const other = [...new Set((EP.state.pk || []).map((p) => String(p.tahun)))].filter((t) => t !== String(y));
     const assigned = new Set((EP.state.pkSub || []).filter((r) => String(r.tahun) === String(y)).map((r) => r.node_id));
     const allSubs = EP.flat((n) => n.level === 'subkegiatan');
-    const free = allSubs.filter((s) => !assigned.has(s.id) && EP.renjaEff(s, y) > 0), freeSum = free.reduce((a, s) => a + EP.renjaEff(s, y), 0);
+    const yk = y + EP.per(), free = allSubs.filter((s) => !assigned.has(s.id) && EP.renjaEff(s, yk) > 0), freeSum = free.reduce((a, s) => a + EP.renjaEff(s, yk), 0);
     const fb = allSubs.filter((s) => EP.renjaFallback(s, y));
-    const progTot = EP.flat((n) => n.level === 'program').reduce((a, p) => a + EP.renjaEff(p, y), 0), matrikTot = EP.flat((n) => n.level === 'program').reduce((a, p) => a + (p.paguTotal[y] || 0), 0);
+    const progTot = EP.flat((n) => n.level === 'program').reduce((a, p) => a + EP.renjaEff(p, yk), 0), matrikTot = EP.flat((n) => n.level === 'program').reduce((a, p) => a + (p.paguTotal[y] || 0), 0);
     // blok eselon berwarna (diklik membuka form edit; bagi pembaca membuka pratinjau)
     const ESL = { program: ['ES. II', '#DC2626'], kegiatan: ['ES. III', '#16A34A'], subkegiatan: ['ES. IV/JF', '#CA8A04'] };
     const TD = 'padding-top:4px;padding-bottom:4px;vertical-align:middle';
     const rows = list.map((p) => { const a = atasanOf(p), w = who(p, 'p1'), e = ESL[p.lampiran] || ESL.subkegiatan; return `<tr${canEdit ? ` draggable="true" data-row="${p.id}" style="cursor:grab"` : ''}><td style="${TD};white-space:nowrap">${canEdit ? '<span class="muted" title="Seret untuk mengubah urutan" style="margin-right:6px">⋮⋮</span>' : ''}<span class="md-pill" ${canEdit ? `data-pe="${p.id}"` : `data-pv="${p.id}"`} style="--c:${e[1]};cursor:pointer" title="${canEdit ? 'Edit PK' : 'Pratinjau'}">${e[0]}</span></td><td style="${TD};white-space:nowrap"><b>${esc(w.nama || '')}</b></td><td style="${TD};font-size:12.5px">${esc(w.jabatan || '—')}</td>
       <td style="${TD};white-space:nowrap;text-align:right"><button class="btn sm" data-pv="${p.id}" style="padding:3px 9px">${EP.icon('open')} Pratinjau</button></td></tr>`; }).join('');
     view.innerHTML = `
-      <div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Perjanjian Kinerja Tahun ${y}</h3><div class="spacer"></div>
+      <div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Perjanjian Kinerja ${EP.per() ? 'Perubahan ' : ''}Tahun ${y}</h3><div class="spacer"></div>
         ${canEdit ? `<button class="btn sm primary" id="pk-add">${EP.icon('plus')} Tambah PK</button>${!list.length && other.length ? `<button class="btn sm" id="pk-copy">Salin dari tahun ${other[other.length - 1]}</button>` : ''}` : ''}</div>
         <div class="card-b" style="padding-top:0"><p class="muted" style="font-size:13px;line-height:1.55;margin:0 0 10px">Sasaran, indikator, dan target diambil dari Cascading/Renstra tahun ${y}; anggaran dari Renja (kosong → pagu Renstra). Setiap PK terdiri dari halaman pernyataan dan lampiran. Di dialog cetak pilih <b>Simpan sebagai PDF</b>, ukuran A4.</p>
         <div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:90px">Eselon</th><th>Nama Pejabat</th><th>Jabatan</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="4" class="muted" style="text-align:center;padding:26px">Belum ada PK untuk tahun ${y}.</td></tr>`}</tbody></table></div></div></div>
@@ -221,7 +222,7 @@
           };
           // daftar sub kegiatan seperti Rencana Aksi: baris bernomor + hapus, ditambah lewat tombol Tambah
           const drawSubs = () => {
-            $('#k-sl').innerHTML = sel.length ? sel.map((id, k) => { const s2 = EP.model.byId.get(id); return s2 ? `<div class="ra-it" style="align-items:center"><span class="ra-no">${k + 1}.</span><span style="flex:1;font-size:13px">${esc(nameOf(s2))} <span class="muted">· Rp ${rpn(EP.renjaEff(s2, y))}</span></span><button type="button" class="icon-btn danger" data-sr="${id}" title="Hapus dari PK ini">${EP.icon('trash')}</button></div>` : ''; }).join('') : '<p class="muted" style="font-size:13px;margin:0 0 6px">Belum ada sub kegiatan.</p>';
+            $('#k-sl').innerHTML = sel.length ? sel.map((id, k) => { const s2 = EP.model.byId.get(id); return s2 ? `<div class="ra-it" style="align-items:center"><span class="ra-no">${k + 1}.</span><span style="flex:1;font-size:13px">${esc(nameOf(s2))} <span class="muted">· Rp ${rpn(EP.renjaEff(s2, y + EP.per()))}</span></span><button type="button" class="icon-btn danger" data-sr="${id}" title="Hapus dari PK ini">${EP.icon('trash')}</button></div>` : ''; }).join('') : '<p class="muted" style="font-size:13px;margin:0 0 6px">Belum ada sub kegiatan.</p>';
             const left = subs.filter((s2) => !sel.includes(s2.id));
             const groups = new Map(); left.forEach((s2) => { const k = s2.parent; const key = k ? k.id : 0; if (!groups.has(key)) groups.set(key, { k, items: [] }); groups.get(key).items.push(s2); });
             $('#k-sa').innerHTML = '<option value="">— pilih sub kegiatan —</option>' + [...groups.values()].map((g) => `<optgroup label="${esc(((g.k && g.k.kode) || '') + ' ' + (g.k ? nameOf(g.k) : ''))}">${g.items.map((s2) => `<option value="${s2.id}">${esc(nameOf(s2))}${owner.has(s2.id) ? ' · saat ini: ' + esc(owner.get(s2.id)) : ''}</option>`).join('')}</optgroup>`).join('');
