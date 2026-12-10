@@ -61,7 +61,7 @@
 
   /* ================= MENU SAKIP (pengisian) ================= */
   const curTw = () => String(Math.min(4, Math.max(1, Math.ceil((new Date().getMonth() + 1) / 3))));
-  const V = { tab: 'kin', lv: 'sasaran', q: '', keg: null, tw: curTw() };
+  const V = { tab: 'rea', lv: 'sasaran', q: '', keg: null, tw: curTw() };
   const LVOPT = [['tujuan', 'Tujuan'], ['sasaran', 'Sasaran'], ['program', 'Program'], ['kegiatan', 'Kegiatan'], ['subkegiatan', 'Sub Kegiatan'], ['', 'Semua level']];
   const fmt2 = (v) => (v == null || !isFinite(v) ? '-' : v === 0 ? '-' : v.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   const fmtQ = (v) => (v == null || !isFinite(v) ? '-' : v.toLocaleString('id-ID', { maximumFractionDigits: 2 }));
@@ -101,8 +101,7 @@
     const TABS = [['kin', 'Kinerja (Indikator)'], ['ang', 'Anggaran (Sub Kegiatan)'], ['rea', 'Realisasi (per Kegiatan)']];
     const filt = V.tab === 'rea' ? '' : `<div class="sk-top">${V.tab === 'kin' ? `<select class="input sm12" id="sk-lv" style="width:140px">${LVOPT.map(([v, t]) => `<option value="${v}"${V.lv === v ? ' selected' : ''}>${t}</option>`).join('')}</select>` : ''}<input class="input sm12" id="sk-q" style="width:300px" value="${esc(V.q)}" placeholder="Cari Kode/Uraian/Indikator" autocomplete="off"></div>`;
     view.innerHTML = `${SK_CSS}<div class="card">
-      <div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>SAKIP ${EP.per() ? 'Perubahan ' : ''}Tahun ${esc(y)}</h3><div class="spacer"></div>
-        <div class="sk-seg" id="sk-tabs">${TABS.map(([k, t]) => `<button data-t="${k}" class="${V.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+      <div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Realisasi ${EP.per() ? 'Perubahan ' : ''}Tahun ${esc(y)}</h3><div class="spacer"></div></div>
       <div class="card-b" style="padding-top:12px">${filt}<div id="sk-body"></div></div></div>`;
     const body = view.querySelector('#sk-body');
     const inp = (kind, id, f, tw, v, cls) => `<input class="input sk-in ${cls || ''}" data-kind="${kind}" data-id="${id}" data-f="${f}" data-tw="${tw}" value="${esc(v)}"${dis}>`;
@@ -160,30 +159,63 @@
       body.querySelector('#sk-tw').onchange = (e) => { V.tw = e.target.value; drawRea(); };
       body.querySelectorAll('[data-ed]').forEach((b) => (b.onclick = () => editRea(EP.model.byId.get(+b.dataset.ed), tw)));
     };
+    // Form realisasi fisik & keuangan per triwulan (isian per triwulan; persentase kumulatif)
     const editRea = (s, tw) => {
-      const twl = TWL[tw], rv = get(rowN(y, s), 'r', tw);
-      EP.modal({
-        title: `Realisasi s.d. ${twl} — ${esc(nm(s))}`,
-        body: `<div class="field"><label>Anggaran (pagu) ${esc(y)}</label><input class="input" value="${fmt(paguN(s, y))}" disabled></div>
-          <div class="field"><label>Realisasi keuangan s.d. ${twl} (Rp)</label><input class="input" id="ra-k" value="${esc(fmtV(rv))}" inputmode="numeric"></div>
-          ${s.inds.map((i) => `<div class="field"><label>Realisasi fisik s.d. ${twl}: ${esc(i.nama)} <span class="muted">(target ${esc(wu(annual(i, y), i.satuan))})</span></label><input class="input" data-ri="${i.id}" value="${esc(rI(y, i, tw))}"></div>`).join('') || '<p class="muted">Sub kegiatan ini belum memiliki indikator (volume fisik).</p>'}
+      const ROM = ['I', 'II', 'III', 'IV'], i = s.inds[0], sat = i ? i.satuan || '' : '';
+      const vol = i ? pn(annual(i, y)) : null, ang = paguN(s, y);
+      const cumOf = (getK) => { let prev = 0; return TW.map((k) => { const c = getK(k); if (c == null) return ''; const e = c - prev; prev = c; return e; }); };
+      const eF = i ? cumOf((k) => pn(rI(y, i, k))) : TW.map(() => ''), eK = cumOf((k) => pn(get(rowN(y, s), 'r', k)));
+      const nF = (v) => (v === '' || v == null ? '' : v.toLocaleString('id-ID', { maximumFractionDigits: 2 }));
+      const nK = (v) => (v === '' || v == null ? '' : Math.round(v).toLocaleString('id-ID'));
+      const p2 = (v) => (v == null || !isFinite(v) ? '0,00%' : v.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%');
+      const st = `<style>.rf td,.rf th{padding:5px 8px;border-bottom:1px solid var(--line-2)}.rf th{background:#F8FAFC;font-size:12.5px;color:#475569;text-align:right;font-weight:600}.rf th:first-child{text-align:left}.rf td{text-align:right}.rf td:first-child{text-align:left}
+        .rf input{width:100%;text-align:right;height:34px}.rf tr.cur td{background:#FEF3C7;color:#92400E}.rf tr.cur input{border-color:#F59E0B}
+        .rf tr.a td{background:#EFF6FF;color:#1D4ED8;font-weight:700}.rf tr.re td{background:#F0FDF4;color:#15803D;font-weight:700}.rf tr.si td{background:#FEF2F2;color:#B91C1C;font-weight:700}</style>`;
+      const m = EP.modal({
+        title: 'Realisasi Fisik dan Keuangan', size: 'lg',
+        body: `${st}<div style="margin-bottom:10px;font-size:13px"><b>${esc(nm(s))}</b> <span class="muted">${esc(s.kode || '')}</span></div>
+          <table class="rf" style="width:100%;border-collapse:collapse"><thead><tr><th style="width:110px">Triwulan</th><th>Realisasi Fisik${sat ? ' (' + esc(sat) + ')' : ''}</th><th>Realisasi Keuangan (Rp)</th><th style="width:100px">Fisik (%)</th><th style="width:100px">Keu (%)</th></tr></thead>
+          <tbody>${TW.map((k, x) => `<tr class="${k === tw ? 'cur' : ''}"><td>Triwulan ${ROM[x]}</td><td><input class="input" data-ef="${x}" value="${esc(nF(eF[x]))}" placeholder="-"${i ? '' : ' disabled'}${dis}></td><td><input class="input" data-ek="${x}" value="${esc(nK(eK[x]))}" placeholder="-" inputmode="numeric"${dis}></td><td data-pf="${x}"></td><td data-pk="${x}"></td></tr>`).join('')}
+          <tr class="a"><td>Anggaran</td><td>${vol == null ? '-' : esc(nF(vol) + (sat ? ' ' + sat : ''))}</td><td>${fmt2(ang)}</td><td></td><td></td></tr>
+          <tr class="re"><td>Realisasi</td><td id="rf-rf"></td><td id="rf-rk"></td><td id="rf-pf"></td><td id="rf-pk"></td></tr>
+          <tr class="si"><td>Sisa</td><td id="rf-sf"></td><td id="rf-sk"></td><td></td><td></td></tr></tbody></table>
+          <p class="muted" style="font-size:12.5px;margin:8px 0 0">Isi realisasi masing-masing triwulan (bukan kumulatif); persentase dihitung kumulatif. ${i ? '' : 'Sub kegiatan ini belum memiliki indikator, sehingga realisasi fisik tidak dapat diisi.'}</p>
           <div class="err" id="ra-e"></div>`,
-        foot: '<button class="btn" data-close>Batal</button><button class="btn primary" id="ra-ok">Simpan</button>',
-        onMount: (m) => {
-          const k = m.el.querySelector('#ra-k'); k.addEventListener('input', () => { const d = k.value.replace(/\D/g, ''); k.value = d ? Number(d).toLocaleString('id-ID') : ''; });
-          m.el.querySelector('#ra-ok').onclick = () => queue(async () => {
+        foot: '',
+        onMount: (mm) => {
+          const $ = (q2) => mm.el.querySelector(q2);
+          const f = mm.el.querySelector('.modal-f'); if (f) f.style.display = 'none';
+          if (ed) { const b = document.createElement('button'); b.className = 'btn primary'; b.id = 'ra-ok'; b.textContent = 'Simpan'; const h = mm.el.querySelector('.modal-h'); h.insertBefore(b, h.querySelector('[data-close]')); }
+          const rd = (sel) => [...mm.el.querySelectorAll(sel)].map((el) => { const v = el.value.trim(); return v === '' ? null : pn(el.value); });
+          const calc = () => {
+            const F = rd('[data-ef]'), Kk = rd('[data-ek]'); let cf = 0, ck = 0;
+            TW.forEach((k, x) => { cf += F[x] || 0; ck += Kk[x] || 0; $(`[data-pf="${x}"]`).textContent = p2(vol ? (cf / vol) * 100 : null); $(`[data-pk="${x}"]`).textContent = p2(ang ? (ck / ang) * 100 : null); });
+            $('#rf-rf').textContent = nF(cf) + (sat ? ' ' + sat : ''); $('#rf-rk').textContent = fmt2(ck) === '-' ? '0,00' : fmt2(ck);
+            $('#rf-pf').textContent = p2(vol ? (cf / vol) * 100 : null); $('#rf-pk').textContent = p2(ang ? (ck / ang) * 100 : null);
+            $('#rf-sf').textContent = vol == null ? '-' : nF(vol - cf) + (sat ? ' ' + sat : ''); $('#rf-sk').textContent = fmt2(ang - ck) === '-' ? '0,00' : fmt2(ang - ck);
+            return { F, Kk };
+          };
+          mm.el.querySelectorAll('[data-ek]').forEach((el) => el.addEventListener('input', () => { const d = el.value.replace(/\D/g, ''); el.value = d ? Number(d).toLocaleString('id-ID') : ''; }));
+          mm.el.addEventListener('input', calc); calc();
+          const ok = $('#ra-ok');
+          if (ok) ok.onclick = () => queue(async () => {
+            ok.disabled = true;
             try {
-              const d = k.value.replace(/\D/g, ''); await saveCell(y, 'n', s.id, 'r', tw, d ? String(Number(d)) : '');
-              for (const el of m.el.querySelectorAll('[data-ri]')) await saveCell(y, 'i', +el.dataset.ri, 'r', tw, el.value.trim());
-              m.close(); EP.toast('Realisasi tersimpan'); drawRea();
-            } catch (err) { m.el.querySelector('#ra-e').textContent = err.message; }
+              const { F, Kk } = calc(); let cf = 0, ck = 0;
+              for (let x = 0; x < 4; x++) {
+                const k = TW[x];
+                if (Kk[x] == null) await saveCell(y, 'n', s.id, 'r', k, ''); else { ck += Kk[x]; await saveCell(y, 'n', s.id, 'r', k, String(Math.round(ck))); }
+                if (i) { if (F[x] == null) await saveCell(y, 'i', i.id, 'r', k, ''); else { cf += F[x]; await saveCell(y, 'i', i.id, 'r', k, String(Math.round(cf * 100) / 100).replace('.', ',')); } }
+              }
+              mm.close(); EP.toast('Realisasi tersimpan'); drawRea();
+            } catch (err) { $('#ra-e').textContent = err.message; ok.disabled = false; }
           });
         }
       });
+      return m;
     };
     const draw = () => (V.tab === 'kin' ? drawKin() : V.tab === 'ang' ? drawAng() : drawRea());
     draw();
-    view.querySelector('#sk-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; V.tab = b.dataset.t; EP.views.sakip(view); });
     const lvS = view.querySelector('#sk-lv'); if (lvS) lvS.onchange = () => { V.lv = lvS.value; draw(); };
     const qI = view.querySelector('#sk-q'); let tq; if (qI) qI.addEventListener('input', (e) => { clearTimeout(tq); tq = setTimeout(() => { V.q = e.target.value; draw(); }, 180); });
     body.addEventListener('input', (e) => { const t = e.target; if (t.matches('.sk-in.w')) { const d = String(t.value).replace(/\D/g, ''); t.value = d ? Number(d).toLocaleString('id-ID') : ''; } });
