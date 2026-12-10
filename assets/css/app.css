@@ -760,6 +760,8 @@ select.md-in{padding-right:28px}
 
 .yr-w{display:flex;align-items:center;gap:6px}
 .yr-chip{font-size:16px;color:#0E7A4F;background:#D5F5E6;padding:6px 14px;border:1px solid #A7E8C9}
-.yr-chip select{font-size:16px;color:#0E7A4F;font-weight:700}
+.yr-chip select{font-size:16px;color:#0E7A4F;font-weight:700;border:0 !important;box-shadow:none;outline:none;cursor:pointer;-webkit-appearance:none;-moz-appearance:none;appearance:none;padding:0 18px 0 2px;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230E7A4F' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 2px center}
+.yr-chip select:focus,.yr-chip select:hover,.yr-chip select:focus-visible{border:0 !important;outline:none;box-shadow:none}
+.yr-chip select option{color:#0f172a;background:#fff;font-weight:400}
 .per-add{width:32px;height:32px;border-radius:999px;border:1px solid #A7E8C9;background:#D5F5E6;color:#0E7A4F;font-size:20px;font-weight:700;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
 .per-add:hover{background:#B9EDD5}.per-add.hidden{display:none}
