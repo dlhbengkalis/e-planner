@@ -29,16 +29,35 @@
         <span class="muted" id="pg-n" style="font-size:12.5px"></span><div class="grow"></div>
         ${canEdit ? `<label class="btn sm" title="Impor data ASN dari Excel (cocok berdasarkan NIP)" style="cursor:pointer">${EP.icon('upload')} Impor Excel<input type="file" id="pg-imp" accept=".xlsx,.xls" hidden></label><button class="sp-primary" id="pg-add">${EP.icon('plus')} Pegawai</button>` : ''}</div>
       <div class="re-tabs"><span class="re-stat" style="margin-left:0">Sumber dropdown pihak pertama/kedua pada menu Perjanjian Kinerja. Mengubah NIP, pangkat/gol, atau jabatan di sini otomatis berlaku pada PK yang memakainya. Data pribadi (NIP, HP, email) hanya tersimpan di database, tidak di repositori.</span></div>
-      <div class="sp-wrap"><table class="sp-tbl"><thead><tr><th class="c" style="width:44px">No</th><th style="white-space:nowrap">Nama / NIP</th><th style="white-space:nowrap">Pangkat/Golongan</th><th>Jabatan / Sub Unit Kerja</th><th class="sp-act"></th></tr></thead><tbody id="pg-b"></tbody></table></div></div>`;
+      <style>#pg-t td{padding-top:3px;padding-bottom:3px;line-height:1.3}#pg-t td div{line-height:1.25}#pg-t tr.drag{opacity:.45}.pg-h{cursor:grab;color:var(--muted);user-select:none;letter-spacing:-2px}</style>
+      <div class="sp-wrap"><table class="sp-tbl" id="pg-t"><thead><tr>${canEdit ? '<th style="width:22px"></th>' : ''}<th class="c" style="width:44px">No</th><th style="white-space:nowrap">Nama / NIP</th><th style="white-space:nowrap">Pangkat/Golongan</th><th>Jabatan / Sub Unit Kerja</th><th class="sp-act"></th></tr></thead><tbody id="pg-b"></tbody></table></div></div>`;
     const body = view.querySelector('#pg-b');
     const draw = () => {
       const q = S.q.trim().toLowerCase();
       const list = all.filter((g) => (!S.unit || g.sub_unit === S.unit) && (!q || [g.nama, g.nip, g.jabatan, g.sub_unit, g.pangkat].some((x) => x && String(x).toLowerCase().includes(q))));
       view.querySelector('#pg-n').textContent = `${list.length} dari ${all.length} pegawai`;
-      body.innerHTML = list.map((g, i) => `<tr${g.aktif === false ? ' style="opacity:.55"' : ''}><td class="c">${i + 1}</td><td style="white-space:nowrap"><b>${esc(g.nama)}</b><div class="muted mono" style="font-size:12px">${esc(g.nip || '—')}</div></td><td style="white-space:nowrap">${esc(g.pangkat || '—')}${g.golongan ? ' (' + esc(String(g.golongan).replace(/[()]/g, '').trim()) + ')' : ''}</td><td style="min-width:260px">${esc(g.jabatan)}<div class="muted" style="font-size:12px">${esc(g.sub_unit || '—')}</div></td>
-        <td class="sp-act">${canEdit ? `<button class="sp-ab" data-e="${g.id}" title="Edit">${EP.icon('edit')}</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="re-empty">Belum ada pegawai.</td></tr>';
+      body.innerHTML = list.map((g, i) => `<tr data-row="${g.id}"${canEdit ? ' draggable="true"' : ''}${g.aktif === false ? ' style="opacity:.55"' : ''}>${canEdit ? '<td class="pg-h" title="Seret ke atas/bawah untuk mengubah urutan">⋮⋮</td>' : ''}<td class="c" data-no>${i + 1}</td><td style="white-space:nowrap"><b>${esc(g.nama)}</b><div class="muted mono" style="font-size:12px">${esc(g.nip || '—')}</div></td><td style="white-space:nowrap">${esc(g.pangkat || '—')}${g.golongan ? ' (' + esc(String(g.golongan).replace(/[()]/g, '').trim()) + ')' : ''}</td><td style="min-width:260px">${esc(g.jabatan)}<div class="muted" style="font-size:12px">${esc(g.sub_unit || '—')}</div></td>
+        <td class="sp-act">${canEdit ? `<button class="sp-ab" data-e="${g.id}" title="Edit">${EP.icon('edit')}</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="${canEdit ? 6 : 5}" class="re-empty">Belum ada pegawai.</td></tr>`;
     };
     draw();
+    // seret baris ke atas/bawah: nomor langsung menyesuaikan, urutan disimpan ke database
+    let drag = null;
+    if (canEdit) {
+      body.addEventListener('dragstart', (e) => { drag = e.target.closest('tr[data-row]'); if (!drag) return; drag.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', drag.dataset.row); } catch (_) { } });
+      body.addEventListener('dragover', (e) => { const tr = e.target.closest('tr[data-row]'); if (!drag || !tr || tr === drag) return; e.preventDefault(); const r = tr.getBoundingClientRect(); body.insertBefore(drag, e.clientY > r.top + r.height / 2 ? tr.nextSibling : tr); body.querySelectorAll('[data-no]').forEach((td, i) => { td.textContent = i + 1; }); });
+      body.addEventListener('dragend', async () => {
+        if (!drag) return; drag.classList.remove('drag'); drag = null;
+        const vis = [...body.querySelectorAll('tr[data-row]')].map((t) => +t.dataset.row), set = new Set(vis);
+        const slots = all.map((g, i) => (set.has(g.id) ? i : -1)).filter((i) => i >= 0), order = all.slice();
+        slots.forEach((s, k) => { order[s] = find(vis[k]); });
+        const ch = order.map((g, i) => ({ g, u: i + 1 })).filter((x) => +x.g.urutan !== x.u);
+        if (!ch.length) return;
+        try {
+          for (const x of ch) { const { error } = await EP.sb.from('ep_pegawai').update({ urutan: x.u }).eq('id', x.g.id); if (error) throw new Error(error.message); x.g.urutan = x.u; }
+          all.sort((a, b) => a.urutan - b.urutan || a.id - b.id); EP.toast('Urutan pegawai disimpan');
+        } catch (err) { EP.toast(err.message, true); await EP.refresh(); }
+      });
+    }
     const find = (id) => all.find((g) => g.id === +id);
     const form = (g) => {
       const c = g || { urutan: all.length + 1, aktif: true };

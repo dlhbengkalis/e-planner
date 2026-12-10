@@ -141,14 +141,14 @@ const lines = (d, more, own, kind) => {
         </div>
       </div>
       <div class="md-card md-tbl-card">
-        <div class="md-note" id="rj-stat" style="padding-bottom:0">${P ? `Renja Perubahan (Renja-P) ${y}. Pagu Renja-P diisi per sub kegiatan; bila kosong memakai pagu Renja ${y}. Struktur` : `Renja ${y}${y2 ? ` · prakiraan maju ${y2}` : ''}. Struktur`}, indikator, dan target sama dengan Renstra/Cascading (satu data). Pagu Renja diisi per sub kegiatan dan menjadi dasar PK; kolom Renstra hanya acuan.</div>
+        <div class="md-note" id="rj-stat" style="padding-bottom:0;display:none"></div>
         <div class="sp-wrap" id="rj-wrap" style="margin-top:10px"><table class="sp-tbl sp-mx" id="rj-tbl"></table></div>
         <div class="md-foot"><span id="rj-count"></span></div>
       </div></div>
       <div class="card isi-detail re-panel" id="rj-panel" style="display:none"></div>`;
     view.classList.add('re-layout');
     const wrap = view.querySelector('#rj-wrap'), tbl = view.querySelector('#rj-tbl'), stat = view.querySelector('#rj-stat');
-    const say = (m, bad) => { stat.textContent = m; stat.classList.toggle('bad', !!bad); };
+    const say = (m, bad) => { stat.textContent = m; stat.style.display = m ? '' : 'none'; stat.classList.toggle('bad', !!bad); };
 
     const matchSet = () => {
       const q = R.q.trim().toLowerCase(); if (!q && !R.tj) return null; const keep = new Set();
