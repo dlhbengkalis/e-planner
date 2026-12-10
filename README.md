@@ -6,17 +6,9 @@ Aplikasi web perencanaan kinerja: **Pohon Kinerja** atas → bawah
 **Uji Keselarasan** (17 aturan otomatis, indikatif) dan **Cetak & Ekspor** (Excel, PNG/SVG, cetak A3, cadangan JSON).
 
 ## Arsitektur
-- Semua di **Hostinger** (`eplanner.dlhbengkalis.id`): frontend statis (JS vanilla; d3 & SheetJS dari jsDelivr + SRI) dan API **PHP + MySQL** di `api/index.php`.
-- Skema database: `api/schema.sql` (dibuat otomatis oleh rute `_migrate`). Akses web ke file ini diblokir `.htaccess`.
-- Deployment: repo ini di-*pull* langsung ke `public_html` (cabang `main`).
-
-## Konfigurasi server (tidak ada di repo)
-`api/index.php` membaca konfigurasi dari file pertama yang ditemukan:
-1. `../../eplanner-config.php` — di luar `public_html` (disarankan), atau
-2. `_private/config.php` — di dalam `public_html`, diblokir `.htaccess`.
-
-File itu mengembalikan array PHP berisi `db_host`, `db_port`, `db_name`, `db_user`, `db_pass` (opsional `migrate_token`).
-**Jangan pernah commit file konfigurasi** — sudah tercantum di `.gitignore`.
+- Frontend statis di **GitHub Pages** (`eplanner.dlhbengkalis.id`, lihat `CNAME`); JS vanilla, d3, SheetJS & supabase-js dari jsDelivr + SRI.
+- Backend **Supabase** (Postgres + Auth, RLS, fungsi RPC). Tambahan indikator & PJ Master: `supabase/migrasi_master_indikator.sql`; skema awal ada di riwayat git.
+- Kunci di `assets/js/config.js` adalah *publishable key* (memang publik); akses data dijaga Row Level Security.
 
 ## Pengguna & peran
 Pengguna mendaftar sendiri dari halaman masuk; akun **tidak aktif** sampai admin mengaktifkan dan memberi peran di menu Pengaturan.
