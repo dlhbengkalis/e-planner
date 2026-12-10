@@ -192,7 +192,7 @@ const lines = (d, more, own, kind) => {
           </div>
         </div>
         <div class="md-card md-tbl-card" id="re-tcard">
-          <div class="md-note" id="re-stat" style="padding-bottom:0">Baris hanya menampilkan kode dan nama. Klik Detail untuk melihat baseline, target per tahun, pagu, dan penanggung jawab; Edit untuk mengubahnya. Data sama dengan Pohon Kinerja dan Pengisian Cascading.</div>
+          <div class="md-note" id="re-stat" style="padding-bottom:0">Baris hanya menampilkan kode dan nama. Klik label level berwarna (Program/Kegiatan/Sub Kegiatan) untuk membuka form: baseline, target per tahun, pagu, dan penanggung jawab. Data sama dengan Pohon Kinerja dan Pengisian Cascading.</div>
           <div class="sp-wrap" id="re-wrap" style="margin-top:10px"><table class="sp-tbl sp-mx" id="re-tbl"></table></div>
           <div class="md-foot"><span id="re-count"></span><div class="md-pg"><button id="re-prev">« Sebelumnya</button><b id="re-pgn"></b><button id="re-next">Selanjutnya »</button></div></div>
         </div>
@@ -320,7 +320,7 @@ const lines = (d, more, own, kind) => {
     };
     tbl.addEventListener('click', async (e) => {
       const b = e.target.closest('button');
-      if (!b) { if (e.target.closest('a,input,select,textarea')) return; const tr = e.target.closest('tr[data-id]'); if (tr) { R.sel = +tr.dataset.id; R.ro = !canEdit; R.scroll = wrap.scrollTop; draw(); drawPanel(); } return; }
+      if (!b) { if (e.target.closest('a,input,select,textarea')) return; const tr = e.target.closest('.md-pill') && e.target.closest('tr[data-id]'); if (tr) { R.sel = +tr.dataset.id; R.ro = !canEdit; R.scroll = wrap.scrollTop; draw(); drawPanel(); } return; }
       if (b.dataset.tog) { const id = +b.dataset.tog; R.open.has(id) ? R.open.delete(id) : R.open.add(id); R.scroll = wrap.scrollTop; draw(); return; }
       if (b.dataset.add) { const n = EP.model.byId.get(+b.dataset.add); if (n && CHILD[n.level]) addNode(n.id, CHILD[n.level]); return; }
       if (b.dataset.ra) { const n = EP.model.byId.get(+b.dataset.ra); if (n) openRA(n); return; }

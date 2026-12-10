@@ -235,7 +235,7 @@ const lines = (d, more, own, kind) => {
     });
     tbl.addEventListener('click', async (e) => {
       const b = e.target.closest('button');
-      if (!b) { if (e.target.closest('a,input,select,textarea')) return; const tr = e.target.closest('tr[data-id]'); const n0 = tr && EP.model.byId.get(+tr.dataset.id); if (n0) { R.sel = n0.id; R.scroll = wrap.scrollTop; draw(); drawPanel(); } return; }
+      if (!b) { if (e.target.closest('a,input,select,textarea')) return; const tr = e.target.closest('.md-pill') && e.target.closest('tr[data-id]'); const n0 = tr && EP.model.byId.get(+tr.dataset.id); if (n0) { R.sel = n0.id; R.scroll = wrap.scrollTop; draw(); drawPanel(); } return; }
       if (b.dataset.tog) { const id = +b.dataset.tog; R.open.has(id) ? R.open.delete(id) : R.open.add(id); R.scroll = wrap.scrollTop; draw(); return; }
       const n = EP.model.byId.get(+(b.dataset.detail || b.dataset.edit || b.dataset.add || b.dataset.del)); if (!n) return;
       if (b.dataset.detail) return EP.views.editNode(n, null, { canEdit: false });
