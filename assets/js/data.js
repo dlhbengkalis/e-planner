@@ -117,6 +117,8 @@
       if ('pagu_renja' in b) row.pagu_renja = b.pagu_renja || {};
       if ('lokasi' in b) row.lokasi = nul(b.lokasi);
       if ('sumber_dana' in b) row.sumber_dana = nul(b.sumber_dana);
+      if ('volume' in b) { const v = parseFloat(String(b.volume == null ? '' : b.volume).replace(/\./g, '').replace(',', '.')); row.volume = isNaN(v) ? null : v; }
+      if ('satuan' in b) row.satuan = nul(b.satuan);
       let id = b.id;
       if (id) await q(sb.from('ep_nodes').update(row).eq('id', id));
       else id = (await q(sb.from('ep_nodes').insert(row).select('id').single())).id;
