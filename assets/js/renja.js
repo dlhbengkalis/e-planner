@@ -143,7 +143,7 @@ const lines = (d, more, own, kind) => {
       <div class="md-card md-tbl-card">
         <div class="md-note" id="rj-stat" style="padding-bottom:0">Renja ${y}${y2 ? ` · prakiraan maju ${y2}` : ''}. Struktur, indikator, dan target sama dengan Renstra/Cascading (satu data). Pagu Renja diisi per sub kegiatan dan menjadi dasar PK; kolom Renstra hanya acuan.</div>
         <div class="sp-wrap" id="rj-wrap" style="margin-top:10px"><table class="sp-tbl sp-mx" id="rj-tbl"></table></div>
-        <div class="md-foot"><span id="rj-count"></span><div class="md-pg"><button id="rj-prev">« Sebelumnya</button><b id="rj-pgn"></b><button id="rj-next">Selanjutnya »</button></div></div>
+        <div class="md-foot"><span id="rj-count"></span></div>
       </div></div>
       <div class="card isi-detail re-panel" id="rj-panel" style="display:none"></div>`;
     view.classList.add('re-layout');
@@ -184,19 +184,16 @@ const lines = (d, more, own, kind) => {
         out.push(rowHtml(n, d, open, kidsAll.length > 0, more, open && kids.length > 0));
         if (open) kids.forEach((c, i) => walk(c, d + 1, more.concat(i < kids.length - 1)));
       };
-      const pl = EP.flat((n) => n.level === 'program').filter((p) => !keep || keep.has(p.id));
-      const pages = Math.max(1, Math.ceil(pl.length / PAGE)); R.page = Math.min(Math.max(1, R.page), pages);
-      const pg = pl.slice((R.page - 1) * PAGE, R.page * PAGE);
+      const byKode = (a, b) => String(a.kode || '').localeCompare(String(b.kode || ''), 'id', { numeric: true }) || a.id - b.id;
+      const pl = EP.flat((n) => n.level === 'program').sort(byKode).filter((p) => !keep || keep.has(p.id)); // Program 01 paling atas
+      const pg = pl; // semua program ditampilkan (tanpa halaman)
       pg.forEach((p, i) => walk(p, 0, [i < pg.length - 1]));
       const progs = EP.flat((n) => n.level === 'program');
       const t1 = progs.reduce((a, p) => a + EP.renjaEff(p, y), 0), ta = progs.reduce((a, p) => a + (p.paguTotal[y] || 0), 0), t2 = y2 ? progs.reduce((a, p) => a + EP.renjaEff(p, y2), 0) : 0;
       const tot = `<tfoot><tr><td colspan="2">Jumlah</td><td class="n" id="rj-t1">${fmt(t1)}</td><td></td></tr></tfoot>`;
       tbl.innerHTML = head() + `<tbody>${out.join('') || `<tr><td colspan="4" class="re-empty">${keep ? 'Tidak ada baris yang cocok dengan filter.' : 'Belum ada program.'}</td></tr>`}</tbody>` + (out.length ? tot : '');
       wrap.scrollTop = R.scroll;
-      const from = pl.length ? (R.page - 1) * PAGE + 1 : 0, to = Math.min(pl.length, R.page * PAGE);
-      view.querySelector('#rj-count').textContent = `Menampilkan ${from}-${to} dari ${pl.length} program${keep ? ' (terfilter)' : ''}`;
-      view.querySelector('#rj-pgn').textContent = `Halaman ${R.page} dari ${pages}`;
-      view.querySelector('#rj-prev').disabled = R.page <= 1; view.querySelector('#rj-next').disabled = R.page >= pages;
+      view.querySelector('#rj-count').textContent = `${pl.length} program${keep ? ' (terfilter)' : ''}`;
     };
     const recalc = () => {
       tbl.querySelectorAll('[data-sum]').forEach((td) => {
@@ -276,10 +273,8 @@ const lines = (d, more, own, kind) => {
     let qt; view.querySelector('#rj-q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(apply, 180); });
     view.querySelector('#rj-apply').onclick = apply;
     view.querySelector('#rj-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') apply(); });
-    view.querySelector('#rj-prev').onclick = () => { R.page--; R.scroll = 0; draw(); };
-    view.querySelector('#rj-next').onclick = () => { R.page++; R.scroll = 0; draw(); };
     view.querySelector('#rj-xls').onclick = () => exportXlsx(y);
-    view.querySelector('#rj-prt').onclick = () => printIt(y);
+    view.querySelector('#rj-prt').onclick = () => (EP.cetakPreview ? EP.cetakPreview('renja02') : printIt(y));
     const cp = view.querySelector('#rj-copy');
     if (cp) cp.onclick = async () => {
       const subs = EP.flat((n) => EP.isLeaf(n) && SCOPE.includes(n.level)), yrs = [y].concat(y2 ? [y2] : []);
