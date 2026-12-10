@@ -60,13 +60,13 @@
   // Pilihan tahun di kanan atas; menu Renja/PK/SAKIP juga menampilkan periode perubahan (2026-P, ...)
   function yearSel() {
     const pr = EP.PER_ROUTES.includes(EP.state.route), pl = EP.perList(), cur = EP.state.year + (EP.per() ? '-P' : '');
-    $('#year-sel').innerHTML = EP.years().map((y) => [y].concat(pr && pl.includes(y) ? [y + '-P'] : [])).flat().map((v) => `<option value="${v}"${v === cur ? ' selected' : ''}>${v}</option>`).join('');
+    $('#year-sel').innerHTML = (pr ? EP.yearsExt() : EP.years()).map((y) => [y].concat(pr && pl.includes(y) ? [y + '-P'] : [])).flat().map((v) => `<option value="${v}"${v === cur ? ' selected' : ''}>${v}</option>`).join('');
     $('#per-add').classList.toggle('hidden', !(pr && EP.can('admin')));
     document.querySelector('.yr-w').style.display = EP.state.route === 'matrik' ? 'none' : '';
   }
   EP.yearSel = yearSel;
   function perDialog() {
-    const ys = EP.years();
+    const ys = EP.yearsExt();
     const draw = (m) => {
       const pl = EP.perList();
       m.el.querySelector('#pp-list').innerHTML = pl.length ? pl.map((y) => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><b style="flex:1;color:#0E7A4F">${y}-P</b><span class="muted" style="font-size:12.5px">Renja Perubahan ${y}</span><button class="icon-btn danger" data-rm="${y}" title="Hapus periode ini (pagu Renja-P yang sudah diisi tetap tersimpan)">${EP.icon('trash')}</button></div>`).join('') : '<p class="muted" style="margin:0">Belum ada periode perubahan.</p>';
@@ -98,7 +98,9 @@
     const path0 = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('?')[0];
     const path = path0 === 'renstra' ? 'matrik' : path0; // alamat lama #/renstra → #/matrik
     const r = ROUTES.find((x) => x.path === path && (!x.admin || EP.can('admin'))) || ROUTES[0];
-    EP.state.route = r.path; yearSel();
+    EP.state.route = r.path;
+    if (!EP.PER_ROUTES.includes(r.path) && !EP.years().includes(String(EP.state.year))) { EP.state.year = String(EP.state.settings.tahun_aktif || EP.years()[0]); EP.state.per = ''; EP.buildModel(); }
+    yearSel();
     $('#page-title').textContent = r.label;
     document.title = r.label + ' · e-planner';
     EP.$$('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.path === r.path));
