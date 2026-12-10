@@ -29,14 +29,14 @@
         <span class="muted" id="pg-n" style="font-size:12.5px"></span><div class="grow"></div>
         ${canEdit ? `<label class="btn sm" title="Impor data ASN dari Excel (cocok berdasarkan NIP)" style="cursor:pointer">${EP.icon('upload')} Impor Excel<input type="file" id="pg-imp" accept=".xlsx,.xls" hidden></label><button class="sp-primary" id="pg-add">${EP.icon('plus')} Pegawai</button>` : ''}</div>
       <div class="re-tabs"><span class="re-stat" style="margin-left:0">Sumber dropdown pihak pertama/kedua pada menu Perjanjian Kinerja. Mengubah NIP, pangkat/gol, atau jabatan di sini otomatis berlaku pada PK yang memakainya. Data pribadi (NIP, HP, email) hanya tersimpan di database, tidak di repositori.</span></div>
-      <div class="sp-wrap"><table class="sp-tbl"><thead><tr><th class="c" style="width:44px">No</th><th style="white-space:nowrap">Nama</th><th>NIP</th><th>Pangkat</th><th class="c">Gol.</th><th>Jabatan</th><th>Sub Unit Kerja</th><th class="sp-act"></th></tr></thead><tbody id="pg-b"></tbody></table></div></div>`;
+      <div class="sp-wrap"><table class="sp-tbl"><thead><tr><th class="c" style="width:44px">No</th><th style="white-space:nowrap">Nama / NIP</th><th style="white-space:nowrap">Pangkat/Golongan</th><th>Jabatan / Sub Unit Kerja</th><th class="sp-act"></th></tr></thead><tbody id="pg-b"></tbody></table></div></div>`;
     const body = view.querySelector('#pg-b');
     const draw = () => {
       const q = S.q.trim().toLowerCase();
       const list = all.filter((g) => (!S.unit || g.sub_unit === S.unit) && (!q || [g.nama, g.nip, g.jabatan, g.sub_unit, g.pangkat].some((x) => x && String(x).toLowerCase().includes(q))));
       view.querySelector('#pg-n').textContent = `${list.length} dari ${all.length} pegawai`;
-      body.innerHTML = list.map((g, i) => `<tr${g.aktif === false ? ' style="opacity:.55"' : ''}><td class="c">${i + 1}</td><td style="white-space:nowrap"><b>${esc(g.nama)}</b></td><td style="white-space:nowrap">${esc(g.nip || '—')}</td><td>${esc(g.pangkat || '—')}</td><td class="c">${esc(g.golongan || '—')}</td><td style="min-width:240px">${esc(g.jabatan)}</td><td style="min-width:200px">${esc(g.sub_unit || '—')}</td>
-        <td class="sp-act">${canEdit ? `<button class="sp-ab" data-e="${g.id}" title="Edit">${EP.icon('edit')}</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="re-empty">Belum ada pegawai.</td></tr>';
+      body.innerHTML = list.map((g, i) => `<tr${g.aktif === false ? ' style="opacity:.55"' : ''}><td class="c">${i + 1}</td><td style="white-space:nowrap"><b>${esc(g.nama)}</b><div class="muted mono" style="font-size:12px">${esc(g.nip || '—')}</div></td><td style="white-space:nowrap">${esc(g.pangkat || '—')}${g.golongan ? ' (' + esc(String(g.golongan).replace(/[()]/g, '').trim()) + ')' : ''}</td><td style="min-width:260px">${esc(g.jabatan)}<div class="muted" style="font-size:12px">${esc(g.sub_unit || '—')}</div></td>
+        <td class="sp-act">${canEdit ? `<button class="sp-ab" data-e="${g.id}" title="Edit">${EP.icon('edit')}</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="re-empty">Belum ada pegawai.</td></tr>';
     };
     draw();
     const find = (id) => all.find((g) => g.id === +id);

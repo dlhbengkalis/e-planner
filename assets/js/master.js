@@ -22,8 +22,7 @@
     view.innerHTML = `<div class="card">
       <div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Master Program / Kegiatan / Sub Kegiatan</h3><div class="spacer"></div>
         <div class="search" style="min-width:240px">${EP.icon('search')}<input class="input" id="ms-q" placeholder="Cari kode / nomenklatur / indikator…" value="${esc(M.q)}"></div>
-        ${canEdit ? `<button class="btn sm primary" id="ms-add">${EP.icon('plus')} Tambah</button><button class="btn sm" id="ms-imp">${EP.icon('upload')} Impor Excel</button><input type="file" id="ms-file" accept=".xlsx,.xls,.csv" style="display:none">` : ''}
-        <button class="btn sm" id="ms-tpl">${EP.icon('download')} ${list.length ? 'Ekspor' : 'Templat'} Excel</button></div>
+        ${canEdit ? `<button class="btn sm primary" id="ms-add">${EP.icon('plus')} Tambah</button>` : ''}</div>
       <div class="re-tabs" id="ms-tabs">${[['', 'Semua'], ['program', 'Program (' + cnt('program') + ')'], ['kegiatan', 'Kegiatan (' + cnt('kegiatan') + ')'], ['subkegiatan', 'Sub Kegiatan (' + cnt('subkegiatan') + ')']].map(([k, t]) => `<button data-t="${k}" class="${M.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div class="tbl-wrap" style="max-height:calc(100vh - 260px)"><table class="tbl ms-tbl"><thead><tr><th style="width:140px">Level</th><th style="width:170px">Kode</th><th>Nomenklatur</th></tr></thead><tbody id="ms-body"></tbody></table></div>
       <div class="card-b" id="ms-more" style="text-align:center"></div></div>`;
@@ -32,7 +31,7 @@
     const draw = () => {
       const q = M.q.trim().toLowerCase();
       const rows = list.filter((m) => (!M.tab || m.level === M.tab) && (!q || hit(m, q))).sort(cmpKode);
-      body.innerHTML = rows.slice(0, M.limit).map((m) => `<tr><td><span class="md-pill" data-e="${m.id}" style="--c:${EP.LEVEL_COLOR[m.level]};cursor:pointer" title="${canEdit ? 'Edit' : 'Lihat'}${(m.inds || []).length ? ' · ' + (m.inds || []).length + ' indikator' : ''}">${esc(LVL[m.level])}</span></td><td class="mono" style="font-weight:600">${esc(m.kode)}</td><td>${esc(m.nomenklatur)}</td></tr>`).join('') || `<tr><td colspan="3" class="muted" style="padding:24px;text-align:center">${list.length ? 'Tidak ada hasil.' : 'Master masih kosong. Tambah satu per satu atau impor dari Excel (kolom: Kode, Nomenklatur).'}</td></tr>`;
+      body.innerHTML = rows.slice(0, M.limit).map((m) => `<tr><td><span class="md-pill" data-e="${m.id}" style="--c:${EP.LEVEL_COLOR[m.level]};cursor:pointer" title="${canEdit ? 'Edit' : 'Lihat'}${(m.inds || []).length ? ' · ' + (m.inds || []).length + ' indikator' : ''}">${esc(LVL[m.level])}</span></td><td class="mono" style="font-weight:600">${esc(m.kode)}</td><td>${esc(m.nomenklatur)}</td></tr>`).join('') || `<tr><td colspan="3" class="muted" style="padding:24px;text-align:center">${list.length ? 'Tidak ada hasil.' : 'Master masih kosong. Klik Tambah untuk mengisi.'}</td></tr>`;
       more.innerHTML = rows.length > M.limit ? `<button class="btn sm" id="ms-more-b">Tampilkan lebih banyak (${rows.length - M.limit} lagi)</button>` : (rows.length ? `<span class="muted">${rows.length} data</span>` : '');
       const mb = view.querySelector('#ms-more-b'); if (mb) mb.onclick = () => { M.limit += 300; draw(); };
     };
@@ -95,7 +94,7 @@
     let tm; view.querySelector('#ms-q').oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => { M.q = e.target.value; M.limit = 200; draw(); }, 200); };
     const add = view.querySelector('#ms-add'); if (add) add.onclick = () => form(null);
     const HEAD = ['Kode', 'Nomenklatur', 'Level (opsional)', 'Penanggung Jawab', 'Indikator', 'Satuan', 'Jenis (Dampak/Outcome/Output)', 'Formula / Cara Ukur'];
-    view.querySelector('#ms-tpl').onclick = () => {
+    const tplB = view.querySelector('#ms-tpl'); if (tplB) tplB.onclick = () => {
       if (!window.XLSX) return EP.toast('Pustaka Excel belum termuat.', true);
       const data = [];
       if (list.length) list.slice().sort(cmpKode).forEach((m) => { const a = (m.inds || []).length ? m.inds : [null]; a.forEach((i, k) => data.push([m.kode, k ? '' : m.nomenklatur, k ? '' : LVL[m.level], k ? '' : m.pj || '', i ? i.nama : '', i ? i.satuan || '' : '', i && i.jenis ? JENIS[i.jenis] : '', i ? i.formula || '' : ''])); });
