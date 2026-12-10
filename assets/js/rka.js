@@ -162,13 +162,13 @@
   .sk-pick option,.sk-pick optgroup{color:#0f172a;background:#fff;font-weight:400}.sk-pick optgroup{font-weight:700}
   .sk-wrap{max-height:calc(100vh - 290px);overflow:auto;border:1px solid var(--line);border-radius:10px}
   .sk-tbl{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
-  .sk-tbl td,.sk-tbl th{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px;vertical-align:top;background:#fff}
+  .sk-tbl td,.sk-tbl th{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 8px;vertical-align:top;background:#fff;line-height:1.3}
   .sk-tbl th{font-size:12px;font-weight:700;text-align:center;white-space:nowrap;position:sticky;z-index:2;background:#F8FAFC;color:#334155;vertical-align:middle}
   .sk-tbl thead tr:first-child th{top:0;height:30px}.sk-tbl thead tr:nth-child(2) th{top:30px;height:28px}
   .sk-tbl th.tg{background:#DBEAFE;color:#1E40AF}.sk-tbl th.tg2{background:#EFF6FF;color:#1E40AF}.sk-tbl th.rl{background:#DCFCE7;color:#166534}.sk-tbl th.rl2{background:#F0FDF4;color:#166534}
   .sk-tbl .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.sk-tbl .c{text-align:center}
   .skr .u b{font-weight:500}.skr .u .k{color:var(--muted);font-size:11.5px}.skr .sat{color:var(--muted);font-size:11.5px}
-  .skr tbody tr.rw{cursor:pointer}.skr tbody tr.rw:hover td{background:#F8FAFF}.skr tbody tr.rw.op td{background:#FFFBEB}
+  .skr .sk-ed{width:28px;height:28px}.skr .sk-ed svg{width:14px;height:14px}.skr tbody tr.rw{cursor:pointer}.skr tbody tr.rw:hover td{background:#F8FAFF}.skr tbody tr.rw.op td{background:#FFFBEB}
   .skr tfoot td{background:#F8FAFC;font-weight:700;position:sticky;bottom:0}
   .sk-ed{width:34px;height:34px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;border-radius:9px;cursor:pointer;display:grid;place-items:center}.sk-ed svg{width:16px;height:16px}
   .skr tr.rk-x>td{background:#FFFBEB;padding:4px 10px 12px 52px}
@@ -290,34 +290,36 @@
     const draw = () => {
       P = build(); S = P.flatMap((p) => p.subs);
       const qs = V.q.trim().toLowerCase();
-      const hit = (s) => !qs || [s.kode, s.nama, s.program_nama, s.kegiatan_nama].some((x) => x && String(x).toLowerCase().includes(qs));
+      const has = (...a) => a.some((x) => x && String(x).toLowerCase().includes(qs));
+      const subHit = (s) => has(s.kode, s.nama, s.program_nama, s.kegiatan_nama);
+      const rekHit = (r) => has(r.kode, r.uraian) || r._items.some((i) => has(i.uraian, i.spek, i.grp, i.ket));
+      const hit = (s) => !qs || subHit(s) || s._reks.some(rekHit);
       const L = S.filter(hit);
       if (!L.some((s) => s.id === V.sub)) V.sub = L.length ? L[0].id : null;
       const ix = L.findIndex((s) => s.id === V.sub), s = L[ix];
-      const top = `<div class="rk-top"><input class="rk-q" id="rk-q" placeholder="Cari Sub Kegiatan" value="${esc(V.q)}" autocomplete="off"><span class="muted" style="font-size:12px">${L.length} dari ${S.length} sub kegiatan</span><div class="grow" style="flex:1"></div>
+      const top = `<div class="rk-top"><input class="rk-q" id="rk-q" placeholder="Cari sub kegiatan, rekening, rincian belanja" title="Cari sub kegiatan, rekening belanja, atau rincian rekening belanja" value="${esc(V.q)}" autocomplete="off"><span class="muted" style="font-size:12px">${L.length} dari ${S.length} sub kegiatan</span><div class="grow" style="flex:1"></div>
         <button class="btn sm" id="rk-xls">${EP.icon('download')} Ekspor</button><button class="btn sm" id="rk-prt">${EP.icon('print')} Cetak</button>
-        ${ed ? `<button class="btn sm primary" id="rk-add">${EP.icon('plus')} Program</button>` : ''}</div>`;
-      if (!s) { main.innerHTML = top + `<p class="muted" style="padding:20px 0">${qs ? 'Tidak ada sub kegiatan yang cocok.' : `Belum ada RKA ${esc(yl)}. Klik “+ Program” untuk menambah sub kegiatan.`}</p>`; return bind(); }
-      const groups = P.map((p) => ({ p, subs: p.subs.filter(hit) })).filter((g) => g.subs.length);
+        ${ed ? `<button class="btn sm primary" id="rk-add">${EP.icon('plus')} Tambah ▾</button>` : ''}</div>`;
+      if (!s) { main.innerHTML = top + `<p class="muted" style="padding:20px 0">${qs ? 'Tidak ada sub kegiatan yang cocok.' : `Belum ada RKA ${esc(yl)}. Klik “+ Tambah” untuk menambah program / sub kegiatan.`}</p>`; return bind(); }
       let tA = 0;
-      const rows = s._reks.map((r, k) => {
-        tA += r._pagu; const v = volOf(r), op = V.open.has(r.id);
-        return `<tr class="rw${op ? ' op' : ''}" data-r="${r.id}"><td class="c" style="color:var(--muted)">${k + 1}</td><td class="u"><b>${esc(r.uraian)}</b><div class="k">${esc(r.kode)}</div></td>
+      const RS = !qs || subHit(s) ? s._reks : s._reks.filter(rekHit);
+      s._reks.forEach((r) => { tA += r._pagu; });
+      const rows = RS.map((r) => {
+        const v = volOf(r), k = s._reks.indexOf(r);
+        return `<tr class="rw" data-r="${r.id}" title="Klik untuk membuka rincian belanja"><td class="c" style="color:var(--muted)">${k + 1}</td><td class="u"><b>${esc(r.uraian)}</b><div class="k">${esc(r.kode)}</div></td>
           <td class="r">${f2(r._pagu)}</td><td class="r">${v.v == null ? '-' : nf(v.v)}<div class="sat">${esc(v.sat)}</div></td>
-          <td class="c">${`<button class="sk-ed" data-er="${r.id}" title="${ed ? 'Edit rekening belanja' : 'Lihat rekening belanja'}">${EP.icon('edit')}</button>`}</td></tr>`
-          + (op ? `<tr class="rk-x"><td colspan="5">${inner(r)}</td></tr>` : '');
+          <td class="c"><button class="sk-ed" data-er="${r.id}" title="${ed ? 'Edit rekening belanja' : 'Lihat rekening belanja'}">${EP.icon('edit')}</button></td></tr>`;
       }).join('');
       main.innerHTML = top + `<div class="sk-bar"><button class="sk-nav" id="sk-prev"${ix === 0 ? ' disabled' : ''} title="Sub kegiatan sebelumnya">‹</button>
-          <select class="sk-pick" id="sk-sub">${groups.map((g) => `<optgroup label="${esc(g.p.kode + ' ' + g.p.nama)}">${g.subs.map((x) => `<option value="${x.id}"${x.id === s.id ? ' selected' : ''}>${esc(x.nama)}</option>`).join('')}</optgroup>`).join('')}</select>
+          <select class="sk-pick" id="sk-sub">${L.map((x) => `<option value="${x.id}"${x.id === s.id ? ' selected' : ''}>${esc(x.nama)}</option>`).join('')}</select>
           <button class="sk-nav" id="sk-next"${ix === L.length - 1 ? ' disabled' : ''} title="Sub kegiatan berikutnya">›</button>
           <button class="btn sm" id="rk-es" title="${ed ? 'Edit sub kegiatan' : 'Lihat sub kegiatan'}" style="height:40px">${EP.icon('edit')} Sub Kegiatan</button>
-          ${ed ? `<button class="btn sm primary" id="rk-ar" style="height:40px">${EP.icon('plus')} Rekening</button>` : ''}</div>
+</div>
         <div class="muted" style="font-size:12px;margin:-4px 0 10px">${esc(s.kode)} · Program ${esc(s.program_kode || '')} · Kegiatan ${esc(s.kegiatan_kode || '')} ${esc(s.kegiatan_nama || '')}</div>
-        <div class="sk-wrap"><table class="sk-tbl skr"><thead><tr><th rowspan="2" style="width:44px">No.</th><th rowspan="2" style="min-width:300px">Kode Rekening / Uraian</th><th class="tg">Keuangan</th><th class="rl">Fisik</th><th rowspan="2" style="width:50px"></th></tr>
-          <tr><th class="tg2" style="width:18%">Anggaran</th><th class="rl2" style="width:14%">Volume</th></tr></thead>
-          <tbody>${rows || '<tr><td colspan="5" class="muted c" style="padding:20px">Belum ada rekening belanja.</td></tr>'}</tbody>
+        <div class="sk-wrap"><table class="sk-tbl skr"><thead><tr><th style="width:44px">No.</th><th style="min-width:300px">Kode Rekening / Uraian</th><th style="width:18%">Anggaran (Rp)</th><th style="width:14%">Volume</th><th style="width:46px"></th></tr></thead>
+          <tbody>${rows || `<tr><td colspan="5" class="muted c" style="padding:20px">${s._reks.length ? 'Tidak ada rekening yang cocok.' : 'Belum ada rekening belanja.'}</td></tr>`}</tbody>
           <tfoot><tr><td></td><td>Jumlah sub kegiatan</td><td class="r">${f2(tA)}</td><td></td><td></td></tr></tfoot></table></div>
-        <p class="muted" style="font-size:12px;margin:8px 0 0">Klik baris rekening untuk melihat rincian belanja. Volume = jumlah koefisien rincian (bila satuannya seragam).</p>`;
+        <p class="muted" style="font-size:12px;margin:8px 0 0">Klik baris atau tombol edit untuk membuka rekening beserta rincian belanjanya. Volume = jumlah koefisien rincian (bila satuannya seragam).</p>`;
       bind(L, ix, s);
     };
     const bind = (L, ix, s) => {
@@ -325,18 +327,16 @@
       let tq; $('#rk-q').addEventListener('input', (e) => { clearTimeout(tq); tq = setTimeout(() => { V.q = e.target.value; draw(); const i = main.querySelector('#rk-q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); });
       $('#rk-xls').onclick = () => scope('Ekspor', s, exportXlsx);
       $('#rk-prt').onclick = () => scope('Cetak', s, printDoc);
-      if ($('#rk-add')) $('#rk-add').onclick = () => addSub();
+      if ($('#rk-add')) $('#rk-add').onclick = (e) => { e.stopPropagation(); EP.dropMenu($('#rk-add'), [{ label: '+ Program', fn: () => addSub('program') }, { label: '+ Sub Kegiatan', fn: () => addSub('sub') }].concat(s ? [{ label: '+ Rekening Belanja', fn: () => addRek(s) }] : [])); };
       if (!s) return;
       $('#sk-prev').onclick = () => { V.sub = L[ix - 1].id; draw(); };
       $('#sk-next').onclick = () => { V.sub = L[ix + 1].id; draw(); };
       $('#sk-sub').onchange = (e) => { V.sub = +e.target.value; draw(); };
       $('#rk-es').onclick = () => { V.sel = 's' + s.id; drawPanel(); };
-      if ($('#rk-ar')) $('#rk-ar').onclick = () => addRek(s);
       main.querySelector('.skr tbody').addEventListener('click', (e) => {
         const eb = e.target.closest('[data-er]'); if (eb) { V.sel = 'r' + eb.dataset.er; drawPanel(); return; }
         if (e.target.closest('[data-a]')) return onAct(e);
-        const tr = e.target.closest('tr.rw'); if (!tr) return;
-        const id = +tr.dataset.r; V.open.has(id) ? V.open.delete(id) : V.open.add(id); draw();
+        const tr = e.target.closest('tr.rw'); if (tr) { V.sel = 'r' + tr.dataset.r; drawPanel(); }
       });
     };
     const scope = (what, s, fn) => EP.modal({
@@ -384,11 +384,12 @@
 
     /* ---- tambah ---- */
     const master = (lv) => (EP.state.master || []).filter((m) => m.level === lv).sort(byK);
-    const addSub = () => {
+    const addSub = (mode) => {
       const progs = master('program'), subsM = master('subkegiatan');
-      const cur = findSub(V.sub), pk = (cur && cur.program_kode) || (progs[0] && progs[0].kode) || '';
+      const cur = findSub(V.sub), used = new Set(D.subs.map((x) => x.program_kode));
+      const pk = mode === 'program' ? ((progs.find((m) => !used.has(m.kode)) || progs[0] || {}).kode || '') : (cur && cur.program_kode) || (progs[0] && progs[0].kode) || '';
       const subOpts = (p) => [['', '— pilih sub kegiatan —']].concat(subsM.filter((m) => String(m.kode).startsWith(p + '.') && !D.subs.some((x) => x.kode === m.kode)).map((m) => [m.kode, m.kode + ' ' + (m.nomenklatur || '')]));
-      form('Tambah Program / Sub Kegiatan RKA', [
+      form(mode === 'program' ? 'Tambah Program RKA' : 'Tambah Sub Kegiatan RKA', [
         { k: 'program', l: 'Program', w: 1, v: pk, opts: progs.map((m) => [m.kode, m.kode + ' ' + (m.nomenklatur || '')]), on: (m) => { const ps = m.el.querySelector('[data-k=program]'), ss = m.el.querySelector('[data-k=sub]'); ps.onchange = () => { ss.innerHTML = subOpts(ps.value).map((o) => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join(''); }; } },
         { k: 'sub', l: 'Sub Kegiatan', w: 1, v: '', opts: subOpts(pk) }
       ], async (v) => {
