@@ -152,13 +152,25 @@
         };
         const mst = (EP.state.master || []);
         const lvm = mst.filter((x) => x.level === level);
+        // Isi otomatis dari Master: indikator & penanggung jawab, hanya bila node belum punya isinya (yang sudah ada tidak ditimpa)
+        const applyMaster = (mm) => {
+          if (!mm || opts.canEdit === false) return;
+          readInds(); let filled = false;
+          if (!inds.some((i) => String(i.nama || '').trim()) && (mm.inds || []).length) {
+            inds.forEach((i) => { if (i.id) removed.push(i.id); });
+            inds = mm.inds.map((i, k) => ({ nama: i.nama, satuan: i.satuan || '', jenis: i.jenis || '', formula: i.formula || '', baseline: '', targets: {}, urutan: k + 1 }));
+            drawInds(); filled = true;
+          }
+          if (mm.pj && !readPjs().some((x) => x.trim())) { pjs.length = 0; pjs.push(...String(mm.pj).split(/\r?\n/).map((x) => x.trim()).filter(Boolean)); drawPjs(); filled = true; }
+          if (filled) { mark(); EP.toast('Indikator dan penanggung jawab diisi dari Master'); }
+        };
         if ($('#f-knsel')) {
           $('#f-knsel').addEventListener('change', () => {
             const v = $('#f-knsel').value, kn = $('#f-kn');
             if (v === '__m') { kn.style.display = ''; kn.focus(); return; }
             kn.style.display = 'none';
             if (v === '') { $('#f-kode').value = ''; $('#f-nom').value = ''; kn.value = ''; }
-            else { const m = mstList[+v]; $('#f-kode').value = m.kode; $('#f-nom').value = m.nomenklatur; kn.value = m.kode + ' – ' + m.nomenklatur; }
+            else { const m = mstList[+v]; $('#f-kode').value = m.kode; $('#f-nom').value = m.nomenklatur; kn.value = m.kode + ' – ' + m.nomenklatur; applyMaster(m); }
             mark();
           });
         }
@@ -171,6 +183,7 @@
             else { n = t; const h = lvm.filter((x) => x.nomenklatur === t && (!pk || x.kode.startsWith(pk))); k = h.length === 1 ? h[0].kode : $('#f-kode').value; }
             $('#f-kode').value = k; $('#f-nom').value = n;
             $('#f-kn').value = k && n ? k + ' – ' + n : (n || k);
+            applyMaster(lvm.find((x) => x.kode === k));
             mark();
           });
         }
