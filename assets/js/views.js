@@ -30,7 +30,7 @@
       </div>
       <div class="dash-grid">
         <div class="card">
-          <div class="card-h"><h3>Pagu per program · ${y}</h3><div class="spacer"></div><a href="#/matrik" class="btn sm ghost">Matrik ${EP.icon('open')}</a></div>
+          <div class="card-h"><h3>Pagu per program · ${y}</h3><div class="spacer"></div><a href="#/matrik" class="btn sm ghost">Renstra ${EP.icon('open')}</a></div>
           <div class="card-b">
             ${progs.length ? progs.map((p) => `<div class="hbar" title="${esc(p.n.nomenklatur || p.n.kinerja)}"><div class="name"><span class="mono muted">${esc(p.n.kode || '')}</span> ${esc((p.n.nomenklatur || p.n.kinerja).replace(/^Program\s+/i, ''))}</div><div class="track"><div class="fill" style="width:${(p.v / maxP) * 100}%;background:${EP.LEVEL_COLOR.program}"></div></div><div class="mono" style="font-weight:600">${EP.rpShort(p.v)}</div></div>`).join('') : '<p class="muted">Belum ada program.</p>'}
           </div>
@@ -65,6 +65,43 @@
         </div>
       </div>`;
     view.querySelectorAll('[data-node]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); EP.openDrawer(EP.model.byId.get(+a.dataset.node)); }));
+  };
+
+  /* ---------- Rencana Aksi: baris uraian + volume + satuan (form Renstra/Renja & jendela Rencana Aksi) ---------- */
+  EP.raEditor = function (box, sub, ed, after) {
+    const ras = () => { const c = EP.model.byId.get(sub.id); return c ? c.children.filter((x) => x.level === 'rencana_aksi') : []; };
+    const vfmt = (v) => (v == null || v === '' ? '' : Number(v).toLocaleString('id-ID', { maximumFractionDigits: 4 }));
+    const VW = 'flex:none;width:96px;text-align:right', SW = 'flex:none;width:130px', ro = ed ? '' : ' readonly';
+    const head = `<div style="display:flex;gap:8px;font-size:11.5px;color:#64748B;font-weight:600;margin:0 0 4px"><span style="width:22px"></span><span style="flex:1">Uraian</span><span style="${VW}">Volume</span><span style="${SW}">Satuan</span>${ed ? '<span style="width:30px"></span>' : ''}</div>`;
+    box.className = 'ra-sec';
+    box.innerHTML = `<div class="ra-sec-h">Rencana Aksi</div>${head}<div data-ra-list></div>` + (ed ? `<div class="ra-it" data-ra-new><span class="ra-no">+</span><textarea class="input" data-f="kinerja" placeholder="Tulis rencana aksi baru…"></textarea><input class="input mono" data-f="volume" inputmode="decimal" placeholder="0" style="${VW}"><input class="input" data-f="satuan" placeholder="dokumen, kegiatan…" style="${SW}"><button type="button" class="btn sm primary" data-ra-add title="Tambah rencana aksi" style="flex:none">${EP.icon('plus')}</button></div><div class="err" data-ra-err></div>` : '');
+    const list = box.querySelector('[data-ra-list]'), err = box.querySelector('[data-ra-err]');
+    const paint = () => {
+      const a = ras();
+      list.innerHTML = a.length ? a.map((r, k) => `<div class="ra-it" data-id="${r.id}"><span class="ra-no">${k + 1}.</span><textarea class="input" data-f="kinerja"${ro}>${esc(r.kinerja || '')}</textarea><input class="input mono" data-f="volume" inputmode="decimal" value="${esc(vfmt(r.volume))}" style="${VW}"${ro}><input class="input" data-f="satuan" value="${esc(r.satuan || '')}" style="${SW}"${ro}>${ed ? `<button type="button" class="icon-btn danger" data-rd="${r.id}" title="Hapus rencana aksi">${EP.icon('trash')}</button>` : ''}</div>`).join('') : '<p class="muted" style="font-size:13px;margin:0 0 8px">Belum ada rencana aksi.</p>';
+    };
+    const val = (row, f) => row.querySelector(`[data-f="${f}"]`).value.trim();
+    const refresh = async () => { await (after ? after() : EP.load()); paint(); };
+    paint();
+    if (!ed) return { paint };
+    list.addEventListener('change', async (e) => {
+      const row = e.target.closest('.ra-it[data-id]'); if (!row) return;
+      const r = EP.model.byId.get(+row.dataset.id); if (!r) return;
+      const kin = val(row, 'kinerja'); if (!kin) { EP.toast('Uraian rencana aksi tidak boleh kosong.', true); return; }
+      try { await EP.api('node_save', { id: r.id, level: 'rencana_aksi', parent_id: r.parent_id, kode: '', nomenklatur: '', kinerja: kin, pj: r.pj || '', pagu: r.pagu || {}, urutan: r.urutan, catatan: r.catatan || '', volume: val(row, 'volume'), satuan: val(row, 'satuan') }); EP.toast('Tersimpan'); await refresh(); } catch (er) { EP.toast(er.message, true); }
+    });
+    list.addEventListener('click', async (e) => { const b = e.target.closest('[data-rd]'); if (!b || !confirm('Hapus rencana aksi ini? Tidak dapat dibatalkan.')) return; try { await EP.api('node_delete', { id: +b.dataset.rd }); await refresh(); } catch (er) { EP.toast(er.message, true); } });
+    box.querySelector('[data-ra-add]').onclick = async () => {
+      const row = box.querySelector('[data-ra-new]'), kin = val(row, 'kinerja');
+      if (!kin) { err.textContent = 'Isi uraian rencana aksi terlebih dahulu.'; return; }
+      err.textContent = '';
+      try {
+        await EP.api('node_save', { level: 'rencana_aksi', parent_id: sub.id, kode: '', nomenklatur: '', kinerja: kin, pj: '', pagu: {}, urutan: ras().length + 1, catatan: '', volume: val(row, 'volume'), satuan: val(row, 'satuan') });
+        row.querySelectorAll('[data-f]').forEach((x) => { x.value = ''; });
+        await refresh();
+      } catch (er) { err.textContent = er.message; }
+    };
+    return { paint };
   };
 
   /* ---------- Editor node + indikator ---------- */
@@ -109,13 +146,14 @@
         <div class="field"><label>Urutan Tampil</label><input class="input mono" id="f-urut" type="number" value="${node ? node.urutan : (parent ? parent.children.length + 1 : EP.model.roots.length + 1)}"></div>
       </div>
       <div class="field"><label>Pernyataan Kinerja</label><textarea class="input" id="f-kinerja" rows="2" placeholder="mis. Meningkatnya penanganan sampah rumah tangga">${esc(node ? node.kinerja : '')}</textarea></div>
-      <div id="f-paguwrap" style="${level === 'subkegiatan' ? '' : 'display:none'}"><div class="sec-title">Pagu sub kegiatan (Rp)</div>
-        <div class="years" style="margin-bottom:14px;grid-template-columns:repeat(${years.length + 1},minmax(0,1fr))">${years.map((yy) => `<div class="field"><label>${yy}</label><input class="input mono num-r" data-p="${yy}" inputmode="numeric" value="${node && node.pagu && node.pagu[yy] ? Math.round(node.pagu[yy]).toLocaleString('id-ID') : ''}"></div>`).join('')}<div class="field"><label>Total</label><input class="input mono num-r tot" id="f-pagutot" readonly tabindex="-1"></div></div>
-      </div>
       <div class="sec-title" style="margin-top:8px">Indikator kinerja <span class="muted" style="font-weight:400">(target per tahun periode ${years[0]}–${years[years.length - 1]})</span></div>
       <div id="f-inds"></div>
       <button class="btn sm" id="f-addind">${EP.icon('plus')} Tambah indikator</button>
-      <div class="field" style="margin-top:14px"><label>${hasNm ? 'Penanggung Jawab ' + EP.LEVEL_LABEL[level] : 'Pejabat Penanggung Jawab'}</label><div id="f-pj-list"></div><div><button type="button" class="btn sm" id="f-addpj">${EP.icon('plus')} Tambah penanggung jawab</button></div><span class="hint">Boleh lebih dari satu.</span></div>
+      <div id="f-paguwrap" style="${level === 'subkegiatan' ? '' : 'display:none'}"><div class="sec-title" style="margin-top:16px">Pagu Sub Kegiatan (Rp)</div>
+        <div class="years" style="margin-bottom:14px;grid-template-columns:repeat(${years.length + 1},minmax(0,1fr))">${years.map((yy) => `<div class="field"><label>${yy}</label><input class="input mono num-r" data-p="${yy}" inputmode="numeric" value="${node && node.pagu && node.pagu[yy] ? Math.round(node.pagu[yy]).toLocaleString('id-ID') : ''}"></div>`).join('')}<div class="field"><label>Total</label><input class="input mono num-r tot" id="f-pagutot" readonly tabindex="-1"></div></div>
+      </div>
+      <div id="f-rawrap"></div>
+      <div class="field" id="f-pjfield" style="margin-top:14px"><label>${hasNm ? 'Penanggung Jawab ' + EP.LEVEL_LABEL[level] : 'Pejabat Penanggung Jawab'}</label><div id="f-pj-list"></div><div><button type="button" class="btn sm" id="f-addpj">${EP.icon('plus')} Tambah penanggung jawab</button></div><span class="hint">Boleh lebih dari satu.</span></div>
       <div class="field" style="margin-top:14px"><label>Catatan</label><textarea class="input" id="f-cat" rows="2" placeholder="${esc(opts.noteHint || '')}">${esc(node ? node.catatan || '' : '')}</textarea></div>
       <div class="err" id="f-err" style="margin-top:12px"></div>`;
 
@@ -125,19 +163,7 @@
       foot: `<button class="btn" data-close>Batal</button><button class="btn primary" id="f-save">Simpan</button>`,
       onMount: (m) => {
         const $ = (s) => m.el.querySelector(s);
-        if (node && node.level === 'subkegiatan') {
-          const ed = opts.canEdit !== false, sec = document.createElement('div'); sec.className = 'ra-sec';
-          sec.innerHTML = '<div class="ra-sec-h">Rencana Aksi</div><div id="fra-list"></div>' + (ed ? '<div class="ra-add"><textarea class="input" id="fra-new" rows="2" placeholder="Tulis rencana aksi baru…"></textarea><button type="button" class="btn sm primary" id="fra-add">' + EP.icon('plus') + ' Tambah</button></div><div class="err" id="fra-err"></div>' : '');
-          $('#f-err').insertAdjacentElement('afterend', sec);
-          const list = sec.querySelector('#fra-list'), ras = () => { const c = EP.model.byId.get(node.id); return c ? c.children.filter((x) => x.level === 'rencana_aksi') : []; };
-          const paint = () => { const a = ras(); list.innerHTML = a.length ? a.map((r, k) => `<div class="ra-it"><span class="ra-no">${k + 1}.</span><textarea class="input" rows="2" data-rt="${r.id}"${ed ? '' : ' readonly'}>${esc(r.kinerja || '')}</textarea>${ed ? `<button type="button" class="icon-btn danger" data-rd="${r.id}" title="Hapus rencana aksi">${EP.icon('trash')}</button>` : ''}</div>`).join('') : '<p class="muted" style="font-size:13px">Belum ada rencana aksi.</p>'; };
-          const sync = async () => { await EP.load(); paint(); };
-          paint();
-          list.addEventListener('change', async (e) => { const t = e.target.closest('[data-rt]'); if (!t) return; const r = EP.model.byId.get(+t.dataset.rt); if (!r || !t.value.trim()) return; try { await EP.api('node_save', { id: r.id, level: 'rencana_aksi', parent_id: r.parent_id, kode: '', nomenklatur: '', kinerja: t.value.trim(), pj: r.pj || '', pagu: r.pagu || {}, urutan: r.urutan, catatan: r.catatan || '' }); await sync(); } catch (er) { EP.toast(er.message, true); } });
-          list.addEventListener('click', async (e) => { const b = e.target.closest('[data-rd]'); if (!b || !confirm('Hapus rencana aksi ini? Tidak dapat dibatalkan.')) return; try { await EP.api('node_delete', { id: +b.dataset.rd }); await sync(); } catch (er) { EP.toast(er.message, true); } });
-          const ad = sec.querySelector('#fra-add');
-          if (ad) ad.onclick = async () => { const tx = sec.querySelector('#fra-new').value.trim(), er = sec.querySelector('#fra-err'); if (!tx) { er.textContent = 'Isi rencana aksi terlebih dahulu.'; return; } er.textContent = ''; try { await EP.api('node_save', { level: 'rencana_aksi', parent_id: node.id, kode: '', nomenklatur: '', kinerja: tx, pj: '', pagu: {}, urutan: ras().length + 1, catatan: '' }); sec.querySelector('#fra-new').value = ''; await sync(); } catch (e2) { er.textContent = e2.message; } };
-        }
+        if (node && node.level === 'subkegiatan') EP.raEditor($('#f-rawrap'), node, opts.canEdit !== false, () => EP.load());
         const sync = () => {
         };
         const readInds = () => {
@@ -512,12 +538,12 @@
           const ri = ra && ra.inds[0];
           rows.push({
             No: k ? '' : no, 'Sub Kegiatan': k ? '' : EP.title(s), 'Indikator Sub Kegiatan': k ? '' : s.inds.map((i) => i.nama).join('; '),
-            'No. RA': ra ? ra.urutan : '', 'Rencana Aksi': ra ? ra.kinerja : '', 'Indikator Rencana Aksi': ri ? ri.nama : '',
+            'No. RA': ra ? ra.urutan : '', 'Rencana Aksi': ra ? ra.kinerja : '', Volume: ra && ra.volume != null ? +ra.volume : '', Satuan: ra ? ra.satuan || '' : '', 'Indikator Rencana Aksi': ri ? ri.nama : '',
             Target: ri ? [(ri.targets && ri.targets[y]) || '', ri.satuan || ''].join(' ').trim() : '', DSSD: ra && ra.catatan ? ra.catatan.replace(/^DSSD:\s*/, '') : ''
           });
         });
       });
-      xlsxOut([{ name: 'Rencana Aksi ' + y, rows, widths: [5, 45, 45, 7, 60, 50, 16, 16] }], `rencana-aksi_${y}_${EP.stamp()}.xlsx`);
+      xlsxOut([{ name: 'Rencana Aksi ' + y, rows, widths: [5, 45, 45, 7, 60, 10, 14, 50, 16, 16] }], `rencana-aksi_${y}_${EP.stamp()}.xlsx`);
     };
     EP.$('#x-print').onclick = () => {
       const s = EP.state.settings, pa = EP.$('#print-area');
