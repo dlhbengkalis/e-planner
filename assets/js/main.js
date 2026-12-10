@@ -10,9 +10,9 @@
     { path: 'matrik', label: 'Renstra', icon: 'table' },
     { path: 'renja', label: 'Renja', icon: 'table' },
     { path: 'pk', label: 'PK', icon: 'check' },
-    { path: 'sakip', label: 'SAKIP', icon: 'check' },
-    { path: 'master', label: 'Master', icon: 'file', sec: 'Sistem' },
-    { path: 'pegawai', label: 'Pegawai', icon: 'file' },
+    { path: 'sakip', label: 'Realisasi', icon: 'chart' },
+    { path: 'master', label: 'Master', icon: 'db', sec: 'Sistem' },
+    { path: 'pegawai', label: 'Pegawai', icon: 'idcard' },
     { path: 'pengaturan', label: 'Pengaturan', icon: 'settings', admin: true },
     { path: 'ekspor', label: 'Cetak', icon: 'print', sec: 'Keluaran' },
     { path: 'pengguna', label: 'Kelola Pengguna', icon: 'users', admin: true, bottom: true }
@@ -20,7 +20,10 @@
   const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const ICO = {
     users: SVG('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
-    user: SVG('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>')
+    user: SVG('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
+    chart: SVG('<path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/>'),
+    db: SVG('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'),
+    idcard: SVG('<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2.5"/><path d="M5 17c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4"/><path d="M14 10h5"/><path d="M14 14h4"/>')
   };
   const icon = (k) => ICO[k] || EP.icon(k);
 
@@ -59,6 +62,7 @@
     const pr = EP.PER_ROUTES.includes(EP.state.route), pl = EP.perList(), cur = EP.state.year + (EP.per() ? '-P' : '');
     $('#year-sel').innerHTML = EP.years().map((y) => [y].concat(pr && pl.includes(y) ? [y + '-P'] : [])).flat().map((v) => `<option value="${v}"${v === cur ? ' selected' : ''}>${v}</option>`).join('');
     $('#per-add').classList.toggle('hidden', !(pr && EP.can('admin')));
+    document.querySelector('.yr-w').style.display = EP.state.route === 'matrik' ? 'none' : '';
   }
   EP.yearSel = yearSel;
   function perDialog() {
