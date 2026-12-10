@@ -5,7 +5,7 @@
   const EP = window.EP, esc = EP.esc;
   const q = async (p) => { const { data, error } = await p; if (error) throw new Error(error.message); return data; };
   const D = { y: null, subs: [], reks: [], items: [], ok: false, err: '' };
-  const V = { q: '', open: new Set(), init: false };
+  const V = { q: '', open: new Set(), initY: '' };
   const f2 = (v) => (+v || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const pc = (r, p) => (p ? ((r / p) * 100).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0,00');
   const byK = (a, b) => String(a.kode || '').localeCompare(String(b.kode || ''), 'id', { numeric: true }) || (a.urutan || 0) - (b.urutan || 0) || a.id - b.id;
@@ -56,10 +56,10 @@
   #rka-t td{padding-top:8px;padding-bottom:8px}#rka-t th.n,#rka-t td.n{text-align:right}
   #rka-t .cv{display:inline-grid;place-items:center;width:20px;height:20px;border:0;background:none;cursor:pointer;color:#64748b;padding:0;margin-right:4px;vertical-align:middle;transition:transform .15s}
   #rka-t .cv svg{width:15px;height:15px}#rka-t .cv.o{transform:none}#rka-t .cv:not(.o){transform:rotate(-90deg)}
-  #rka-t tr.rk-p td{background:#EEF4FF;font-weight:700}#rka-t tr.rk-s td{font-weight:600}#rka-t tr.rk-s td.u{padding-left:30px}
+  #rka-t tr.rk-p td{background:#EEF4FF;font-weight:700}#rka-t td.u{min-width:280px}#rka-t tr.rk-s td{font-weight:600}#rka-t tr.rk-s td.u{padding-left:30px}
   #rka-t tr.rk-r td.u{padding-left:56px}#rka-t tr.rk-r td{font-size:13px}#rka-t tr.rk-r.op td{background:#FFFBEB}
   #rka-t .sm{font-size:11.5px;color:var(--muted);font-weight:400;margin-top:2px}
-  #rka-t tr.rk-x>td{padding:0 14px 14px 56px;background:#FFFBEB}
+  #rka-t tr.rk-x>td{padding:0 14px 14px 40px;background:#FFFBEB}
   .rk-in{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
   .rk-in th{background:#F6F8FB;font-weight:700;padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;position:static}
   .rk-in td{padding:6px 10px;border-bottom:1px solid var(--line-2);vertical-align:top;background:#fff}
@@ -88,7 +88,7 @@
     const cv = (k) => `<button class="cv${V.open.has(k) ? ' o' : ''}" data-t="${esc(k)}">${EP.icon('chev')}</button>`;
 
     const inner = (r) => {
-      const rows = r._groups.map((g, gi) => `<tr class="g"><td>${esc(g.nama || '-')}${g.ket ? `<div class="sp" style="font-weight:400">${esc(g.ket)}</div>` : ''}${g.sumber ? `<div class="sp" style="font-weight:400">Sumber Dana: ${esc(g.sumber)}</div>` : ''}</td><td></td><td></td><td></td><td class="n">${f2(g.total)}</td>
+      const rows = r._groups.map((g, gi) => `<tr class="g"><td>${esc(g.nama || '-')}${g.ket && g.ket !== '-' ? `<div class="sp" style="font-weight:400">${esc(g.ket)}</div>` : ''}${g.sumber ? `<div class="sp" style="font-weight:400">Sumber Dana: ${esc(g.sumber)}</div>` : ''}</td><td></td><td></td><td></td><td class="n">${f2(g.total)}</td>
           <td class="sp-act">${ed ? btn('add-g', r.id + ':' + gi, 'plus', 'Tambah rincian pada kelompok ini') + btn('ed-g', r.id + ':' + gi, 'edit', 'Edit kelompok') + btn('del-g', r.id + ':' + gi, 'trash', 'Hapus kelompok', 'del') : ''}</td></tr>`
         + g.items.map((i) => `<tr class="i"><td>${esc(i.uraian)}<div class="sp">Spesifikasi: ${esc(i.spek || '-')}</div></td><td>${esc(i.koef || '')}</td><td>${esc(i.satuan || '')}</td><td class="n">${f2(i.harga)}${+i.ppn ? `<div class="sp">PPN ${esc(String(i.ppn).replace('.', ','))}%</div>` : ''}</td><td class="n">${f2(i.total)}</td>
           <td class="sp-act">${ed ? btn('ed-i', i.id, 'edit', 'Edit rincian') + btn('del-i', i.id, 'trash', 'Hapus rincian', 'del') : ''}</td></tr>`).join('')).join('');
@@ -124,7 +124,7 @@
       view.querySelector('#rk-f').innerHTML = html ? `<tr><td></td><td>Jumlah</td>${nums(tp, tr)}<td></td></tr>` : '';
       view.querySelector('#rk-n').textContent = `${nS || D.subs.length} sub kegiatan`;
     };
-    if (!V.init) { V.init = true; build().forEach((p) => V.open.add('p' + p.kode)); }
+    if (V.initY !== y && D.subs.length) { V.initY = y; build().forEach((p) => V.open.add('p' + p.kode)); }
     draw();
 
     let tq; view.querySelector('#rk-q').addEventListener('input', (e) => { clearTimeout(tq); tq = setTimeout(() => { V.q = e.target.value; draw(); }, 180); });
