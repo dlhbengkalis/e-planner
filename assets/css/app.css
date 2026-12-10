@@ -739,3 +739,21 @@ select.md-in{padding-right:28px}
 .sp-mx tbody tr[data-id]{cursor:default}
 .sp-mx tbody tr[data-id] .md-pill{cursor:pointer}
 .sp-mx tbody tr[data-id] .md-pill:hover{filter:brightness(.95);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 30%,#fff)}
+
+/* Master: satu baris per data; form edit rapat dengan daftar indikator */
+.ms-tbl td{padding:5px 12px;vertical-align:middle;line-height:1.35}
+.ms-tbl th{padding:8px 12px}
+.ms-tbl td .btn.sm{padding:4px 10px}
+.ms-n{display:inline-block;min-width:22px;padding:1px 7px;border-radius:99px;background:var(--primary-soft);color:var(--primary);font-weight:700;font-size:12px}
+.ms-form .field{margin-bottom:8px;gap:4px}
+.ms-form .field label{font-size:12px}
+.ms-form .input{padding:7px 10px}
+.ms-form textarea.input{min-height:0}
+.ms-row{display:grid;grid-template-columns:170px 1fr;gap:10px}
+.ms-sec{font-size:13px;font-weight:700;margin:12px 0 6px;padding-top:10px;border-top:1px solid var(--line-2)}
+.ms-ind{border:1px solid var(--line);border-radius:10px;padding:8px 10px 2px;margin-bottom:8px;background:#FBFCFE}
+.ms-ind-h{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.ms-ind-h .input{flex:1}
+.ms-no{width:18px;color:var(--muted);font-size:12.5px;flex:none}
+.ms-ind-g{display:grid;grid-template-columns:120px 150px 1fr;gap:8px;padding-left:24px}
+@media (max-width:640px){.ms-row,.ms-ind-g{grid-template-columns:1fr;padding-left:0}}
