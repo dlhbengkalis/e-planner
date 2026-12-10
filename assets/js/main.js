@@ -169,6 +169,32 @@
   window.addEventListener('hashchange', route);
   window.addEventListener('resize', () => { if (location.hash === '#/pohon' && EP.tree.svg) EP.tree.render(false); });
 
+  // Menu tarik-turun kecil di bawah tombol (dipakai tombol "+ Program" di Renstra & Renja)
+  EP.dropMenu = function (btn, items) {
+    let m = document.getElementById('ep-drop');
+    if (m && m._btn === btn) { m.remove(); return; }
+    if (m) m.remove();
+    m = document.createElement('div'); m.id = 'ep-drop'; m._btn = btn; m.className = 'user-menu';
+    const r = btn.getBoundingClientRect();
+    m.style.cssText = `position:fixed;top:${r.bottom + 4}px;right:${Math.max(8, window.innerWidth - r.right)}px;left:auto;min-width:${Math.max(180, r.width)}px;z-index:70`;
+    m.innerHTML = items.map((it, i) => `<button data-i="${i}">${it.label}</button>`).join('');
+    m.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; m.remove(); items[+b.dataset.i].fn(); });
+    document.body.appendChild(m);
+    setTimeout(() => document.addEventListener('click', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off); } }), 0);
+  };
+  // Pilih induk (program/kegiatan/sasaran) lalu jalankan cb(induk); langsung bila hanya satu
+  EP.pickParent = function (parLv, childLabel, cb) {
+    const pars = EP.flat((n) => n.level === parLv);
+    if (!pars.length) return EP.toast(`Belum ada ${EP.LEVEL_LABEL[parLv]} sebagai induk ${childLabel}.`, true);
+    if (pars.length === 1) return cb(pars[0]);
+    EP.modal({
+      title: `Tambah ${childLabel}`, size: 'sm',
+      body: `<div class="field"><label>Induk (${EP.LEVEL_LABEL[parLv]})</label><select class="input" id="pp-sel">${pars.map((n) => `<option value="${n.id}">${EP.esc(((n.kode ? n.kode + ' ' : '') + EP.title(n)).slice(0, 130))}</option>`).join('')}</select></div>`,
+      foot: '<button class="btn" data-close>Batal</button><button class="btn primary" id="pp-ok">Lanjut</button>',
+      onMount: (m) => { m.el.querySelector('#pp-ok').onclick = () => { const n = EP.model.byId.get(+m.el.querySelector('#pp-sel').value); m.close(); if (n) cb(n); }; }
+    });
+  };
+
   // Kotak teks Rencana Aksi: tinggi mengikuti jumlah baris teks (tanpa ruang kosong di bawah)
   const RA_TA = '.ra-it textarea, .ra-add textarea, #ra-new';
   const fitTA = (t) => {

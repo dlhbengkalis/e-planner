@@ -1,4 +1,4 @@
-/* e-planner — Perjanjian Kinerja (PK): data dari Cascading/Matrik (sasaran, indikator, target) dan Renja (pagu), keluaran PDF lewat dialog cetak */
+/* e-planner — Perjanjian Kinerja (PK): data dari Cascading/Renstra (sasaran, indikator, target) dan Renja (pagu), keluaran PDF lewat dialog cetak */
 (function () {
   'use strict';
   const EP = window.EP, esc = EP.esc;
@@ -106,26 +106,28 @@
     const free = allSubs.filter((s) => !assigned.has(s.id) && EP.renjaEff(s, y) > 0), freeSum = free.reduce((a, s) => a + EP.renjaEff(s, y), 0);
     const fb = allSubs.filter((s) => EP.renjaFallback(s, y));
     const progTot = EP.flat((n) => n.level === 'program').reduce((a, p) => a + EP.renjaEff(p, y), 0), matrikTot = EP.flat((n) => n.level === 'program').reduce((a, p) => a + (p.paguTotal[y] || 0), 0);
-    const rows = list.map((p, i) => { const d = EP.pkBuild(p, y), a = atasanOf(p), w = who(p, 'p1'); return `<tr><td class="re-c">${i + 1}</td><td><b>${esc(w.nama || '')}</b><div class="muted" style="font-size:12px">${esc(w.jabatan || '')}</div></td><td style="font-size:12.5px">${esc(a.jabatan || '—')}</td><td style="font-size:12px">${esc(LAMP[p.lampiran])}</td><td class="re-c">${p.lampiran === 'program' ? '—' : d.nSub}</td><td class="re-n">${rpn(d.total)}</td>
-      <td style="white-space:nowrap;text-align:right"><button class="btn sm" data-pv="${p.id}">${EP.icon('open')} Pratinjau</button> <button class="btn sm" data-pp="${p.id}">${EP.icon('print')} PDF</button>${canEdit ? ` <button class="btn sm" data-pe="${p.id}">${EP.icon('edit')}</button> <button class="icon-btn danger" data-pd="${p.id}" title="Hapus">${EP.icon('trash')}</button>` : ''}</td></tr>`; }).join('');
+    // blok eselon berwarna (diklik membuka form edit; bagi pembaca membuka pratinjau)
+    const ESL = { program: ['Eselon II', '#DC2626'], kegiatan: ['Eselon III', '#16A34A'], subkegiatan: ['Eselon IV/Fungsional', '#CA8A04'] };
+    const TD = 'padding-top:4px;padding-bottom:4px;vertical-align:middle';
+    const rows = list.map((p) => { const a = atasanOf(p), w = who(p, 'p1'), e = ESL[p.lampiran] || ESL.subkegiatan; return `<tr><td style="${TD};white-space:nowrap"><span class="md-pill" ${canEdit ? `data-pe="${p.id}"` : `data-pv="${p.id}"`} style="--c:${e[1]};cursor:pointer" title="${canEdit ? 'Edit PK' : 'Pratinjau'}">${e[0]}</span></td><td style="${TD}"><b>${esc(w.nama || '')}</b> <span class="muted" style="font-size:12px">· ${esc(w.jabatan || '')}</span></td><td style="${TD};font-size:12.5px">${esc(a.jabatan || '—')}</td>
+      <td style="${TD};white-space:nowrap;text-align:right"><button class="btn sm" data-pv="${p.id}" style="padding:3px 9px">${EP.icon('open')} Pratinjau</button></td></tr>`; }).join('');
     view.innerHTML = `
       <div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Perjanjian Kinerja Tahun ${y}</h3><div class="spacer"></div>
         ${canEdit ? `<button class="btn sm primary" id="pk-add">${EP.icon('plus')} Tambah PK</button>${!list.length && other.length ? `<button class="btn sm" id="pk-copy">Salin dari tahun ${other[other.length - 1]}</button>` : ''}` : ''}
         <button class="btn sm" id="pk-all"${list.length ? '' : ' disabled'}>${EP.icon('print')} Cetak semua (gabungan PDF)</button></div>
-        <div class="card-b" style="padding-top:0"><p class="muted" style="font-size:13px;line-height:1.55;margin:0 0 10px">Sasaran, indikator, dan target diambil dari Cascading/Matrik tahun ${y}; anggaran dari Renja (kosong → pagu Matrik). Setiap PK terdiri dari halaman pernyataan dan lampiran. Di dialog cetak pilih <b>Simpan sebagai PDF</b>, ukuran A4.</p>
-        <div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:36px">No</th><th>Pihak pertama</th><th>Atasan langsung (pihak kedua)</th><th>Lampiran</th><th>Sub kegiatan</th><th>Anggaran (Rp)</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="7" class="muted" style="text-align:center;padding:26px">Belum ada PK untuk tahun ${y}.</td></tr>`}</tbody></table></div></div></div>
+        <div class="card-b" style="padding-top:0"><p class="muted" style="font-size:13px;line-height:1.55;margin:0 0 10px">Sasaran, indikator, dan target diambil dari Cascading/Renstra tahun ${y}; anggaran dari Renja (kosong → pagu Renstra). Setiap PK terdiri dari halaman pernyataan dan lampiran. Di dialog cetak pilih <b>Simpan sebagai PDF</b>, ukuran A4.</p>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:150px">Eselon</th><th>Pihak Pertama (Pejabat)</th><th>Atasan Langsung</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="4" class="muted" style="text-align:center;padding:26px">Belum ada PK untuk tahun ${y}.</td></tr>`}</tbody></table></div></div></div>
       <div class="card" style="margin-top:14px"><div class="card-h"><h3>Pemeriksaan sinkronisasi ${y}</h3></div><div class="card-b" style="font-size:13px;line-height:1.7">
         <div>${free.length ? `<span class="sev peringatan">Perhatian</span> ${free.length} sub kegiatan berpagu (Rp ${rpn(freeSum)}) belum ditetapkan pada PK mana pun: ${esc(free.slice(0, 6).map((s) => nameOf(s).slice(0, 45)).join('; '))}${free.length > 6 ? '…' : ''}` : '<span class="sev saran">OK</span> Semua sub kegiatan berpagu sudah ditetapkan pada PK.'}</div>
-        <div>${fb.length ? `<span class="sev peringatan">Perhatian</span> ${fb.length} sub kegiatan memakai pagu Matrik karena pagu Renja ${y} belum diisi (menu Renja).` : '<span class="sev saran">OK</span> Pagu seluruh sub kegiatan bersumber dari Renja.'}</div>
-        <div>${progTot !== matrikTot ? `<span class="sev peringatan">Selisih</span> Total Renja Rp ${rpn(progTot)} berbeda dari total Matrik Rp ${rpn(matrikTot)} (selisih Rp ${rpn(Math.abs(progTot - matrikTot))}) — wajar bila Renja memuat pagu APBD yang telah disesuaikan, tetapi perlu diverifikasi.` : '<span class="sev saran">OK</span> Total Renja sama dengan total Matrik.'}</div>
+        <div>${fb.length ? `<span class="sev peringatan">Perhatian</span> ${fb.length} sub kegiatan memakai pagu Renstra karena pagu Renja ${y} belum diisi (menu Renja).` : '<span class="sev saran">OK</span> Pagu seluruh sub kegiatan bersumber dari Renja.'}</div>
+        <div>${progTot !== matrikTot ? `<span class="sev peringatan">Selisih</span> Total Renja Rp ${rpn(progTot)} berbeda dari total Renstra Rp ${rpn(matrikTot)} (selisih Rp ${rpn(Math.abs(progTot - matrikTot))}) — wajar bila Renja memuat pagu APBD yang telah disesuaikan, tetapi perlu diverifikasi.` : '<span class="sev saran">OK</span> Total Renja sama dengan total Renstra.'}</div>
       </div></div>`;
     const find = (id) => list.find((p) => p.id === +id);
     view.addEventListener('click', async (e) => {
-      const b = e.target.closest('button'); if (!b) return;
+      const b = e.target.closest('button,[data-pe],[data-pv]'); if (!b) return;
       if (b.dataset.pv) previewPk(find(b.dataset.pv), y);
       if (b.dataset.pp) printPks([find(b.dataset.pp)], y);
       if (b.dataset.pe) editor(find(b.dataset.pe));
-      if (b.dataset.pd) { const p = find(b.dataset.pd); if (confirm(`Hapus PK "${who(p, 'p1').jabatan}"? Penetapan sub kegiatannya ikut terhapus.`)) { try { await EP.api('pk_delete', { id: p.id }); await EP.refresh(); } catch (err) { EP.toast(err.message, true); } } }
     });
     const bind = (id, fn) => { const el = view.querySelector(id); if (el) el.onclick = fn; };
     bind('#pk-all', () => printPks(list, y));
@@ -153,18 +155,23 @@
       EP.modal({
         title: isNew ? 'Tambah PK' : 'Edit PK', size: 'lg',
         body: `${pegPick('k-p1', 'Pihak pertama (pegawai)', cur.p1_pegawai_id, cur, 'p1')}
-          <div class="grid2"><div class="field"><label>Atasan langsung (pihak kedua)</label><select class="input" id="k-at"><option value="">— pejabat di luar daftar (mis. Bupati) —</option>${cand.map((p) => `<option value="${p.id}"${cur.atasan_id === p.id ? ' selected' : ''}>${esc((who(p, 'p1').nama || '') + ' — ' + (who(p, 'p1').jabatan || ''))}</option>`).join('')}</select></div>
+          <div class="grid2"><div class="field"><label>Atasan Langsung</label><select class="input" id="k-at"><option value="">— pejabat di luar daftar (mis. Bupati) —</option>${cand.map((p) => `<option value="${p.id}"${cur.atasan_id === p.id ? ' selected' : ''}>${esc((who(p, 'p1').nama || '') + ' — ' + (who(p, 'p1').jabatan || ''))}</option>`).join('')}</select></div>
           <div class="field"><label>Isi lampiran</label><select class="input" id="k-lp">${Object.entries(LAMP).map(([k, v]) => `<option value="${k}"${cur.lampiran === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div></div>
           <div id="k-p2" style="${cur.atasan_id ? 'display:none' : ''}">${pegPick('k-q2', 'Pihak kedua (pegawai)', cur.p2_pegawai_id, cur, 'p2')}</div>
           <div class="grid3">${inp('k-un', 'Nama unit pada judul lampiran', cur.unit, 'mis. Bidang Tata Lingkungan')}${inp('k-lb', 'Judul kolom sasaran (opsional)', cur.sasaran_label, 'mis. SASARAN KEGIATAN')}${inp('k-tg', 'Tanggal pada tanda tangan', cur.tanggal)}</div>
           <div class="grid3"><div class="field"><label>Urutan</label><input class="input mono" id="k-ur" type="number" value="${cur.urutan || 0}"></div><div class="field"><label>Tabel anggaran</label><select class="input" id="k-ta"><option value="1">Tampilkan</option><option value="0"${cur.tampil_anggaran === false ? ' selected' : ''}>Sembunyikan</option></select></div></div>
           <div id="k-subs"><div class="sec-title" style="margin-top:8px">Sub kegiatan yang menjadi tanggung jawab PK ini <span class="muted" style="font-weight:400">(PK atasan otomatis menjumlahkan bawahannya)</span></div><div style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px">${subHtml || '<span class="muted">Belum ada sub kegiatan.</span>'}</div></div><div class="err" id="k-e" style="margin-top:10px"></div>`,
-        foot: '<button class="btn" data-close>Batal</button><button class="btn primary" id="k-ok">Simpan</button>',
+        foot: `${pk ? `<button class="btn danger-solid" id="k-del">${EP.icon('trash')} Hapus</button>` : ''}<span style="flex:1"></span><button class="btn" data-close>Batal</button><button class="btn primary" id="k-ok">Simpan</button>`,
         onMount: (m) => {
           const $ = (s) => m.el.querySelector(s), sync = () => { $('#k-p2').style.display = $('#k-at').value ? 'none' : ''; $('#k-subs').style.display = $('#k-lp').value === 'program' ? 'none' : ''; };
           const upd = (sel, box) => { $(sel).onchange = () => { $(box).innerHTML = infoPeg(peg(+$(sel).value)); }; };
           upd('#k-p1', '#k-p1-i'); upd('#k-q2', '#k-q2-i');
           $('#k-at').onchange = sync; $('#k-lp').onchange = sync; sync();
+          const kd = $('#k-del');
+          if (kd) kd.onclick = async () => {
+            if (!confirm(`Hapus PK "${who(pk, 'p1').jabatan}"? Penetapan sub kegiatannya ikut terhapus.`)) return;
+            try { await EP.api('pk_delete', { id: pk.id }); m.close(); EP.toast('PK dihapus'); await EP.refresh(); } catch (err) { $('#k-e').textContent = err.message; }
+          };
           $('#k-ok').onclick = async () => {
             const b = $('#k-ok'); b.disabled = true;
             try {
