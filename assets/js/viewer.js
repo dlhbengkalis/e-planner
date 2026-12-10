@@ -86,14 +86,56 @@
       const cur = +$('#dv-pg').textContent, t = tops[Math.min(tops.length, Math.max(1, cur + dir)) - 1];
       if (t != null) win().scrollTo({ top: t * zoom - 24, behavior: 'smooth' });
     };
+    // Pecah dokumen menjadi lembar-lembar seukuran kertas (@page), tabel dipotong per baris dengan judul kolom diulang
+    const rowGroups = (tb) => {
+      const out = []; let g = [], end = -1;
+      [...tb.rows].forEach((r, i) => { g.push(r); [...r.cells].forEach((c) => { end = Math.max(end, i + (c.rowSpan || 1) - 1); }); if (i >= end) { out.push(g); g = []; } });
+      if (g.length) out.push(g); return out;
+    };
+    const paginate = (d) => {
+      const H = pg.h * pxmm;
+      let secs = [...d.querySelectorAll('.pg')];
+      if (!secs.length) {
+        const w = d.createElement('div'); w.className = 'pg';
+        [...d.body.childNodes].forEach((n) => { if (!(n.nodeType === 1 && /^(SCRIPT|STYLE)$/.test(n.tagName))) w.appendChild(n); });
+        d.body.appendChild(w); secs = [w];
+      }
+      secs.forEach((sec) => {
+        if (sec.offsetHeight <= H + 2) return;
+        const mk = () => { const p = d.createElement(sec.tagName); p.className = sec.className; sec.parentNode.insertBefore(p, sec); return p; };
+        const over = (p) => p.offsetHeight > H + 1;
+        let cur = mk();
+        [...sec.childNodes].forEach((el) => {
+          if (el.nodeType !== 1) { if (String(el.textContent).trim()) cur.appendChild(el); return; }
+          const tb = el.tagName === 'TABLE' && el.tBodies.length ? el : null;
+          cur.appendChild(el);
+          if (!over(cur)) return;
+          if (!tb) { if (cur.childNodes.length > 1) { el.remove(); cur = mk(); cur.appendChild(el); } return; }
+          // tabel: susun ulang per kelompok baris
+          el.remove();
+          const shell = () => { const t = tb.cloneNode(false); if (tb.tHead) t.appendChild(tb.tHead.cloneNode(true)); const b = d.createElement('tbody'); t.appendChild(b); return t; };
+          let t = shell(); cur.appendChild(t);
+          const groups = [].concat(...[...tb.tBodies].map(rowGroups));
+          groups.forEach((g) => {
+            const b = t.tBodies[0]; g.forEach((r) => b.appendChild(r));
+            if (over(cur) && b.rows.length > g.length) { g.forEach((r) => r.remove()); cur = mk(); t = shell(); cur.appendChild(t); g.forEach((r) => t.tBodies[0].appendChild(r)); }
+            else if (over(cur) && b.rows.length === g.length && cur.childNodes.length > 1) { t.remove(); cur = mk(); cur.appendChild(t); }
+          });
+          if (tb.tFoot) { t.appendChild(tb.tFoot); if (over(cur)) { const f = t.tFoot; f.remove(); cur = mk(); t = shell(); t.appendChild(f); cur.appendChild(t); } }
+        });
+        sec.remove();
+      });
+    };
     const decorate = () => {
       const d = doc(); if (!d || !d.head) return;
       const st = d.createElement('style');
       const sh = 'box-shadow:0 1px 3px rgba(0,0,0,.2),0 4px 16px rgba(0,0,0,.08);background:#fff !important';
-      st.textContent = d.querySelector('.pg')
-        ? `@media screen{html{background:#E9EAEE}body{margin:0 !important;padding:24px 0 60px !important;background:transparent !important}.pg{box-sizing:border-box;width:${pg.w}mm;min-height:${pg.h}mm;padding:${pg.m}mm;margin:0 auto 18px !important;${sh}}}`
-        : `@media screen{html{background:#E9EAEE}body{box-sizing:border-box;width:${pg.w}mm;min-height:${pg.h}mm;margin:24px auto 60px !important;padding:${pg.m}mm !important;${sh}}}`;
-      d.head.appendChild(st); d.body.style.zoom = zoom; upd();
+      const pgFixed = [...d.querySelectorAll('.pg')].some((x) => /absolute/.test(getComputedStyle(x.firstElementChild || x).position));
+      st.textContent = `.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}
+        @media screen{html{background:#E9EAEE}body{margin:0 !important;padding:24px 0 60px !important;background:transparent !important;width:auto !important;min-height:0 !important;box-shadow:none !important}.pg{box-sizing:border-box;width:${pg.w}mm;min-height:${pg.h}mm;padding:${pg.m}mm;margin:0 auto 18px !important;overflow:hidden;${sh}}}`;
+      d.head.appendChild(st);
+      if (!pgFixed) { try { paginate(d); } catch (e) { console.warn('paginate', e); } }
+      d.body.style.zoom = zoom; upd();
       win().addEventListener('scroll', upd);
     };
     const load = (html) => { pg = pageOf(html); fr.onload = decorate; fr.srcdoc = String(html).replace(/<script>\s*window\.onload[\s\S]*?<\/script>/i, ''); };
