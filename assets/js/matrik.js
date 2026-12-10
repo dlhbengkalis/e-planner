@@ -325,7 +325,7 @@ const lines = (d, more, own, kind) => {
       view.classList.add('re-open'); panel.style.display = '';
       const dh = view.querySelector('#re-dh'), db = view.querySelector('#re-db'), ft = view.querySelector('#re-ft'); ft.innerHTML = '';
       const kid = CHILD[n.level];
-      dh.innerHTML = `<h3 style="font-size:16px;font-weight:700;color:${C[n.level]};margin:0">${L[n.level]}</h3><div class="spacer"></div><button class="btn sm re-bt green" id="re-px">← Kembali ke daftar</button>${canEdit && !R.ro && kid ? `<button class="btn sm primary re-bt" id="re-pk">${EP.icon('plus')} Tambah ${L[kid]}</button>` : ''}`;
+      dh.innerHTML = `<h3 style="font-size:16px;font-weight:700;color:${C[n.level]};margin:0">${L[n.level]}</h3><div class="spacer"></div><button class="btn sm re-bt green" id="re-px">← Kembali ke daftar</button>${canEdit && !R.ro && kid && kid !== 'rencana_aksi' ? `<button class="btn sm primary re-bt" id="re-pk">${EP.icon('plus')} Tambah ${L[kid]}</button>` : ''}<span id="re-acts" style="display:flex;gap:8px;align-items:center"></span>`;
       const delFn = async () => {
         const desc = EP.flat().filter((x) => EP.path(x).includes(n)).length - 1;
         if (!confirm(`Hapus "${nameOf(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Tindakan ini tidak dapat dibatalkan.`)) return;
@@ -333,11 +333,15 @@ const lines = (d, more, own, kind) => {
       };
       db.innerHTML = '<div id="re-form"></div>';
       EP.views.editNode(n, null, {
-        target: view.querySelector('#re-form'), footTarget: ft, canEdit: canEdit && !R.ro, onCancel: () => drawPanel(), onSaved: () => { R.sel = null; },
+        target: view.querySelector('#re-form'), footTarget: view.querySelector('#re-acts'), canEdit: canEdit && !R.ro, onCancel: () => drawPanel(), onSaved: () => { R.sel = null; },
         onDelete: canEdit && !R.ro ? delFn : null
       });
       view.querySelector('#re-px').onclick = closePanel;
-      const pk = view.querySelector('#re-pk'); if (pk) pk.onclick = () => addNode(n.id, kid);
+      // Simpan & Hapus di baris atas, di kanan tombol Tambah
+      ft.style.display = 'none';
+      view.querySelectorAll('#re-acts > span').forEach((x) => x.remove());
+      view.querySelectorAll('#re-acts .btn').forEach((x) => x.classList.add('sm', 're-bt'));
+      const pk = view.querySelector('#re-pk'); if (pk) pk.onclick = () => EP.views.editNode(null, n, { onSaved: (id) => { R.open.add(n.id); R.open.add(id); } });
     };
     tbl.addEventListener('mouseover', (e) => { const tr = e.target.closest('tr[data-id]'); const id = tr ? tr.dataset.id : null; if (tbl._hv === id) return; tbl._hv = id; tbl.querySelectorAll('tr.hv').forEach((r) => r.classList.remove('hv')); if (id) tbl.querySelectorAll(`tr[data-id="${id}"]`).forEach((r) => r.classList.add('hv')); });
     tbl.addEventListener('mouseleave', () => { tbl._hv = null; tbl.querySelectorAll('tr.hv').forEach((r) => r.classList.remove('hv')); });
