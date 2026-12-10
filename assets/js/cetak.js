@@ -164,7 +164,8 @@
     if (D.renja && EP.renjaReady && !EP.renjaReady()) return EP.toast('Kolom Renja belum tersedia di database.', true);
     if (D.sakip && EP.sakipReady && !EP.sakipReady()) return EP.toast('Data SAKIP belum termuat. Muat ulang halaman.', true);
     const ys = EP.years(), st = { y: ys.includes(EP.state.year) ? EP.state.year : ys[0], P: !!P0, ex: {} };
-    (D.ex || []).forEach((f) => { st.ex[f.id] = f.def; });
+    const EXD = typeof D.ex === 'function' ? D.ex() : (D.ex || []);
+    EXD.forEach((f) => { st.ex[f.id] = f.def; });
     if (D.special === 'pohon') {
       return EP.modal({
         title: 'Pratinjau — ' + D.label, size: 'sm',
@@ -189,7 +190,7 @@
       body: `<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px">
           ${D.yr ? `<div class="field" style="margin:0"><label>Tahun</label><select class="input" id="ck-y">${ys.map((y) => `<option${y === st.y ? ' selected' : ''}>${y}</option>`).join('')}</select></div>` : ''}
           ${D.per ? `<div class="field" style="margin:0"><label>Periode</label><select class="input" id="ck-p"></select></div>` : ''}
-          ${(D.ex || []).map((f) => `<div class="field" style="margin:0"><label>${esc(f.label)}</label><select class="input" data-ex="${f.id}">${f.opts.map(([v, t]) => `<option value="${v}"${st.ex[f.id] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`).join('')}
+          ${EXD.map((f) => `<div class="field" style="margin:0"><label>${esc(f.label)}</label><select class="input" data-ex="${f.id}">${f.opts.map(([v, t]) => `<option value="${v}"${st.ex[f.id] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`).join('')}
           <span class="muted" id="ck-lbl" style="font-size:13px;font-weight:600"></span><span style="flex:1"></span>
           <button class="btn" id="ck-xls">${EP.icon('download')} Ekspor Excel</button><button class="btn primary" id="ck-prt">${EP.icon('print')} Cetak</button></div>
         <iframe id="ck-if" style="width:100%;height:68vh;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe>
@@ -215,12 +216,12 @@
 
   // Menu Cetak & Ekspor: satu baris per dokumen
   EP.views.ekspor = function (view) {
-    const ORD = ['Perencanaan', 'SAKIP', 'Lainnya'];
+    const ORD = ['Perencanaan', 'SAKIP', 'Monev', 'Lainnya'];
     const list = Object.entries(DOCS).filter(([, d]) => !d.admin || EP.can('admin')).map((e, i) => [e[0], e[1], i]).sort((a, b) => (ORD.indexOf(a[1].group) - ORD.indexOf(b[1].group)) || a[2] - b[2]);
     view.innerHTML = `<div class="card"><div class="card-h"><h3>Cetak</h3></div>
-      <style>.ck-tbl td,.ck-tbl th{padding-top:4px;padding-bottom:4px;line-height:1.35;vertical-align:middle}.ck-tbl .btn.sm{padding:3px 9px}</style><div class="tbl-wrap"><table class="tbl ck-tbl"><thead><tr><th style="width:44px">No</th><th>Dokumen</th><th>Keterangan</th><th style="width:130px"></th></tr></thead><tbody>
+      <style>.ck-tbl td,.ck-tbl th{padding-top:4px;padding-bottom:4px;line-height:1.35;vertical-align:middle}.ck-tbl .btn.sm{padding:3px 9px}</style><div class="tbl-wrap"><table class="tbl ck-tbl"><thead><tr><th style="width:44px">No</th><th>Dokumen</th><th>Keterangan</th><th style="width:60px"></th></tr></thead><tbody>
       ${list.map(([k, d], i) => `${!i || list[i - 1][1].group !== d.group ? `<tr><td colspan="4" style="background:#EEF4FF;font-weight:700;color:#1D4ED8;letter-spacing:.04em;text-transform:uppercase;font-size:12px">${esc(d.group || 'Lainnya')}</td></tr>` : ''}<tr><td class="c">${i + 1}</td><td style="white-space:nowrap"><b>${esc(d.label)}</b></td><td class="muted" style="font-size:12.5px">${esc(d.ket)}</td>
-        <td style="text-align:right"><button class="btn sm" data-ck="${k}">${EP.icon('open')} Pratinjau</button></td></tr>`).join('')}
+        <td style="text-align:right"><button class="icon-btn" data-ck="${k}" title="Pratinjau" aria-label="Pratinjau" style="color:#2F80D8">${EP.icon('eye')}</button></td></tr>`).join('')}
       </tbody></table></div></div>`;
     view.addEventListener('click', (e) => { const b = e.target.closest('[data-ck]'); if (b) EP.cetakPreview(b.dataset.ck); });
   };
