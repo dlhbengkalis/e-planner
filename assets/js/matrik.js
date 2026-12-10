@@ -125,11 +125,11 @@
     XLSX.writeFile(wb, `Tabel_4.2_Renstra_${a}-${z}.xlsx`);
   }
 
-  function printIt() {
+  EP.renstraXlsx = () => exportXlsx();
+  EP.renstraDoc = function (auto) {
     const years = EP.years(), rows = EP.matrikRows(), s = EP.state.settings;
-    const w = window.open('', '_blank'); if (!w) return EP.toast('Pop-up diblokir browser.', true);
     const inst = String(s.nama_instansi || '').toUpperCase();
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Tabel 4.2 Renstra</title><style>
+    return `<!doctype html><html><head><meta charset="utf-8"><title>Tabel 4.2 Renstra</title><style>
       @page{size:A3 landscape;margin:12mm}body{font-family:Arial,Helvetica,sans-serif;font-size:9px;color:#000}
       h4{margin:0;text-align:center;font-size:12px;line-height:1.5}table{border-collapse:collapse;width:100%;margin-top:10px}
       th,td{border:1px solid #000;padding:3px 4px;vertical-align:top}th{background:#f2f2f2;text-align:center;vertical-align:middle}
@@ -139,8 +139,11 @@
       ${judul().map((t) => `<h4>${esc(t)}</h4>`).join('')}
       <table>${headHtml(years)}<tbody>${bodyHtml(rows, years, false)}</tbody></table>
       <div class="ttd">Bengkalis, ......................................<br>KEPALA ${esc(inst)}<br><br><br><br><b><u>${esc(s.kepala_nama || '')}</u></b><br>${s.kepala_nip ? 'NIP. ' + esc(s.kepala_nip) : ''}</div>
-      <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
-    w.document.close();
+      ${auto ? '<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>' : ''}</body></html>`;
+  };
+  function printIt() {
+    const w = window.open('', '_blank'); if (!w) return EP.toast('Pop-up diblokir browser.', true);
+    w.document.write(EP.renstraDoc(true)); w.document.close();
   }
 
   /* ================= TABEL ENTRI RENSTRA (bisa diedit langsung) ================= */
@@ -190,7 +193,7 @@ const lines = (d, more, own, kind) => {
         <div class="md-card md-tbl-card" id="re-tcard">
           <div class="md-note" id="re-stat" style="padding-bottom:0;display:none"></div>
           <div class="sp-wrap" id="re-wrap"><table class="sp-tbl sp-mx" id="re-tbl"></table></div>
-          <div class="md-foot"><span id="re-count"></span><div class="md-pg"><button id="re-prev">« Sebelumnya</button><b id="re-pgn"></b><button id="re-next">Selanjutnya »</button><button id="re-all" title="Tampilkan semua program dalam satu halaman"></button></div></div>
+          <div class="md-foot"><span id="re-count"></span></div>
         </div>
       </div>
       <div class="card isi-detail re-panel" id="re-panel" style="display:none"><div class="card-h" id="re-dh"></div><div class="card-b" id="re-db"></div><div class="isi-foot" id="re-ft"></div></div>`;
@@ -240,7 +243,7 @@ const lines = (d, more, own, kind) => {
         if (open) kids.forEach((c, i) => walk(c, d + 1, more.concat(i < kids.length - 1)));
       };
       const pl = progs().filter((p) => !keep || keep.has(p.id));
-      const PG = R.all ? Math.max(1, pl.length) : PAGE;
+      const PG = Math.max(1, pl.length); // semua program ditampilkan (tanpa halaman)
       const pages = Math.max(1, Math.ceil(pl.length / PG)); R.page = Math.min(Math.max(1, R.page), pages);
       const pg = pl.slice((R.page - 1) * PG, R.page * PG);
       pg.forEach((p, i) => walk(p, 0, [i < pg.length - 1]));
@@ -250,10 +253,7 @@ const lines = (d, more, own, kind) => {
       wrap.scrollTop = R.scroll;
       const from = pl.length ? (R.page - 1) * PG + 1 : 0, to = Math.min(pl.length, R.page * PG);
       const nAll = EP.flat((n) => TSCOPE.includes(n.level)).length;
-      view.querySelector('#re-count').textContent = `Menampilkan ${from}-${to} dari ${pl.length} program${keep ? ' (terfilter)' : ''} · total ${nAll} baris program/kegiatan/sub kegiatan`;
-      view.querySelector('#re-pgn').textContent = `Halaman ${R.page} dari ${pages}`;
-      view.querySelector('#re-prev').disabled = R.page <= 1; view.querySelector('#re-next').disabled = R.page >= pages;
-      view.querySelector('#re-all').textContent = R.all ? 'Tampil per halaman' : 'Tampil Seluruhnya';
+      view.querySelector('#re-count').textContent = `${pl.length} program${keep ? ' (terfilter)' : ''} · total ${nAll} baris program/kegiatan/sub kegiatan`;
     };
     const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
     const say = (m, bad) => { stat.textContent = m; stat.classList.toggle('bad', !!bad); };
@@ -310,12 +310,9 @@ const lines = (d, more, own, kind) => {
     const apply = () => { R.q = view.querySelector('#re-q').value; R.page = 1; R.scroll = 0; draw(); };
     let qt; view.querySelector('#re-q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(apply, 180); });
     view.querySelector('#re-reset').onclick = () => { view.querySelector('#re-q').value = ''; apply(); };
-    view.querySelector('#re-all').onclick = () => { R.all = !R.all; R.page = 1; R.scroll = 0; draw(); };
     view.querySelector('#re-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') apply(); });
-    view.querySelector('#re-prev').onclick = () => { R.page--; R.scroll = 0; draw(); };
-    view.querySelector('#re-next').onclick = () => { R.page++; R.scroll = 0; draw(); };
     view.querySelector('#re-xls').onclick = exportXlsx;
-    view.querySelector('#re-prt').onclick = printIt;
+    view.querySelector('#re-prt').onclick = () => (EP.cetakPreview ? EP.cetakPreview('renstra') : printIt());
     const ap = view.querySelector('#re-addprog');
     if (ap) ap.onclick = (e) => {
       e.stopPropagation();
