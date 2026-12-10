@@ -39,7 +39,7 @@
   EP.load = async function () {
     const j = await EP.api('data');
     EP.state.nodes = j.nodes; EP.state.ind = j.indikator; EP.state.settings = j.settings; EP.state.master = j.master; EP.state.pk = j.pk; EP.state.pkSub = j.pkSub; EP.state.pegawai = j.pegawai;
-    if (!EP.state.year || !EP.years().includes(EP.state.year)) EP.state.year = String(j.settings.tahun_aktif || EP.years()[0]);
+    if (!EP.state.year || !EP.yearsExt().includes(EP.state.year)) EP.state.year = String(j.settings.tahun_aktif || EP.years()[0]);
     EP.buildModel();
     return j;
   };
@@ -48,6 +48,9 @@
   EP.perList = () => String(EP.state.settings.periode_p || '').split(',').map((x) => x.trim()).filter(Boolean);
   EP.PER_ROUTES = ['renja', 'pk', 'sakip'];
   EP.per = () => (EP.PER_ROUTES.includes(EP.state.route) && EP.state.per === 'P' && EP.perList().includes(String(EP.state.year)) ? 'P' : '');
+
+  // Tahun tambahan (1 tahun sebelum periode Renstra, mis. 2025) untuk menu Renja, PK, dan Realisasi
+  EP.yearsExt = () => { const y = EP.years(); return [String(+y[0] - 1)].concat(y); };
 
   EP.years = function () {
     const s = EP.state.settings, a = +s.periode_awal || 2025, z = +s.periode_akhir || a + 4, out = [];

@@ -84,6 +84,7 @@
     .sk-nav{width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font-size:18px;color:var(--ink-2)}
     .sk-nav:disabled{opacity:.4;cursor:default}
     .sk-pick{flex:1;min-width:260px;height:40px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;font-weight:700;font-size:14px;border-radius:10px;padding:0 12px}
+    .sk-pick option,.sk-twp option{color:#0f172a;background:#fff;font-weight:400}
     .sk-twp{height:40px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;font-weight:700;font-size:14px;border-radius:10px;padding:0 12px}
     .skr td{padding:8px}.skr .u b{font-weight:500}.skr .u .k{color:var(--muted);font-size:11.5px}
     .skr .sat{color:var(--muted);font-size:11.5px}
@@ -175,7 +176,7 @@
         title: 'Realisasi Fisik dan Keuangan', size: 'lg',
         body: `${st}<div style="margin-bottom:10px;font-size:13px"><b>${esc(nm(s))}</b> <span class="muted">${esc(s.kode || '')}</span></div>
           <table class="rf" style="width:100%;border-collapse:collapse"><thead><tr><th style="width:110px">Triwulan</th><th>Realisasi Fisik${sat ? ' (' + esc(sat) + ')' : ''}</th><th>Realisasi Keuangan (Rp)</th><th style="width:100px">Fisik (%)</th><th style="width:100px">Keu (%)</th></tr></thead>
-          <tbody>${TW.map((k, x) => `<tr class="${k === tw ? 'cur' : ''}"><td>Triwulan ${ROM[x]}</td><td><input class="input" data-ef="${x}" value="${esc(nF(eF[x]))}" placeholder="-"${i ? '' : ' disabled'}${dis}></td><td><input class="input" data-ek="${x}" value="${esc(nK(eK[x]))}" placeholder="-" inputmode="numeric"${dis}></td><td data-pf="${x}"></td><td data-pk="${x}"></td></tr>`).join('')}
+          <tbody>${TW.map((k, x) => `<tr class="tw${k === tw ? ' cur' : ''}"><td><b>Triwulan ${ROM[x]}</b></td><td><input class="input" data-ef="${x}" value="${esc(nF(eF[x]))}" placeholder="-"${i ? '' : ' disabled'}${dis}></td><td><input class="input" data-ek="${x}" value="${esc(nK(eK[x]))}" placeholder="-" inputmode="numeric"${dis}></td><td data-pf="${x}"></td><td data-pk="${x}"></td></tr>`).join('')}
           <tr class="a"><td>Anggaran</td><td>${vol == null ? '-' : esc(nF(vol) + (sat ? ' ' + sat : ''))}</td><td>${fmt2(ang)}</td><td></td><td></td></tr>
           <tr class="re"><td>Realisasi</td><td id="rf-rf"></td><td id="rf-rk"></td><td id="rf-pf"></td><td id="rf-pk"></td></tr>
           <tr class="si"><td>Sisa</td><td id="rf-sf"></td><td id="rf-sk"></td><td></td><td></td></tr></tbody></table>
@@ -185,6 +186,10 @@
         onMount: (mm) => {
           const $ = (q2) => mm.el.querySelector(q2);
           const f = mm.el.querySelector('.modal-f'); if (f) f.style.display = 'none';
+          // sorotan kuning mengikuti baris yang ditunjuk kursor / sedang diisi
+          const hl = (tr) => { if (!tr) return; mm.el.querySelectorAll('.rf tr.tw').forEach((x) => x.classList.toggle('cur', x === tr)); };
+          mm.el.querySelector('.rf').addEventListener('mouseover', (e) => hl(e.target.closest('tr.tw')));
+          mm.el.querySelector('.rf').addEventListener('focusin', (e) => hl(e.target.closest('tr.tw')));
           if (ed) { const b = document.createElement('button'); b.className = 'btn primary'; b.id = 'ra-ok'; b.textContent = 'Simpan'; const h = mm.el.querySelector('.modal-h'); h.insertBefore(b, h.querySelector('[data-close]')); }
           const rd = (sel) => [...mm.el.querySelectorAll(sel)].map((el) => { const v = el.value.trim(); return v === '' ? null : pn(el.value); });
           const calc = () => {
