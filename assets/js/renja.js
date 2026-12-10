@@ -131,11 +131,10 @@ const lines = (d, more, own, kind) => {
     view.innerHTML = `<div class="md-stack">
       <div class="md-card">
         <div class="md-filter">
-          <div class="md-f grow"><label for="rj-q">Cari</label><input class="md-in" id="rj-q" placeholder="Kode / uraian / indikator" value="${esc(R.q)}" autocomplete="off"></div>
+          <div class="md-f grow"><label for="rj-q">Cari</label><input class="md-in" id="rj-q" placeholder="Kode / uraian / indikator" value="${esc(R.q)}" autocomplete="off" list="rj-dl">${EP.searchList('rj-dl', SCOPE)}</div>
           <div class="md-f" style="min-width:0"><button class="md-btn pri" id="rj-apply" title="Terapkan pencarian; bila kolom cari kosong, tampilan kembali seperti semula">Terapkan</button></div>
         </div>
         <div class="md-btns">
-          ${canEdit ? `<button class="md-btn" id="rj-copy" title="Isi pagu Renja yang masih kosong dengan pagu Renstra">${EP.icon('download')} Salin pagu Renstra</button>` : ''}
           <div class="grow"></div>
           <button class="md-btn ol" id="rj-xls">${EP.icon('download')} Ekspor Excel</button><button class="md-btn ol" id="rj-prt">${EP.icon('print')} Cetak</button>
           ${canEdit ? `<button class="md-btn pri" id="rj-addprog">${EP.icon('plus')} Program ▾</button>` : ''}
@@ -237,7 +236,7 @@ const lines = (d, more, own, kind) => {
       if (b.dataset.detail) return EP.views.editNode(n, null, { canEdit: false });
       if (b.dataset.edit) return EP.views.editNode(n, null, { canEdit, onDelete: canEdit ? () => delRow(n) : null });
       if (b.dataset.del) return delRow(n);
-      if (b.dataset.add) return addRow(n);
+      if (b.dataset.add) return EP.views.editNode(null, n, { onSaved: (id) => { R.open.add(n.id); R.open.add(id); } });
     });
     const delRow = async (n) => {
       const desc = EP.flat().filter((x) => EP.path(x).includes(n)).length - 1;
@@ -272,14 +271,7 @@ const lines = (d, more, own, kind) => {
       });
     };
     const ap = view.querySelector('#rj-addprog');
-    if (ap) ap.onclick = (e) => {
-      e.stopPropagation();
-      EP.dropMenu(ap, [
-        { label: '+ Program', fn: () => EP.pickParent('sasaran', 'Program', addRow) },
-        { label: '+ Kegiatan', fn: () => EP.pickParent('program', 'Kegiatan', addRow) },
-        { label: '+ Sub Kegiatan', fn: () => EP.pickParent('kegiatan', 'Sub Kegiatan', addRow) }
-      ]);
-    };
+    if (ap) ap.onclick = (e) => { e.stopPropagation(); EP.addMenu(ap, (id) => R.open.add(id)); };
     const apply = () => { R.q = view.querySelector('#rj-q').value; R.page = 1; R.scroll = 0; draw(); };
     let qt; view.querySelector('#rj-q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(apply, 180); });
     view.querySelector('#rj-apply').onclick = apply;
