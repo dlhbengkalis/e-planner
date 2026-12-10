@@ -45,7 +45,7 @@
   };
 
   // Periode Renja Perubahan (mis. 2026-P): daftar tahun disimpan di pengaturan 'periode_p'
-  EP.perList = () => String(EP.state.settings.periode_p || '').split(',').map((x) => x.trim()).filter(Boolean);
+  EP.perList = () => (EP.state.route === 'sakip' ? '' : String(EP.state.settings.periode_p || '')).split(',').map((x) => x.trim()).filter(Boolean);
   EP.PER_ROUTES = ['renja', 'pk', 'sakip'];
   EP.per = () => (EP.PER_ROUTES.includes(EP.state.route) && EP.state.per === 'P' && EP.perList().includes(String(EP.state.year)) ? 'P' : '');
 
