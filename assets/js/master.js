@@ -26,14 +26,14 @@
         <button class="btn sm" id="ms-tpl">${EP.icon('download')} ${list.length ? 'Ekspor' : 'Templat'} Excel</button></div>
       <div class="re-tabs" id="ms-tabs">${[['', 'Semua (' + list.length + ')'], ['program', 'Program (' + cnt('program') + ')'], ['kegiatan', 'Kegiatan (' + cnt('kegiatan') + ')'], ['subkegiatan', 'Sub Kegiatan (' + cnt('subkegiatan') + ')']].map(([k, t]) => `<button data-t="${k}" class="${M.tab === k ? 'on' : ''}">${t}</button>`).join('')}
         <span class="re-stat">Dipakai sebagai pilihan Nomenklatur di form Pengisian Cascading, Matrik, dan Renja; indikator dan penanggung jawab ikut terisi otomatis.</span></div>
-      <div class="tbl-wrap" style="max-height:calc(100vh - 260px)"><table class="tbl ms-tbl"><thead><tr><th style="width:110px">Level</th><th style="width:170px">Kode</th><th>Nomenklatur</th><th style="width:90px;text-align:center">Indikator</th><th style="width:${canEdit ? 84 : 76}px"></th></tr></thead><tbody id="ms-body"></tbody></table></div>
+      <div class="tbl-wrap" style="max-height:calc(100vh - 260px)"><table class="tbl ms-tbl"><thead><tr><th style="width:140px">Level</th><th style="width:170px">Kode</th><th>Nomenklatur</th></tr></thead><tbody id="ms-body"></tbody></table></div>
       <div class="card-b" id="ms-more" style="text-align:center"></div></div>`;
     const body = view.querySelector('#ms-body'), more = view.querySelector('#ms-more');
     const hit = (m, q) => [m.kode, m.nomenklatur, m.pj, ...(m.inds || []).map((i) => i.nama)].some((x) => x && String(x).toLowerCase().includes(q));
     const draw = () => {
       const q = M.q.trim().toLowerCase();
       const rows = list.filter((m) => (!M.tab || m.level === M.tab) && (!q || hit(m, q))).sort(cmpKode);
-      body.innerHTML = rows.slice(0, M.limit).map((m) => { const n = (m.inds || []).length; return `<tr><td>${LVL[m.level]}</td><td class="mono" style="font-weight:600">${esc(m.kode)}</td><td>${esc(m.nomenklatur)}</td><td style="text-align:center">${n ? `<span class="ms-n" title="${esc((m.inds || []).map((i) => i.nama).join('\n'))}">${n}</span>` : '<span class="muted">–</span>'}</td><td style="text-align:right"><button class="btn sm" data-e="${m.id}">${EP.icon(canEdit ? 'edit' : 'eye')} ${canEdit ? 'Edit' : 'Lihat'}</button></td></tr>`; }).join('') || `<tr><td colspan="5" class="muted" style="padding:24px;text-align:center">${list.length ? 'Tidak ada hasil.' : 'Master masih kosong. Tambah satu per satu atau impor dari Excel (kolom: Kode, Nomenklatur).'}</td></tr>`;
+      body.innerHTML = rows.slice(0, M.limit).map((m) => `<tr><td><span class="md-pill" data-e="${m.id}" style="--c:${EP.LEVEL_COLOR[m.level]};cursor:pointer" title="${canEdit ? 'Edit' : 'Lihat'}${(m.inds || []).length ? ' · ' + (m.inds || []).length + ' indikator' : ''}">${esc(LVL[m.level])}</span></td><td class="mono" style="font-weight:600">${esc(m.kode)}</td><td>${esc(m.nomenklatur)}</td></tr>`).join('') || `<tr><td colspan="3" class="muted" style="padding:24px;text-align:center">${list.length ? 'Tidak ada hasil.' : 'Master masih kosong. Tambah satu per satu atau impor dari Excel (kolom: Kode, Nomenklatur).'}</td></tr>`;
       more.innerHTML = rows.length > M.limit ? `<button class="btn sm" id="ms-more-b">Tampilkan lebih banyak (${rows.length - M.limit} lagi)</button>` : (rows.length ? `<span class="muted">${rows.length} data</span>` : '');
       const mb = view.querySelector('#ms-more-b'); if (mb) mb.onclick = () => { M.limit += 300; draw(); };
     };
@@ -89,7 +89,7 @@
       });
     };
     body.addEventListener('click', (e) => {
-      const b = e.target.closest('button[data-e]'); if (!b) return;
+      const b = e.target.closest('[data-e]'); if (!b) return;
       form(list.find((x) => x.id === +b.dataset.e));
     });
     view.querySelector('#ms-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; M.tab = b.dataset.t; M.limit = 200; view.querySelectorAll('#ms-tabs [data-t]').forEach((x) => x.classList.toggle('on', x === b)); draw(); });
