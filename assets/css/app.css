@@ -732,5 +732,5 @@ select.md-in{padding-right:28px}
 .rjp-t{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0 14px}.rjp-t th,.rjp-t td{border-bottom:1px solid var(--line-2);padding:6px 8px;text-align:left}.rjp-t th{font-size:11px;color:#64748B;text-transform:uppercase}.rjp-t .c{text-align:center}
 .rjp-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
 
-/* kolom kode rapat: lebar tetap pas isi terlebar (pill SUB KEGIATAN + kode), uraian langsung di sebelahnya */
-#re-tbl th:nth-child(1),#rj-tbl th:nth-child(1){width:190px}
+/* kolom kode rapat: lebar tetap (termasuk padding) = isi terlebar 195px (pill SUB KEGIATAN + kode) + jarak ke uraian */
+#re-tbl th:nth-child(1),#rj-tbl th:nth-child(1){width:206px}
