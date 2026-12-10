@@ -135,15 +135,18 @@
 
   // Daftar dokumen (satu baris per dokumen). yr = ada filter tahun; per = ada filter periode Renja/Renja-P
   const DOCS = {
-    renstra: { label: 'Renstra — Tabel 4.2', ket: 'Rencana program, kegiatan, sub kegiatan dan kerangka pendanaan (seluruh periode).', fn: renstra, xls: () => EP.renstraXlsx && EP.renstraXlsx() },
-    renja01: { label: 'Renja — Format 01', ket: '(SF) Program dan Kegiatan Perangkat Daerah: capaian program, keluaran sub kegiatan, hasil kegiatan, lokasi, pagu, sumber dana, prakiraan maju.', fn: renja01, yr: true, per: true, renja: true },
-    renja02: { label: 'Renja — Format 02 (Tabel 4.1)', ket: 'Program dan kegiatan perangkat daerah: indikator, target, kebutuhan dana tahun rencana dan prakiraan maju.', fn: renja02, yr: true, per: true, renja: true },
-    renjatc: { label: 'Renja — Tabel T-C.31', ket: 'Rumusan rencana program, kegiatan, dan sub kegiatan beserta lokasi dan sumber dana.', fn: renjaTC31, yr: true, per: true, renja: true },
-    matriks: { label: 'Matriks Cascading', ket: 'Level, kode, pernyataan kinerja, indikator, target, pagu, penanggung jawab.', fn: matriks, yr: true },
-    renaksi: { label: 'Rencana Aksi', ket: 'Per sub kegiatan: rencana aksi, volume, satuan, indikator, target.', fn: renaksi, yr: true },
-    pohon: { label: 'Pohon Kinerja (PNG / SVG)', ket: 'Gambar pohon sesuai tampilan terakhir di menu Cascading.', special: 'pohon' },
-    json: { label: 'Cadangan Data (JSON)', ket: 'Seluruh node dan indikator untuk arsip atau dipulihkan lewat Pengaturan.', special: 'json', admin: true }
+    renstra: { label: 'Renstra — Tabel 4.2', ket: 'Rencana program, kegiatan, sub kegiatan dan kerangka pendanaan (seluruh periode).', group: 'Perencanaan', fn: renstra, xls: () => EP.renstraXlsx && EP.renstraXlsx() },
+    renja01: { label: 'Renja — Format 01', ket: '(SF) Program dan Kegiatan Perangkat Daerah: capaian program, keluaran sub kegiatan, hasil kegiatan, lokasi, pagu, sumber dana, prakiraan maju.', group: 'Perencanaan', fn: renja01, yr: true, per: true, renja: true },
+    renja02: { label: 'Renja — Format 02 (Tabel 4.1)', ket: 'Program dan kegiatan perangkat daerah: indikator, target, kebutuhan dana tahun rencana dan prakiraan maju.', group: 'Perencanaan', fn: renja02, yr: true, per: true, renja: true },
+    renjatc: { label: 'Renja — Tabel T-C.31', ket: 'Rumusan rencana program, kegiatan, dan sub kegiatan beserta lokasi dan sumber dana.', group: 'Perencanaan', fn: renjaTC31, yr: true, per: true, renja: true },
+    matriks: { label: 'Matriks Cascading', ket: 'Level, kode, pernyataan kinerja, indikator, target, pagu, penanggung jawab.', group: 'Perencanaan', fn: matriks, yr: true },
+    renaksi: { label: 'Rencana Aksi', ket: 'Per sub kegiatan: rencana aksi, volume, satuan, indikator, target.', group: 'Perencanaan', fn: renaksi, yr: true },
+    pohon: { label: 'Pohon Kinerja (PNG / SVG)', ket: 'Gambar pohon sesuai tampilan terakhir di menu Cascading.', special: 'pohon', group: 'Lainnya' },
+    json: { label: 'Cadangan Data (JSON)', ket: 'Seluruh node dan indikator untuk arsip atau dipulihkan lewat Pengaturan.', special: 'json', admin: true, group: 'Lainnya' }
   };
+  // perluasan dari modul lain (mis. SAKIP) dan utilitas dokumen
+  EP.cetakAdd = (key, def) => { DOCS[key] = def; };
+  EP.cetakUtil = { wrap, CSS, fmt, wu, byK, kids, progs, nm, k5, br, pagu };
 
   // Ekspor tabel pratinjau ke Excel (judul + tabel apa adanya, angka ribuan jadi angka)
   const tableToXlsx = (doc, titles, name) => {
@@ -159,7 +162,9 @@
   EP.cetakPreview = function (key) {
     const D = DOCS[key]; if (!D) return;
     if (D.renja && EP.renjaReady && !EP.renjaReady()) return EP.toast('Kolom Renja belum tersedia di database.', true);
-    const ys = EP.years(), st = { y: ys.includes(EP.state.year) ? EP.state.year : ys[0], P: false };
+    if (D.sakip && EP.sakipReady && !EP.sakipReady()) return EP.toast('Data SAKIP belum termuat. Muat ulang halaman.', true);
+    const ys = EP.years(), st = { y: ys.includes(EP.state.year) ? EP.state.year : ys[0], P: false, ex: {} };
+    (D.ex || []).forEach((f) => { st.ex[f.id] = f.def; });
     if (D.special === 'pohon') {
       return EP.modal({
         title: 'Pratinjau — ' + D.label, size: 'sm',
@@ -184,6 +189,7 @@
       body: `<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px">
           ${D.yr ? `<div class="field" style="margin:0"><label>Tahun</label><select class="input" id="ck-y">${ys.map((y) => `<option${y === st.y ? ' selected' : ''}>${y}</option>`).join('')}</select></div>` : ''}
           ${D.per ? `<div class="field" style="margin:0"><label>Periode</label><select class="input" id="ck-p"></select></div>` : ''}
+          ${(D.ex || []).map((f) => `<div class="field" style="margin:0"><label>${esc(f.label)}</label><select class="input" data-ex="${f.id}">${f.opts.map(([v, t]) => `<option value="${v}"${st.ex[f.id] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`).join('')}
           <span class="muted" id="ck-lbl" style="font-size:13px;font-weight:600"></span><span style="flex:1"></span>
           <button class="btn" id="ck-xls">${EP.icon('download')} Ekspor Excel</button><button class="btn primary" id="ck-prt">${EP.icon('print')} Cetak</button></div>
         <iframe id="ck-if" style="width:100%;height:68vh;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe>
@@ -194,13 +200,14 @@
         const fr = $('#ck-if'); let cur = null;
         const perOpts = () => { const p = $('#ck-p'); if (p) p.innerHTML = `<option value="">Renja ${st.y}</option><option value="P"${st.P ? ' selected' : ''}>Renja-P ${st.y}</option>`; };
         const render = () => {
-          cur = D.fn(st.y, st.P, false); fr.srcdoc = cur.html;
+          cur = D.fn(st.y, st.P, false, st.ex); fr.srcdoc = cur.html;
           $('#ck-lbl').textContent = D.per ? perLbl(st.y, st.P) : (D.yr ? 'Tahun ' + st.y : '');
         };
         perOpts(); render();
         const ySel = $('#ck-y'); if (ySel) ySel.onchange = () => { st.y = ySel.value; perOpts(); render(); };
         const pSel = $('#ck-p'); if (pSel) pSel.onchange = () => { st.P = pSel.value === 'P'; render(); };
-        $('#ck-prt').onclick = () => { const w = window.open('', '_blank'); if (!w) return EP.toast('Pop-up diblokir browser.', true); w.document.write(D.fn(st.y, st.P, true).html); w.document.close(); };
+        m.el.querySelectorAll('[data-ex]').forEach((sx) => { sx.onchange = () => { st.ex[sx.dataset.ex] = sx.value; render(); }; });
+        $('#ck-prt').onclick = () => { const w = window.open('', '_blank'); if (!w) return EP.toast('Pop-up diblokir browser.', true); w.document.write(D.fn(st.y, st.P, true, st.ex).html); w.document.close(); };
         $('#ck-xls').onclick = () => { if (D.xls) return D.xls(); tableToXlsx(fr.contentDocument, cur.titles, D.label + ' ' + (D.per ? perLbl(st.y, st.P) : st.y)); };
       }
     });
@@ -208,10 +215,11 @@
 
   // Menu Cetak & Ekspor: satu baris per dokumen
   EP.views.ekspor = function (view) {
-    const list = Object.entries(DOCS).filter(([, d]) => !d.admin || EP.can('admin'));
+    const ORD = ['Perencanaan', 'SAKIP', 'Lainnya'];
+    const list = Object.entries(DOCS).filter(([, d]) => !d.admin || EP.can('admin')).map((e, i) => [e[0], e[1], i]).sort((a, b) => (ORD.indexOf(a[1].group) - ORD.indexOf(b[1].group)) || a[2] - b[2]);
     view.innerHTML = `<div class="card"><div class="card-h"><h3>Cetak &amp; Ekspor</h3></div>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:44px">No</th><th>Dokumen</th><th>Keterangan</th><th style="width:130px"></th></tr></thead><tbody>
-      ${list.map(([k, d], i) => `<tr><td class="c">${i + 1}</td><td style="white-space:nowrap"><b>${esc(d.label)}</b></td><td class="muted" style="font-size:12.5px">${esc(d.ket)}${d.per ? ' <span style="color:#2F80D8">Filter tahun &amp; periode (Renja / Renja-P).</span>' : ''}</td>
+      ${list.map(([k, d], i) => `${!i || list[i - 1][1].group !== d.group ? `<tr><td colspan="4" style="background:#EEF4FF;font-weight:700;color:#1D4ED8;letter-spacing:.04em;text-transform:uppercase;font-size:12px">${esc(d.group || 'Lainnya')}</td></tr>` : ''}<tr><td class="c">${i + 1}</td><td style="white-space:nowrap"><b>${esc(d.label)}</b></td><td class="muted" style="font-size:12.5px">${esc(d.ket)}${d.per ? ' <span style="color:#2F80D8">Filter tahun &amp; periode (Renja / Renja-P).</span>' : ''}</td>
         <td style="text-align:right"><button class="btn sm" data-ck="${k}">${EP.icon('open')} Pratinjau</button></td></tr>`).join('')}
       </tbody></table></div></div>`;
     view.addEventListener('click', (e) => { const b = e.target.closest('[data-ck]'); if (b) EP.cetakPreview(b.dataset.ck); });
