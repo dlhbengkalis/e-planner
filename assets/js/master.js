@@ -3,7 +3,7 @@
   'use strict';
   const EP = window.EP, esc = EP.esc;
   const LVL = { program: 'Program', kegiatan: 'Kegiatan', subkegiatan: 'Sub Kegiatan' };
-  const M = { tab: '', q: '', limit: 200 };
+  const M = { tab: 'program', q: '', limit: 200 };
   const levelOfKode = (k) => { const n = String(k).split('.').length; return n === 3 ? 'program' : n === 5 ? 'kegiatan' : n === 6 ? 'subkegiatan' : null; };
   const cmpKode = (a, b) => String(a.kode).localeCompare(String(b.kode), 'id', { numeric: true });
   const JENIS = { impact: 'Dampak', outcome: 'Outcome', output: 'Output' };
@@ -21,13 +21,13 @@
     const cnt = (l) => list.filter((m) => m.level === l).length;
     view.innerHTML = `<div class="card">
       <div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Master Program / Kegiatan / Sub Kegiatan</h3><div class="spacer"></div>
-        <div class="search" style="min-width:240px">${EP.icon('search')}<input class="input" id="ms-q" placeholder="Cari kode / nomenklatur / indikator…" value="${esc(M.q)}"></div>
+        <select class="input" id="ms-lvf" style="width:170px">${[['program', 'Program'], ['kegiatan', 'Kegiatan'], ['subkegiatan', 'Sub Kegiatan']].map(([k, t]) => `<option value="${k}"${M.tab === k ? ' selected' : ''}>${t} (${cnt(k)})</option>`).join('')}</select>
+        <div class="search" style="min-width:240px">${EP.icon('search')}<input class="input" id="ms-q" placeholder="Cari kode / nama / indikator…" value="${esc(M.q)}"></div>
         ${canEdit ? `<button class="btn sm primary" id="ms-add">${EP.icon('plus')} Tambah</button>` : ''}</div>
-      <div class="re-tabs" id="ms-tabs">${[['', 'Semua'], ['program', 'Program (' + cnt('program') + ')'], ['kegiatan', 'Kegiatan (' + cnt('kegiatan') + ')'], ['subkegiatan', 'Sub Kegiatan (' + cnt('subkegiatan') + ')']].map(([k, t]) => `<button data-t="${k}" class="${M.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-      <div class="tbl-wrap" style="max-height:calc(100vh - 260px)"><table class="tbl ms-tbl"><thead><tr><th style="width:140px">Level</th><th style="width:170px">Kode</th><th>Nomenklatur</th></tr></thead><tbody id="ms-body"></tbody></table></div>
+      <div class="tbl-wrap" style="max-height:calc(100vh - 260px)"><table class="tbl ms-tbl"><thead><tr><th style="width:140px">Level</th><th style="width:170px">Kode</th><th>Nama Program/Kegiatan/Sub Kegiatan</th></tr></thead><tbody id="ms-body"></tbody></table></div>
       <div class="card-b" id="ms-more" style="text-align:center"></div></div>`;
     const body = view.querySelector('#ms-body'), more = view.querySelector('#ms-more');
-    const hit = (m, q) => [m.kode, m.nomenklatur, m.pj, ...(m.inds || []).map((i) => i.nama)].some((x) => x && String(x).toLowerCase().includes(q));
+    const hit = (m, q) => [m.kode, m.nomenklatur, m.kinerja, ...(m.inds || []).map((i) => i.nama)].some((x) => x && String(x).toLowerCase().includes(q));
     const draw = () => {
       const q = M.q.trim().toLowerCase();
       const rows = list.filter((m) => (!M.tab || m.level === M.tab) && (!q || hit(m, q))).sort(cmpKode);
@@ -38,11 +38,11 @@
     const reload = async () => { await EP.load(); EP.views.master(view); };
     const jenisOpt = (v) => `<option value="">–</option>${Object.entries(JENIS).map(([k, t]) => `<option value="${k}"${v === k ? ' selected' : ''}>${t}</option>`).join('')}`;
     const indHtml = (i, k) => `<div class="ms-ind" data-k="${k}">
-        <div class="ms-ind-h"><span class="ms-no">${k + 1}.</span><input class="input" data-f="nama" placeholder="Nama indikator" value="${esc(i.nama || '')}"><button type="button" class="icon-btn danger" data-rm="${k}" title="Hapus indikator">${EP.icon('trash')}</button></div>
+        <div class="ms-ind-h"><span class="ms-no">${k + 1}.</span><textarea class="input" data-f="nama" rows="2" placeholder="Nama indikator">${esc(i.nama || '')}</textarea><button type="button" class="icon-btn danger" data-rm="${k}" title="Hapus indikator">${EP.icon('trash')}</button></div>
         <div class="ms-ind-g">
           <div class="field"><label>Satuan</label><input class="input" data-f="satuan" placeholder="%, dokumen…" value="${esc(i.satuan || '')}"></div>
           <div class="field"><label>Jenis</label><select class="input" data-f="jenis">${jenisOpt(i.jenis || '')}</select></div>
-          <div class="field"><label>Formula / cara ukur</label><input class="input" data-f="formula" value="${esc(i.formula || '')}"></div>
+          <div class="field"><label>Formulasi</label><input class="input" data-f="formula" value="${esc(i.formula || '')}"></div>
         </div></div>`;
     const form = (m) => {
       const inds = m ? (m.inds || []).map((i) => ({ ...i })) : [];
@@ -51,8 +51,8 @@
         body: `<div class="ms-form">
           <div class="ms-row"><div class="field"><label>Level</label><select class="input" id="ms-lv">${Object.entries(LVL).map(([k, v]) => `<option value="${k}" ${m && m.level === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
             <div class="field"><label>Kode</label><input class="input mono" id="ms-kode" value="${esc(m ? m.kode : '')}" placeholder="program 2.11.02 · kegiatan 2.11.02.1.01 · sub 2.11.02.1.01.0001"></div></div>
-          <div class="field"><label>Nomenklatur</label><textarea class="input" id="ms-nom" rows="2">${esc(m ? m.nomenklatur : '')}</textarea></div>
-          <div class="field"><label>Penanggung jawab <span class="muted" style="font-weight:400">(satu per baris bila lebih dari satu)</span></label><textarea class="input" id="ms-pj" rows="1" placeholder="mis. Kepala Bidang Tata Lingkungan">${esc(m ? m.pj || '' : '')}</textarea></div>
+          <div class="field"><label>Nama Program/Kegiatan/Sub Kegiatan</label><textarea class="input" id="ms-nom" rows="2">${esc(m ? m.nomenklatur : '')}</textarea></div>
+          <div class="field"><label>Kinerja</label><textarea class="input" id="ms-kin" rows="2" placeholder="Pernyataan kinerja (hasil yang ingin dicapai)">${esc(m ? m.kinerja || '' : '')}</textarea></div>
           <div class="ms-sec">Indikator</div>
           <div id="ms-inds"></div>
           ${canEdit ? `<button type="button" class="btn sm" id="ms-addind">${EP.icon('plus')} Tambah indikator</button>` : ''}
@@ -75,7 +75,7 @@
             readInds();
             if (inds.some((i) => !String(i.nama || '').trim() && (i.satuan || i.jenis || i.formula))) { $('#ms-err').textContent = 'Nama indikator tidak boleh kosong (hapus baris yang tidak dipakai).'; return; }
             ok.disabled = true;
-            try { await EP.api('master_save', { id: m && m.id, level: $('#ms-lv').value, kode: $('#ms-kode').value, nomenklatur: $('#ms-nom').value, pj: $('#ms-pj').value, inds: inds.filter((i) => String(i.nama || '').trim()) }); mm.close(); EP.toast('Tersimpan'); await reload(); }
+            try { const id = await EP.api('master_save', { id: m && m.id, level: $('#ms-lv').value, kode: $('#ms-kode').value, nomenklatur: $('#ms-nom').value, pj: m ? m.pj || '' : '', inds: inds.filter((i) => String(i.nama || '').trim()) }).then((r) => r.id || (m && m.id)); const kin = $('#ms-kin').value.trim() || null; if (id && kin !== ((m && m.kinerja) || null)) { const { error } = await EP.sb.from('ep_master').update({ kinerja: kin }).eq('id', id); if (error) throw new Error(error.message); } mm.close(); EP.toast('Tersimpan'); await reload(); }
             catch (e) { $('#ms-err').textContent = e.message; ok.disabled = false; }
           };
           const del = $('#ms-del');
@@ -90,7 +90,7 @@
       const b = e.target.closest('[data-e]'); if (!b) return;
       form(list.find((x) => x.id === +b.dataset.e));
     });
-    view.querySelector('#ms-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; M.tab = b.dataset.t; M.limit = 200; view.querySelectorAll('#ms-tabs [data-t]').forEach((x) => x.classList.toggle('on', x === b)); draw(); });
+    view.querySelector('#ms-lvf').addEventListener('change', (e) => { M.tab = e.target.value; M.limit = 200; draw(); });
     let tm; view.querySelector('#ms-q').oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => { M.q = e.target.value; M.limit = 200; draw(); }, 200); };
     const add = view.querySelector('#ms-add'); if (add) add.onclick = () => form(null);
     const HEAD = ['Kode', 'Nomenklatur', 'Level (opsional)', 'Penanggung Jawab', 'Indikator', 'Satuan', 'Jenis (Dampak/Outcome/Output)', 'Formula / Cara Ukur'];
