@@ -99,6 +99,7 @@
       return;
     }
     const y = EP.state.year, ed = EP.canEdit(), dis = ed ? '' : ' disabled';
+    const pa = document.getElementById('per-add'); if (pa) pa.classList.add('hidden'); // Realisasi: tahun saja, tanpa periode -P
     const TABS = [['kin', 'Kinerja (Indikator)'], ['ang', 'Anggaran (Sub Kegiatan)'], ['rea', 'Realisasi (per Kegiatan)']];
     const filt = V.tab === 'rea' ? '' : `<div class="sk-top">${V.tab === 'kin' ? `<select class="input sm12" id="sk-lv" style="width:140px">${LVOPT.map(([v, t]) => `<option value="${v}"${V.lv === v ? ' selected' : ''}>${t}</option>`).join('')}</select>` : ''}<input class="input sm12" id="sk-q" style="width:300px" value="${esc(V.q)}" placeholder="Cari Kode/Uraian/Indikator" autocomplete="off"></div>`;
     view.innerHTML = `${SK_CSS}<div class="card">
