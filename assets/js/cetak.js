@@ -1,0 +1,219 @@
+/* e-planner — Cetak & Ekspor: daftar dokumen per baris; setiap baris membuka form Pratinjau
+   (filter tahun & periode Renja / Renja-P) dan tombol Cetak / Ekspor Excel ada di dalam form tersebut */
+(function () {
+  'use strict';
+  const EP = window.EP, esc = EP.esc;
+  const SC = ['program', 'kegiatan', 'subkegiatan'];
+  const fmt = (v) => (v ? Math.round(v).toLocaleString('id-ID') : '');
+  const wu = (v, s) => (String(v == null ? '' : v).trim() === '' ? '' : String(v).trim() + (s ? ' ' + s : ''));
+  const byK = (a, b) => String(a.kode || '').localeCompare(String(b.kode || ''), 'id', { numeric: true }) || a.id - b.id;
+  const kids = (n, lv) => n.children.filter((c) => c.level === lv).sort(byK);
+  const progs = () => EP.flat((n) => n.level === 'program').sort(byK);
+  const nm = (n) => (EP.hasNomenklatur(n.level) ? n.nomenklatur || n.kinerja || '' : n.kinerja || '');
+  const k5 = (k) => { const t = String(k || '').split('.'); return [t[0] || '', t[1] || '', t[2] || '', t.length >= 5 ? t[3] + '.' + t[4] : '', t.length >= 6 ? t.slice(5).join('.') : '']; };
+  const br = (a) => a.map((x) => esc(x)).join('<br>');
+  const indN = (n) => (n ? n.inds.map((i) => i.nama) : []);
+  const indT = (n, y) => (n ? n.inds.map((i) => wu((i.targets || {})[y], i.satuan)) : []);
+
+  // Pagu Renja per periode: Renja = pagu Renja (kosong → Renstra); Renja-P = pagu perubahan bila sudah diisi, selain itu sama dengan Renja
+  const leafPagu = (n, y, P) => { if (P) { const r = n.pagu_renja, v = r && r[y + 'P']; if (v != null && v !== '') return +v; } return EP.renjaEff ? EP.renjaEff(n, y) : +(n.pagu && n.pagu[y]) || 0; };
+  const pagu = (n, y, P) => (!EP.isLeaf || EP.isLeaf(n) ? leafPagu(n, y, P) : n.children.filter((c) => SC.includes(c.level)).reduce((a, c) => a + pagu(c, y, P), 0));
+  const settings = () => EP.state.settings || {};
+  const kab = () => { const s = settings(); return ((String(s.nama_pemda || '') + ' ' + String(s.nama_instansi || '')).match(/Kabupaten\s+\S+/i) || ['Kabupaten Bengkalis'])[0]; };
+  const urusan = () => { const p = progs()[0], t = String((p && p.kode) || '2.11').split('.'); return [t[0] || '2', t[1] || '11']; };
+
+  const CSS = (size) => `@page{size:${size || 'A3'} landscape;margin:10mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;font-size:9px;color:#000;margin:12px}
+    h4{margin:0;text-align:center;font-size:12px;line-height:1.5}.meta{font-size:10px;font-weight:700;margin:10px 0 4px}
+    table{border-collapse:collapse;width:100%;margin-top:6px}th,td{border:1px solid #000;padding:3px 4px;vertical-align:middle}
+    th{text-align:center;font-weight:600;background:#fff}.c{text-align:center}.r{text-align:right;white-space:nowrap}.k{text-align:center;white-space:nowrap;padding:3px 2px}
+    tr.g td{font-weight:700}tr.g2 td{background:#e9e9e9}tr.g3 td{background:#f4f4f4}tr{page-break-inside:avoid}thead{display:table-header-group}
+    @media screen{body{background:#fff}}`;
+  const wrap = (title, css, head, table, auto) => `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body>${head}${table}${auto ? '<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>' : ''}</body></html>`;
+  const perLbl = (y, P) => (P ? 'Renja-P ' : 'Renja ') + y;
+
+  /* ---------- Renja Format 01 : (SF) Program dan Kegiatan Perangkat Daerah ---------- */
+  function renja01(y, P, auto) {
+    const s = settings(), y2 = String(+y + 1), inst = s.nama_instansi || '', u = urusan();
+    const blank = (n) => '<td></td>'.repeat(n);
+    const grp = (k, text, cls) => `<tr class="g ${cls || ''}">${k.map((x) => `<td class="k">${esc(x)}</td>`).join('')}<td colspan="4">${esc(text)}</td>${blank(9)}</tr>`;
+    let rows = grp([u[0], '', '', '', ''], 'URUSAN PEMERINTAHAN WAJIB YANG TIDAK BERKAITAN DENGAN PELAYANAN DASAR')
+      + grp([u[0], u[1], '', '', ''], 'URUSAN PEMERINTAHAN BIDANG LINGKUNGAN HIDUP');
+    let tot = 0, tot2 = 0;
+    progs().forEach((p) => {
+      rows += grp(k5(p.kode), String(nm(p)).toUpperCase(), 'g2');
+      kids(p, 'kegiatan').forEach((k) => {
+        rows += grp(k5(k.kode), nm(k), 'g3');
+        kids(k, 'subkegiatan').forEach((sb) => {
+          const v = pagu(sb, y, P), v2 = pagu(sb, y2, P); tot += v; tot2 += v2;
+          rows += `<tr>${k5(sb.kode).map((x) => `<td class="k">${esc(x)}</td>`).join('')}<td>${esc(nm(sb))}</td><td>${br(indN(p))}</td><td>${br(indN(sb))}</td><td>${br(k.inds.length ? indN(k) : [k.kinerja || ''])}</td>
+            <td class="c">${esc(sb.lokasi || 'Kab. Bengkalis')}</td><td class="c">${br(indT(p, y))}</td><td class="c">${br(indT(sb, y))}</td><td class="c">${br(indT(k, y))}</td>
+            <td class="r">${fmt(v)}</td><td class="c">${esc(sb.sumber_dana || 'APBD')}</td><td></td><td class="c">${br(indT(p, y2))}</td><td class="r">${fmt(v2)}</td></tr>`;
+        });
+      });
+    });
+    rows += `<tr class="g"><td colspan="13" class="r">TOTAL</td><td class="r">${fmt(tot)}</td><td></td><td></td><td></td><td class="r">${fmt(tot2)}</td></tr>`;
+    const head = `<h4>(SF) Program dan Kegiatan Perangkat Daerah${P ? ' (Perubahan)' : ''}</h4><h4>${esc(kab())}</h4><h4>Tahun ${esc(y)}</h4>
+      <div class="meta">Unit Organisasi : ${esc(inst)}<br>Sub Unit Organisasi : ${esc(inst)}</div>`;
+    const th = `<thead><tr><th colspan="5" rowspan="3">Kode</th><th colspan="4">Indikator Kinerja</th><th colspan="6">${P ? 'Rencana Perubahan' : 'Rencana'} Tahun ${esc(y)}</th><th rowspan="3">Catatan Penting</th><th colspan="2">Prakiraan Maju Rencana Tahun ${y2}</th></tr>
+      <tr><th rowspan="2">Urusan / Bidang Urusan / Program / Kegiatan / Sub Kegiatan</th><th rowspan="2">Capaian Program</th><th rowspan="2">Keluaran Sub Kegiatan</th><th rowspan="2">Hasil Kegiatan</th><th rowspan="2">Lokasi Output Kegiatan</th><th colspan="3">Target Capaian Kinerja</th><th rowspan="2">Pagu Indikatif (Rp,)</th><th rowspan="2">Sumber Dana</th><th rowspan="2">Target Capaian Kinerja</th><th rowspan="2">Kebutuhan Dana/ Pagu Indikatif (Rp,)</th></tr>
+      <tr><th>Program</th><th>Keluaran Sub Kegiatan</th><th>Hasil Kegiatan</th></tr></thead>`;
+    return { titles: ['(SF) Program dan Kegiatan Perangkat Daerah' + (P ? ' (Perubahan)' : ''), kab(), 'Tahun ' + y], html: wrap(perLbl(y, P) + ' Format 01', CSS('A3'), head, `<table>${th}<tbody>${rows}</tbody></table>`, auto) };
+  }
+
+  /* ---------- Renja Format 02 : Tabel 4.1 Program dan Kegiatan Perangkat Daerah ---------- */
+  function renja02(y, P, auto) {
+    const s = settings(), y2 = String(+y + 1), u = urusan();
+    const all = progs(), sum = (yy) => all.reduce((a, p) => a + pagu(p, yy, P), 0);
+    const grp = (k, text, v, v2, cls) => `<tr class="g ${cls || ''}">${k.map((x) => `<td class="k">${esc(x)}</td>`).join('')}<td colspan="3">${esc(text)}</td><td class="r">${v === null ? '' : fmt(v)}</td><td></td><td></td><td class="r">${v2 === null ? '' : fmt(v2)}</td></tr>`;
+    let rows = grp([u[0], '', '', '', ''], 'URUSAN PEMERINTAHAN WAJIB YANG TIDAK BERKAITAN DENGAN PELAYANAN DASAR', null, null)
+      + grp([u[0], u[1], '', '', ''], 'URUSAN PEMERINTAHAN BIDANG LINGKUNGAN HIDUP', sum(y), sum(y2));
+    all.forEach((p) => {
+      rows += grp(k5(p.kode), String(nm(p)).toUpperCase(), pagu(p, y, P), pagu(p, y2, P), 'g2');
+      kids(p, 'kegiatan').forEach((k) => {
+        rows += grp(k5(k.kode), nm(k), pagu(k, y, P), pagu(k, y2, P), 'g3');
+        kids(k, 'subkegiatan').forEach((sb) => {
+          rows += `<tr>${k5(sb.kode).map((x) => `<td class="k">${esc(x)}</td>`).join('')}<td>${esc(nm(sb))}</td><td>${br(indN(sb))}</td><td class="c">${br(indT(sb, y))}</td><td class="r">${fmt(pagu(sb, y, P))}</td><td></td><td class="c">${br(indT(sb, y2))}</td><td class="r">${fmt(pagu(sb, y2, P))}</td></tr>`;
+        });
+      });
+    });
+    const t2 = `PEMERINTAH DAERAH ${String(kab()).toUpperCase()} TAHUN ${y} DAN PRAKIRAAN MAJU RENCANA TAHUN ${y2}`;
+    const titles = ['TABEL 4.1', 'PROGRAM DAN KEGIATAN PERANGKAT DAERAH' + (P ? ' (PERUBAHAN)' : ''), t2];
+    const head = titles.map((t) => `<h4>${esc(t)}</h4>`).join('') + `<div class="meta" style="font-weight:400">Perangkat Daerah : ${esc(s.nama_instansi || '')}</div>`;
+    const th = `<thead><tr><th colspan="5" rowspan="2">Kode</th><th rowspan="2">Urusan/Bidang Urusan Pemerintahan Daerah dan Program Kegiatan</th><th rowspan="2">Indikator Kinerja Program/Kegiatan/ Sub Kegiatan</th><th colspan="3">${P ? 'Rencana Perubahan' : 'Rencana'} Tahun ${esc(y)}</th><th colspan="2">Prakiraan Maju Rencana Tahun ${y2}</th></tr>
+      <tr><th>Target Capaian Kinerja</th><th>Kebutuhan Dana/ Pagu Indikatif</th><th>Catatan Penting</th><th>Target Capaian Kinerja</th><th>Kebutuhan Dana/ Pagu Indikatif</th></tr></thead>`;
+    return { titles, html: wrap(perLbl(y, P) + ' Format 02', CSS('A4'), head, `<table>${th}<tbody>${rows}</tbody></table>`, auto) };
+  }
+
+  /* ---------- Renja Tabel T-C.31 ---------- */
+  function renjaTC31(y, P, auto) {
+    const s = settings(), y2 = String(+y + 1);
+    let rows = '', tot = 0, tot2 = 0;
+    const walk = (n) => {
+      const ii = n.inds.length ? n.inds : [null], L = ii.length, leaf = EP.isLeaf(n), v = pagu(n, y, P), v2 = pagu(n, y2, P);
+      if (n.level === 'program') { tot += v; tot2 += v2; }
+      ii.forEach((i, k) => {
+        rows += `<tr class="${n.level === 'program' ? 'g g2' : n.level === 'kegiatan' ? 'g g3' : ''}">` + (k === 0 ? `<td rowspan="${L}" class="k">${esc(n.kode || '')}</td><td rowspan="${L}">${esc(n.level === 'program' ? String(nm(n)).toUpperCase() : nm(n))}</td>` : '')
+          + `<td>${i ? esc(i.nama) : ''}</td>` + (k === 0 ? `<td rowspan="${L}">${esc(n.lokasi || '')}</td>` : '') + `<td class="c">${i ? esc(wu((i.targets || {})[y], i.satuan)) : ''}</td>`
+          + (k === 0 ? `<td rowspan="${L}" class="r">${fmt(v)}</td><td rowspan="${L}" class="c">${esc(n.sumber_dana || (leaf ? 'APBD' : ''))}</td>` : '')
+          + `<td class="c">${i ? esc(wu((i.targets || {})[y2], i.satuan)) : ''}</td>` + (k === 0 ? `<td rowspan="${L}" class="r">${fmt(v2)}</td>` : '') + '</tr>';
+      });
+      n.children.filter((c) => SC.includes(c.level)).sort(byK).forEach(walk);
+    };
+    progs().forEach(walk);
+    rows += `<tr class="g"><td colspan="5" class="r">JUMLAH</td><td class="r">${fmt(tot)}</td><td></td><td></td><td class="r">${fmt(tot2)}</td></tr>`;
+    const titles = ['TABEL T-C.31', `RUMUSAN RENCANA PROGRAM, KEGIATAN, DAN SUB KEGIATAN PERANGKAT DAERAH${P ? ' (PERUBAHAN)' : ''} TAHUN ${y} DAN PRAKIRAAN MAJU TAHUN ${y2}`, String(s.nama_instansi || '').toUpperCase(), String(s.nama_pemda || '').toUpperCase()].filter(Boolean);
+    const th = `<thead><tr><th rowspan="2">Kode</th><th rowspan="2">Program / Kegiatan / Sub Kegiatan</th><th rowspan="2">Indikator Kinerja Program / Kegiatan / Sub Kegiatan</th><th rowspan="2">Lokasi</th><th colspan="3">${P ? 'Rencana Perubahan' : 'Rencana'} Tahun ${y}</th><th colspan="2">Prakiraan Maju Tahun ${y2}</th></tr>
+      <tr><th>Target Capaian Kinerja</th><th>Kebutuhan Dana / Pagu Indikatif (Rp)</th><th>Sumber Dana</th><th>Target Capaian Kinerja</th><th>Kebutuhan Dana / Pagu Indikatif (Rp)</th></tr></thead>`;
+    return { titles, html: wrap(perLbl(y, P) + ' T-C.31', CSS('A3'), titles.map((t) => `<h4>${esc(t)}</h4>`).join(''), `<table>${th}<tbody>${rows}</tbody></table>`, auto) };
+  }
+
+  /* ---------- Matriks cascading & Rencana Aksi ---------- */
+  function matriks(y, P, auto) {
+    const s = settings();
+    const body = EP.flat().map((n) => { const ii = n.inds.length ? n.inds : [null]; return ii.map((i, k) => `<tr>${k === 0 ? `<td rowspan="${ii.length}">${EP.LEVEL_LABEL[n.level]}</td><td rowspan="${ii.length}" class="k">${esc(n.kode || '')}</td><td rowspan="${ii.length}" style="padding-left:${6 + n.depth * 8}px"><b>${esc(EP.title(n))}</b>${EP.hasNomenklatur(n.level) && n.nomenklatur ? `<br><i>${esc(n.kinerja)}</i>` : ''}</td>` : ''}<td>${i ? esc(i.nama) : '–'}</td><td>${i ? esc(i.satuan || '') : ''}</td><td class="r">${i ? esc((i.targets && i.targets[y]) || '–') : ''}</td>${k === 0 ? `<td rowspan="${ii.length}" class="r">${EP.noPagu(n.level) ? '' : fmt(n.paguTotal[y] || 0)}</td><td rowspan="${ii.length}">${esc(n.pj || '').replace(/\n/g, '<br>')}</td>` : ''}</tr>`).join(''); }).join('');
+    const titles = ['MATRIKS CASCADING KINERJA', String(s.nama_instansi || '').toUpperCase(), 'TAHUN ' + y];
+    const th = `<thead><tr><th>Level</th><th>Kode</th><th>Uraian / Pernyataan Kinerja</th><th>Indikator</th><th>Satuan</th><th>Target ${y}</th><th>Pagu ${y} (Rp)</th><th>Penanggung Jawab</th></tr></thead>`;
+    return { titles, html: wrap('Matriks Cascading ' + y, CSS('A3'), titles.map((t) => `<h4>${esc(t)}</h4>`).join(''), `<table>${th}<tbody>${body}</tbody></table>`, auto) };
+  }
+  function renaksi(y, P, auto) {
+    let no = 0, body = '';
+    EP.flat((n) => n.level === 'subkegiatan').forEach((sb) => {
+      no++; const ras = sb.children.filter((c) => c.level === 'rencana_aksi'), L = Math.max(1, ras.length);
+      (ras.length ? ras : [null]).forEach((ra, k) => {
+        const ri = ra && ra.inds[0];
+        body += `<tr>${k === 0 ? `<td rowspan="${L}" class="c">${no}</td><td rowspan="${L}">${esc(EP.title(sb))}</td><td rowspan="${L}">${br(indN(sb))}</td>` : ''}<td class="c">${ra ? ra.urutan : ''}</td><td>${ra ? esc(ra.kinerja) : ''}</td><td class="r">${ra && ra.volume != null ? esc(Number(ra.volume).toLocaleString('id-ID')) : ''}</td><td>${ra ? esc(ra.satuan || '') : ''}</td><td>${ri ? esc(ri.nama) : ''}</td><td class="c">${ri ? esc(wu((ri.targets || {})[y], ri.satuan)) : ''}</td></tr>`;
+      });
+    });
+    const titles = ['RENCANA AKSI TAHUN ' + y, String(settings().nama_instansi || '').toUpperCase()];
+    const th = '<thead><tr><th>No</th><th>Sub Kegiatan</th><th>Indikator Sub Kegiatan</th><th>No. RA</th><th>Rencana Aksi</th><th>Volume</th><th>Satuan</th><th>Indikator Rencana Aksi</th><th>Target</th></tr></thead>';
+    return { titles, html: wrap('Rencana Aksi ' + y, CSS('A4'), titles.map((t) => `<h4>${esc(t)}</h4>`).join(''), `<table>${th}<tbody>${body}</tbody></table>`, auto) };
+  }
+  function renstra(y, P, auto) {
+    const html = EP.renstraDoc ? EP.renstraDoc(auto) : '<p>Dokumen Renstra belum tersedia.</p>';
+    return { titles: [], html };
+  }
+
+  // Daftar dokumen (satu baris per dokumen). yr = ada filter tahun; per = ada filter periode Renja/Renja-P
+  const DOCS = {
+    renstra: { label: 'Renstra — Tabel 4.2', ket: 'Rencana program, kegiatan, sub kegiatan dan kerangka pendanaan (seluruh periode).', fn: renstra, xls: () => EP.renstraXlsx && EP.renstraXlsx() },
+    renja01: { label: 'Renja — Format 01', ket: '(SF) Program dan Kegiatan Perangkat Daerah: capaian program, keluaran sub kegiatan, hasil kegiatan, lokasi, pagu, sumber dana, prakiraan maju.', fn: renja01, yr: true, per: true, renja: true },
+    renja02: { label: 'Renja — Format 02 (Tabel 4.1)', ket: 'Program dan kegiatan perangkat daerah: indikator, target, kebutuhan dana tahun rencana dan prakiraan maju.', fn: renja02, yr: true, per: true, renja: true },
+    renjatc: { label: 'Renja — Tabel T-C.31', ket: 'Rumusan rencana program, kegiatan, dan sub kegiatan beserta lokasi dan sumber dana.', fn: renjaTC31, yr: true, per: true, renja: true },
+    matriks: { label: 'Matriks Cascading', ket: 'Level, kode, pernyataan kinerja, indikator, target, pagu, penanggung jawab.', fn: matriks, yr: true },
+    renaksi: { label: 'Rencana Aksi', ket: 'Per sub kegiatan: rencana aksi, volume, satuan, indikator, target.', fn: renaksi, yr: true },
+    pohon: { label: 'Pohon Kinerja (PNG / SVG)', ket: 'Gambar pohon sesuai tampilan terakhir di menu Cascading.', special: 'pohon' },
+    json: { label: 'Cadangan Data (JSON)', ket: 'Seluruh node dan indikator untuk arsip atau dipulihkan lewat Pengaturan.', special: 'json', admin: true }
+  };
+
+  // Ekspor tabel pratinjau ke Excel (judul + tabel apa adanya, angka ribuan jadi angka)
+  const tableToXlsx = (doc, titles, name) => {
+    if (!window.XLSX) return EP.toast('Pustaka Excel belum termuat, coba lagi sebentar.', true);
+    const t = doc.querySelector('table'); if (!t) return;
+    const ws = XLSX.utils.aoa_to_sheet(titles.map((x) => [x]).concat([[]]));
+    XLSX.utils.sheet_add_dom(ws, t, { origin: titles.length + 1, raw: true });
+    Object.keys(ws).forEach((a) => { const c = ws[a]; if (a[0] !== '!' && c && typeof c.v === 'string' && /^\d{1,3}(\.\d{3})+$/.test(c.v.trim())) { c.v = Number(c.v.replace(/\./g, '')); c.t = 'n'; c.z = '#,##0'; } });
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Data');
+    XLSX.writeFile(wb, name.replace(/[^\w\- ]+/g, '_') + '.xlsx');
+  };
+
+  EP.cetakPreview = function (key) {
+    const D = DOCS[key]; if (!D) return;
+    if (D.renja && EP.renjaReady && !EP.renjaReady()) return EP.toast('Kolom Renja belum tersedia di database.', true);
+    const ys = EP.years(), st = { y: ys.includes(EP.state.year) ? EP.state.year : ys[0], P: false };
+    if (D.special === 'pohon') {
+      return EP.modal({
+        title: 'Pratinjau — ' + D.label, size: 'sm',
+        body: `<p class="muted" style="margin-top:0;font-size:13px;line-height:1.55">${esc(D.ket)} ${EP.tree && EP.tree.layer ? '' : 'Buka menu Cascading sekali terlebih dahulu agar gambar pohon tersedia.'}</p>`,
+        foot: `<button class="btn" data-close>Tutup</button><button class="btn" id="ck-svg">${EP.icon('download')} SVG</button><button class="btn primary" id="ck-png">${EP.icon('download')} PNG</button>`,
+        onMount: (m) => {
+          const go = (fn) => () => { if (!EP.tree || !EP.tree.layer) { m.close(); location.hash = '#/pohon'; return EP.toast('Pohon dibuka; ulangi unduh dari menu Cetak.'); } fn(); };
+          m.el.querySelector('#ck-png').onclick = go(() => EP.tree.exportPNG()); m.el.querySelector('#ck-svg').onclick = go(() => EP.tree.exportSVG());
+        }
+      });
+    }
+    if (D.special === 'json') {
+      return EP.modal({
+        title: 'Pratinjau — ' + D.label, size: 'sm',
+        body: `<p style="margin-top:0">${EP.state.nodes.length} node dan ${(EP.state.ind || []).length} indikator akan disimpan.</p>`,
+        foot: `<button class="btn" data-close>Tutup</button><button class="btn primary" id="ck-json">${EP.icon('download')} Unduh JSON</button>`,
+        onMount: (m) => { m.el.querySelector('#ck-json').onclick = () => { const clean = EP.state.nodes.map(({ children, inds, parent, depth, paguTotal, ...r }) => r); EP.download(`eplanner-cadangan_${EP.stamp()}.json`, JSON.stringify({ app: 'e-planner', versi: 1, dibuat: new Date().toISOString(), settings: EP.state.settings, nodes: clean, indikator: EP.state.ind }, null, 1), 'application/json'); }; }
+      });
+    }
+    EP.modal({
+      title: 'Pratinjau — ' + D.label,
+      body: `<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px">
+          ${D.yr ? `<div class="field" style="margin:0"><label>Tahun</label><select class="input" id="ck-y">${ys.map((y) => `<option${y === st.y ? ' selected' : ''}>${y}</option>`).join('')}</select></div>` : ''}
+          ${D.per ? `<div class="field" style="margin:0"><label>Periode</label><select class="input" id="ck-p"></select></div>` : ''}
+          <span class="muted" id="ck-lbl" style="font-size:13px;font-weight:600"></span><span style="flex:1"></span>
+          <button class="btn" id="ck-xls">${EP.icon('download')} Ekspor Excel</button><button class="btn primary" id="ck-prt">${EP.icon('print')} Cetak</button></div>
+        <iframe id="ck-if" style="width:100%;height:68vh;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe>
+        ${D.per ? '<p class="muted" style="font-size:12px;margin:8px 0 0">Renja-P memakai pagu perubahan bila sudah diisi; bila belum, sama dengan pagu Renja.</p>' : ''}`,
+      foot: '<button class="btn" data-close>Tutup</button>',
+      onMount: (m) => {
+        const $ = (s) => m.el.querySelector(s), box = m.el.querySelector('.modal'); if (box) box.style.maxWidth = '96vw';
+        const fr = $('#ck-if'); let cur = null;
+        const perOpts = () => { const p = $('#ck-p'); if (p) p.innerHTML = `<option value="">Renja ${st.y}</option><option value="P"${st.P ? ' selected' : ''}>Renja-P ${st.y}</option>`; };
+        const render = () => {
+          cur = D.fn(st.y, st.P, false); fr.srcdoc = cur.html;
+          $('#ck-lbl').textContent = D.per ? perLbl(st.y, st.P) : (D.yr ? 'Tahun ' + st.y : '');
+        };
+        perOpts(); render();
+        const ySel = $('#ck-y'); if (ySel) ySel.onchange = () => { st.y = ySel.value; perOpts(); render(); };
+        const pSel = $('#ck-p'); if (pSel) pSel.onchange = () => { st.P = pSel.value === 'P'; render(); };
+        $('#ck-prt').onclick = () => { const w = window.open('', '_blank'); if (!w) return EP.toast('Pop-up diblokir browser.', true); w.document.write(D.fn(st.y, st.P, true).html); w.document.close(); };
+        $('#ck-xls').onclick = () => { if (D.xls) return D.xls(); tableToXlsx(fr.contentDocument, cur.titles, D.label + ' ' + (D.per ? perLbl(st.y, st.P) : st.y)); };
+      }
+    });
+  };
+
+  // Menu Cetak & Ekspor: satu baris per dokumen
+  EP.views.ekspor = function (view) {
+    const list = Object.entries(DOCS).filter(([, d]) => !d.admin || EP.can('admin'));
+    view.innerHTML = `<div class="card"><div class="card-h"><h3>Cetak &amp; Ekspor</h3></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:44px">No</th><th>Dokumen</th><th>Keterangan</th><th style="width:130px"></th></tr></thead><tbody>
+      ${list.map(([k, d], i) => `<tr><td class="c">${i + 1}</td><td style="white-space:nowrap"><b>${esc(d.label)}</b></td><td class="muted" style="font-size:12.5px">${esc(d.ket)}${d.per ? ' <span style="color:#2F80D8">Filter tahun &amp; periode (Renja / Renja-P).</span>' : ''}</td>
+        <td style="text-align:right"><button class="btn sm" data-ck="${k}">${EP.icon('open')} Pratinjau</button></td></tr>`).join('')}
+      </tbody></table></div></div>`;
+    view.addEventListener('click', (e) => { const b = e.target.closest('[data-ck]'); if (b) EP.cetakPreview(b.dataset.ck); });
+  };
+})();
