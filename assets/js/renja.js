@@ -1,4 +1,4 @@
-/* e-planner — Renja: rencana kerja tahunan (program, kegiatan, sub kegiatan, pagu APBD) sinkron dengan struktur Matrik */
+/* e-planner — Renja: rencana kerja tahunan (program, kegiatan, sub kegiatan, pagu APBD) sinkron dengan struktur Renstra */
 (function () {
   'use strict';
   const EP = window.EP, esc = EP.esc;
@@ -12,7 +12,7 @@
   EP.isLeaf = (n) => n.level === 'subkegiatan' || !n.children.some((c) => SCOPE.includes(c.level));
   // Nilai Renja yang diisi eksplisit (null bila belum diisi)
   EP.renjaVal = (n, y) => { const r = n.pagu_renja; return r && r[y] != null && r[y] !== '' ? +r[y] : null; };
-  // Pagu Renja efektif satu node: terisi -> Renja, kosong -> pagu Matrik (acuan); node induk = jumlah turunan
+  // Pagu Renja efektif satu node: terisi -> Renja, kosong -> pagu Renstra (acuan); node induk = jumlah turunan
   EP.renjaEff = (n, y) => {
     if (EP.isLeaf(n)) { const v = EP.renjaVal(n, y); return v != null ? v : +(n.pagu && n.pagu[y]) || 0; }
     return n.children.filter((c) => SCOPE.includes(c.level)).reduce((a, c) => a + EP.renjaEff(c, y), 0);
@@ -88,7 +88,7 @@
   function exportXlsx(y) {
     if (!window.XLSX) return EP.toast('Pustaka Excel belum termuat, coba lagi sebentar.', true);
     const rows = EP.renjaRows(y), y2 = nextYear(y);
-    const head = ['Kode', 'Program / Kegiatan / Sub Kegiatan', 'Indikator Kinerja', 'Lokasi', `Target ${y}`, `Pagu Renja ${y} (Rp)`, 'Sumber Dana', `Pagu Matrik ${y} (Rp, acuan)`].concat(y2 ? [`Target ${y2}`, `Pagu ${y2} (Rp)`] : []);
+    const head = ['Kode', 'Program / Kegiatan / Sub Kegiatan', 'Indikator Kinerja', 'Lokasi', `Target ${y}`, `Pagu Renja ${y} (Rp)`, 'Sumber Dana', `Pagu Renstra ${y} (Rp, acuan)`].concat(y2 ? [`Target ${y2}`, `Pagu ${y2} (Rp)`] : []);
     const aoa = judul(y).map((t) => [t]); aoa.push([], head);
     rows.forEach((r) => {
       const n = Math.max(1, r.inds.length);
@@ -131,22 +131,18 @@ const lines = (d, more, own, kind) => {
     view.innerHTML = `<div class="md-stack">
       <div class="md-card">
         <div class="md-filter">
-          <div class="md-f"><label for="rj-y">Tahun</label><select class="md-in" id="rj-y">${EP.years().map((x) => opt(x, x, y)).join('')}</select></div>
-          <div class="md-f grow"><label for="rj-q">Cari</label><input class="md-in" id="rj-q" placeholder="Kode / uraian / indikator" value="${esc(R.q)}"></div>
-          <div class="md-f"><label for="rj-lvl">Tingkat</label><select class="md-in" id="rj-lvl">${opt('', 'Semua Tingkat', R.lvl)}${opt('program', 'Program', R.lvl)}${opt('kegiatan', 'Program s.d. Kegiatan', R.lvl)}</select></div>
-          <div class="md-f"><span class="lb">Tinjauan</span><label class="md-chk"><input type="checkbox" id="rj-tj"${R.tj ? ' checked' : ''}> Pagu beda dengan Matrik</label></div>
+          <div class="md-f grow"><label for="rj-q">Cari</label><input class="md-in" id="rj-q" placeholder="Kode / uraian / indikator" value="${esc(R.q)}" autocomplete="off"></div>
+          <div class="md-f" style="min-width:0"><button class="md-btn pri" id="rj-apply" title="Terapkan pencarian; bila kolom cari kosong, tampilan kembali seperti semula">Terapkan</button></div>
         </div>
         <div class="md-btns">
-          <button class="md-btn pri" id="rj-apply">Terapkan</button><button class="md-btn" id="rj-reset">Reset</button>
-          <button class="md-btn ol" id="rj-xls">${EP.icon('download')} Export Excel</button><button class="md-btn ol" id="rj-prt">${EP.icon('print')} Cetak Renja</button>
-          <button class="md-btn" id="rj-open" title="Buka semua">${EP.icon('expand')} Buka</button><button class="md-btn" id="rj-close" title="Tutup semua">${EP.icon('collapse')} Tutup</button>
+          ${canEdit ? `<button class="md-btn" id="rj-copy" title="Isi pagu Renja yang masih kosong dengan pagu Renstra">${EP.icon('download')} Salin pagu Renstra</button>` : ''}
           <div class="grow"></div>
-          ${canEdit ? `<button class="md-btn" id="rj-copy" title="Isi pagu Renja yang masih kosong dengan pagu Matrik">${EP.icon('download')} Salin pagu Matrik</button>` : ''}
-          ${canEdit ? `<button class="md-btn pri" id="rj-addprog">${EP.icon('plus')} Program</button>` : ''}
+          <button class="md-btn ol" id="rj-xls">${EP.icon('download')} Ekspor Excel</button><button class="md-btn ol" id="rj-prt">${EP.icon('print')} Cetak</button>
+          ${canEdit ? `<button class="md-btn pri" id="rj-addprog">${EP.icon('plus')} Program ▾</button>` : ''}
         </div>
       </div>
       <div class="md-card md-tbl-card">
-        <div class="md-note" id="rj-stat" style="padding-bottom:0">Renja ${y}${y2 ? ` · prakiraan maju ${y2}` : ''}. Struktur, indikator, dan target sama dengan Matrik/Cascading (satu data). Pagu Renja diisi per sub kegiatan dan menjadi dasar PK; kolom Matrik hanya acuan.</div>
+        <div class="md-note" id="rj-stat" style="padding-bottom:0">Renja ${y}${y2 ? ` · prakiraan maju ${y2}` : ''}. Struktur, indikator, dan target sama dengan Renstra/Cascading (satu data). Pagu Renja diisi per sub kegiatan dan menjadi dasar PK; kolom Renstra hanya acuan.</div>
         <div class="sp-wrap" id="rj-wrap" style="margin-top:10px"><table class="sp-tbl sp-mx" id="rj-tbl"></table></div>
         <div class="md-foot"><span id="rj-count"></span><div class="md-pg"><button id="rj-prev">« Sebelumnya</button><b id="rj-pgn"></b><button id="rj-next">Selanjutnya »</button></div></div>
       </div></div>
@@ -176,7 +172,7 @@ const lines = (d, more, own, kind) => {
     const chartDraw = () => {
       if (!view.querySelector('#rj-chart')) return;
       const pr = EP.flat((n) => n.level === 'program');
-      const series = [{ name: `Pagu Matrik ${y} (acuan)`, color: '#7BA7F0', values: pr.map((p) => p.paguTotal[y] || 0) }, { name: `Pagu Renja ${y}`, color: '#2FB88A', values: pr.map((p) => EP.renjaEff(p, y)) }];
+      const series = [{ name: `Pagu Renstra ${y} (acuan)`, color: '#7BA7F0', values: pr.map((p) => p.paguTotal[y] || 0) }, { name: `Pagu Renja ${y}`, color: '#2FB88A', values: pr.map((p) => EP.renjaEff(p, y)) }];
       if (y2) series.push({ name: `Prakiraan maju ${y2}`, color: '#F5B84B', values: pr.map((p) => EP.renjaEff(p, y2)) });
       EP.barChart(view.querySelector('#rj-chart'), { labels: pr.map((p) => p.kode || String(nameOf(p)).replace(/^Program\s+/i, '')), tips: pr.map((p) => (p.kode ? p.kode + ' ' : '') + nameOf(p)), series, title: 'Pagu per program' });
     };
@@ -245,7 +241,7 @@ const lines = (d, more, own, kind) => {
     });
     const delRow = async (n) => {
       const desc = EP.flat().filter((x) => EP.path(x).includes(n)).length - 1;
-      if (!confirm(`Hapus "${nameOf(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Ini juga menghapusnya dari Matrik. Tidak dapat dibatalkan.`)) return;
+      if (!confirm(`Hapus "${nameOf(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Ini juga menghapusnya dari Renstra. Tidak dapat dibatalkan.`)) return;
       try { await EP.api('node_delete', { id: n.id }); const mr = document.querySelector('#modal-root'); if (mr) mr.innerHTML = ''; EP.toast('Dihapus'); await EP.refresh(); } catch (err) { EP.toast(err.message, true); }
     };
     const addRow = (par) => {
@@ -257,7 +253,7 @@ const lines = (d, more, own, kind) => {
         body: `${cand.length ? `<div class="field"><label>Pilih dari Master</label><select class="input" id="ad-m"><option value="">— ketik manual di bawah —</option>${cand.map((m, i) => `<option value="${i}">${esc(m.kode + ' – ' + m.nomenklatur)}</option>`).join('')}</select></div>` : ''}
           <div class="field"><label>Kode</label><input class="input mono" id="ad-k" value="${esc(pk)}"></div>
           <div class="field"><label>Nomenklatur</label><textarea class="input" id="ad-n" rows="2"></textarea></div>
-          <div class="err" id="ad-e"></div><p class="muted" style="font-size:12.5px">Baris baru otomatis muncul juga di Matrik dan Cascading. Indikator, target, dan pagu diisi setelahnya.</p>`,
+          <div class="err" id="ad-e"></div><p class="muted" style="font-size:12.5px">Baris baru otomatis muncul juga di Renstra dan Cascading. Indikator, target, dan pagu diisi setelahnya.</p>`,
         foot: '<button class="btn" data-close>Batal</button><button class="btn primary" id="ad-ok">Tambah</button>',
         onMount: (m) => {
           const $ = (s) => m.el.querySelector(s);
@@ -276,33 +272,28 @@ const lines = (d, more, own, kind) => {
       });
     };
     const ap = view.querySelector('#rj-addprog');
-    if (ap) ap.onclick = () => {
-      const sas = EP.flat((n) => n.level === 'sasaran');
-      if (!sas.length) return EP.toast('Belum ada Sasaran DLH. Buat dulu di Pengisian Cascading, karena program harus berinduk pada sasaran.', true);
-      if (sas.length === 1) return addRow(sas[0]);
-      EP.modal({
-        title: 'Tambah Program', body: `<div class="field"><label>Induk (Sasaran DLH)</label><select class="input" id="rj-sas">${sas.map((x) => `<option value="${x.id}">${esc(String(EP.title(x)).slice(0, 120))}</option>`).join('')}</select></div>`,
-        foot: '<button class="btn" data-close>Batal</button><button class="btn primary" id="rj-sas-ok">Lanjut</button>',
-        onMount: (m) => { m.el.querySelector('#rj-sas-ok').onclick = () => { const id = +m.el.querySelector('#rj-sas').value; m.close(); addRow(EP.model.byId.get(id)); }; }
-      });
+    if (ap) ap.onclick = (e) => {
+      e.stopPropagation();
+      EP.dropMenu(ap, [
+        { label: '+ Program', fn: () => EP.pickParent('sasaran', 'Program', addRow) },
+        { label: '+ Kegiatan', fn: () => EP.pickParent('program', 'Kegiatan', addRow) },
+        { label: '+ Sub Kegiatan', fn: () => EP.pickParent('kegiatan', 'Sub Kegiatan', addRow) }
+      ]);
     };
-    const apply = () => { R.q = view.querySelector('#rj-q').value; R.lvl = view.querySelector('#rj-lvl').value; R.tj = view.querySelector('#rj-tj').checked; R.page = 1; R.scroll = 0; draw(); };
+    const apply = () => { R.q = view.querySelector('#rj-q').value; R.page = 1; R.scroll = 0; draw(); };
+    let qt; view.querySelector('#rj-q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(apply, 180); });
     view.querySelector('#rj-apply').onclick = apply;
     view.querySelector('#rj-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') apply(); });
-    view.querySelector('#rj-reset').onclick = () => { R.q = ''; R.lvl = ''; R.tj = false; R.page = 1; R.scroll = 0; view.querySelector('#rj-q').value = ''; view.querySelector('#rj-lvl').value = ''; view.querySelector('#rj-tj').checked = false; draw(); };
     view.querySelector('#rj-prev').onclick = () => { R.page--; R.scroll = 0; draw(); };
     view.querySelector('#rj-next').onclick = () => { R.page++; R.scroll = 0; draw(); };
-    view.querySelector('#rj-y').onchange = (e) => { EP.state.year = e.target.value; const ys = document.querySelector('#year-sel'); if (ys) ys.value = e.target.value; EP.buildModel(); EP.route(); };
-    view.querySelector('#rj-open').onclick = () => { EP.flat((n) => SCOPE.includes(n.level)).forEach((n) => R.open.add(n.id)); draw(); };
-    view.querySelector('#rj-close').onclick = () => { R.open.clear(); draw(); };
     view.querySelector('#rj-xls').onclick = () => exportXlsx(y);
     view.querySelector('#rj-prt').onclick = () => printIt(y);
     const cp = view.querySelector('#rj-copy');
     if (cp) cp.onclick = async () => {
       const subs = EP.flat((n) => EP.isLeaf(n) && SCOPE.includes(n.level)), yrs = [y].concat(y2 ? [y2] : []);
       const todo = subs.filter((n) => yrs.some((yy) => EP.renjaVal(n, yy) == null && +(n.pagu && n.pagu[yy])));
-      if (!todo.length) return EP.toast('Tidak ada pagu Renja kosong yang bisa diisi dari pagu Matrik.');
-      if (!confirm(`Isi pagu Renja yang masih kosong (tahun ${yrs.join(' & ')}) dari pagu Matrik pada ${todo.length} baris? Nilai yang sudah diisi tidak diubah.`)) return;
+      if (!todo.length) return EP.toast('Tidak ada pagu Renja kosong yang bisa diisi dari pagu Renstra.');
+      if (!confirm(`Isi pagu Renja yang masih kosong (tahun ${yrs.join(' & ')}) dari pagu Renstra pada ${todo.length} baris? Nilai yang sudah diisi tidak diubah.`)) return;
       cp.disabled = true;
       try {
         for (const n of todo) { const pr = Object.assign({}, n.pagu_renja); yrs.forEach((yy) => { if (EP.renjaVal(n, yy) == null && +(n.pagu && n.pagu[yy])) pr[yy] = +n.pagu[yy]; }); await EP.api('node_save', nodePayload(n, { pagu_renja: pr })); }
@@ -321,11 +312,11 @@ const lines = (d, more, own, kind) => {
       panel.innerHTML = `<div class="card-h"><h3 style="font-size:16px;font-weight:700;color:${C[n.level]};margin:0">${L[n.level]}</h3><div class="spacer"></div><button class="btn sm re-bt green" id="rjp-x">← Kembali ke daftar</button></div>
         <div class="card-b"><div class="ra-head"><b>${esc(kodeOf(n))}</b> ${esc(nameOf(n))}</div>
           <table class="rjp-t"><thead><tr><th>Indikator Kinerja</th>${ys.map((yy) => `<th class="c">Target ${yy}</th>`).join('')}</tr></thead><tbody>${inds}</tbody></table>
-          <div class="rjp-g">${ys.map((yy) => `<div class="field"><label>Pagu Matrik ${yy} (acuan)</label><input class="input" value="${fmt(n.paguTotal[yy] || 0)}" disabled></div>`).join('')}
+          <div class="rjp-g">${ys.map((yy) => `<div class="field"><label>Pagu Renstra ${yy} (acuan)</label><input class="input" value="${fmt(n.paguTotal[yy] || 0)}" disabled></div>`).join('')}
             ${ys.map((yy, k) => leaf ? fld('rjp-p' + k, `Pagu Renja ${yy} (Rp)`, EP.renjaVal(n, yy) != null ? fmt(EP.renjaVal(n, yy)) : '', 're-num') : `<div class="field"><label>Pagu Renja ${yy} (jumlah turunan)</label><input class="input" value="${fmt(EP.renjaEff(n, yy))}" disabled></div>`).join('')}</div>
-          ${leaf ? `<div class="rjp-g">${fld('rjp-lok', 'Lokasi', n.lokasi || '')}${fld('rjp-sum', 'Sumber Dana', n.sumber_dana || '')}</div>${EP.renjaFallback(n, y) ? '<p class="re-warn" style="font-weight:500">Pagu Renja kosong → PK memakai pagu Matrik.</p>' : ''}` : '<p class="muted" style="font-size:12.5px">Pagu program dan kegiatan adalah jumlah sub kegiatan di bawahnya; isi pagu pada sub kegiatan.</p>'}
+          ${leaf ? `<div class="rjp-g">${fld('rjp-lok', 'Lokasi', n.lokasi || '')}${fld('rjp-sum', 'Sumber Dana', n.sumber_dana || '')}</div>${EP.renjaFallback(n, y) ? '<p class="re-warn" style="font-weight:500">Pagu Renja kosong → PK memakai pagu Renstra.</p>' : ''}` : '<p class="muted" style="font-size:12.5px">Pagu program dan kegiatan adalah jumlah sub kegiatan di bawahnya; isi pagu pada sub kegiatan.</p>'}
           <div class="err" id="rjp-err"></div></div>
-        <div class="isi-foot"><span style="flex:1"></span>${ed ? '<button class="btn" id="rjp-mx" title="Ubah indikator, target, nomenklatur, rencana aksi; juga tempat tombol Hapus">Edit Matrik…</button>' : ''}${ed && leaf ? '<button class="btn primary" id="rjp-sv">Simpan</button>' : ''}</div>`;
+        <div class="isi-foot"><span style="flex:1"></span>${ed ? '<button class="btn" id="rjp-mx" title="Ubah indikator, target, nomenklatur, rencana aksi; juga tempat tombol Hapus">Edit Renstra…</button>' : ''}${ed && leaf ? '<button class="btn primary" id="rjp-sv">Simpan</button>' : ''}</div>`;
       panel.querySelector('#rjp-x').onclick = closePanel;
       panel.querySelectorAll('.re-num').forEach((i) => i.addEventListener('input', () => { const d = num(i.value); i.value = d ? d.toLocaleString('id-ID') : ''; }));
       const mx = panel.querySelector('#rjp-mx'); if (mx) mx.onclick = () => EP.views.editNode(n, null, { canEdit, onDelete: () => delRow(n) });
