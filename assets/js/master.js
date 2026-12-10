@@ -24,8 +24,7 @@
         <div class="search" style="min-width:240px">${EP.icon('search')}<input class="input" id="ms-q" placeholder="Cari kode / nomenklatur / indikator…" value="${esc(M.q)}"></div>
         ${canEdit ? `<button class="btn sm primary" id="ms-add">${EP.icon('plus')} Tambah</button><button class="btn sm" id="ms-imp">${EP.icon('upload')} Impor Excel</button><input type="file" id="ms-file" accept=".xlsx,.xls,.csv" style="display:none">` : ''}
         <button class="btn sm" id="ms-tpl">${EP.icon('download')} ${list.length ? 'Ekspor' : 'Templat'} Excel</button></div>
-      <div class="re-tabs" id="ms-tabs">${[['', 'Semua (' + list.length + ')'], ['program', 'Program (' + cnt('program') + ')'], ['kegiatan', 'Kegiatan (' + cnt('kegiatan') + ')'], ['subkegiatan', 'Sub Kegiatan (' + cnt('subkegiatan') + ')']].map(([k, t]) => `<button data-t="${k}" class="${M.tab === k ? 'on' : ''}">${t}</button>`).join('')}
-        <span class="re-stat">Dipakai sebagai pilihan Nomenklatur di form Pengisian Cascading, Matrik, dan Renja; indikator dan penanggung jawab ikut terisi otomatis.</span></div>
+      <div class="re-tabs" id="ms-tabs">${[['', 'Semua'], ['program', 'Program (' + cnt('program') + ')'], ['kegiatan', 'Kegiatan (' + cnt('kegiatan') + ')'], ['subkegiatan', 'Sub Kegiatan (' + cnt('subkegiatan') + ')']].map(([k, t]) => `<button data-t="${k}" class="${M.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div class="tbl-wrap" style="max-height:calc(100vh - 260px)"><table class="tbl ms-tbl"><thead><tr><th style="width:140px">Level</th><th style="width:170px">Kode</th><th>Nomenklatur</th></tr></thead><tbody id="ms-body"></tbody></table></div>
       <div class="card-b" id="ms-more" style="text-align:center"></div></div>`;
     const body = view.querySelector('#ms-body'), more = view.querySelector('#ms-more');

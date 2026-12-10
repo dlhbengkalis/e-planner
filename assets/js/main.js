@@ -6,7 +6,7 @@
   const ROUTES = [
     { path: 'dashboard', label: 'Dashboard', icon: 'dashboard', sec: 'Kinerja' },
     { path: 'pohon', label: 'Cascading', icon: 'tree' },
-    { path: 'matrik', label: 'Matrik', icon: 'table' },
+    { path: 'matrik', label: 'Renstra', icon: 'table' },
     { path: 'master', label: 'Master', icon: 'file' },
     { path: 'renja', label: 'Renja', icon: 'table', sec: 'Perencanaan Tahunan' },
     { path: 'pk', label: 'Perjanjian Kinerja', icon: 'check' },
