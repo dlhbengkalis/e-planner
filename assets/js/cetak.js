@@ -185,31 +185,25 @@
         onMount: (m) => { m.el.querySelector('#ck-json').onclick = () => { const clean = EP.state.nodes.map(({ children, inds, parent, depth, paguTotal, ...r }) => r); EP.download(`eplanner-cadangan_${EP.stamp()}.json`, JSON.stringify({ app: 'e-planner', versi: 1, dibuat: new Date().toISOString(), settings: EP.state.settings, nodes: clean, indikator: EP.state.ind }, null, 1), 'application/json'); }; }
       });
     }
-    EP.modal({
-      title: 'Pratinjau — ' + D.label,
-      body: `<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px">
-          ${D.yr ? `<div class="field" style="margin:0"><label>Tahun</label><select class="input" id="ck-y">${ys.map((y) => `<option${y === st.y ? ' selected' : ''}>${y}</option>`).join('')}</select></div>` : ''}
-          ${D.per ? `<div class="field" style="margin:0"><label>Periode</label><select class="input" id="ck-p"></select></div>` : ''}
-          ${EXD.map((f) => `<div class="field" style="margin:0"><label>${esc(f.label)}</label><select class="input" data-ex="${f.id}">${f.opts.map(([v, t]) => `<option value="${v}"${st.ex[f.id] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`).join('')}
-          <span class="muted" id="ck-lbl" style="font-size:13px;font-weight:600"></span><span style="flex:1"></span>
-          <button class="btn" id="ck-xls">${EP.icon('download')} Ekspor Excel</button><button class="btn primary" id="ck-prt">${EP.icon('print')} Cetak</button></div>
-        <iframe id="ck-if" style="width:100%;height:68vh;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe>
-        ${D.per ? '<p class="muted" style="font-size:12px;margin:8px 0 0">Renja-P memakai pagu perubahan bila sudah diisi; bila belum, sama dengan pagu Renja.</p>' : ''}`,
-      foot: '<button class="btn" data-close>Tutup</button>',
-      onMount: (m) => {
-        const $ = (s) => m.el.querySelector(s), box = m.el.querySelector('.modal'); if (box) box.style.maxWidth = '96vw';
-        const fr = $('#ck-if'); let cur = null;
+    // Pratinjau bergaya penampil PDF (EP.docViewer)
+    const ctl = `${D.yr ? `<label>Tahun <select id="ck-y">${ys.map((y) => `<option${y === st.y ? ' selected' : ''}>${y}</option>`).join('')}</select></label>` : ''}
+      ${D.per ? '<label>Periode <select id="ck-p"></select></label>' : ''}
+      ${EXD.map((f) => `<label>${esc(f.label)} <select data-ex="${f.id}">${f.opts.map(([v, t]) => `<option value="${v}"${st.ex[f.id] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}`;
+    let cur = null;
+    EP.docViewer({
+      title: D.label, controls: ctl,
+      onXls: (doc) => { if (D.xls) return D.xls(); tableToXlsx(doc, cur.titles, D.label + ' ' + (D.per ? perLbl(st.y, st.P) : st.y)); },
+      onMount: (v) => {
+        const $ = (s) => v.el.querySelector(s);
         const perOpts = () => { const p = $('#ck-p'); if (p) p.innerHTML = `<option value="">Renja ${st.y}</option><option value="P"${st.P ? ' selected' : ''}>Renja-P ${st.y}</option>`; };
         const render = () => {
-          cur = D.fn(st.y, st.P, false, st.ex); fr.srcdoc = cur.html;
-          $('#ck-lbl').textContent = D.per ? perLbl(st.y, st.P) : (D.yr ? 'Tahun ' + st.y : '');
+          cur = D.fn(st.y, st.P, false, st.ex); v.set(cur.html);
+          v.sub((D.per ? perLbl(st.y, st.P) : (D.yr ? 'Tahun ' + st.y : D.ket || '')) + ' · ' + (D.group || 'Dokumen'));
         };
         perOpts(); render();
         const ySel = $('#ck-y'); if (ySel) ySel.onchange = () => { st.y = ySel.value; perOpts(); render(); };
         const pSel = $('#ck-p'); if (pSel) pSel.onchange = () => { st.P = pSel.value === 'P'; render(); };
-        m.el.querySelectorAll('[data-ex]').forEach((sx) => { sx.onchange = () => { st.ex[sx.dataset.ex] = sx.value; render(); }; });
-        $('#ck-prt').onclick = () => { const w = window.open('', '_blank'); if (!w) return EP.toast('Pop-up diblokir browser.', true); w.document.write(D.fn(st.y, st.P, true, st.ex).html); w.document.close(); };
-        $('#ck-xls').onclick = () => { if (D.xls) return D.xls(); tableToXlsx(fr.contentDocument, cur.titles, D.label + ' ' + (D.per ? perLbl(st.y, st.P) : st.y)); };
+        v.el.querySelectorAll('[data-ex]').forEach((sx) => { sx.onchange = () => { st.ex[sx.dataset.ex] = sx.value; render(); }; });
       }
     });
   };

@@ -1,0 +1,112 @@
+/* e-planner — Penampil pratinjau dokumen (gaya penampil PDF): bilah atas berjudul, halaman putih di latar abu-abu,
+   navigasi halaman & zoom di kanan. Dipakai semua pratinjau (menu Cetak, PK, RKA).
+   EP.docViewer({ title, sub, controls, render: () => html, onXls, onMount(api) }) */
+(function () {
+  'use strict';
+  const EP = window.EP, esc = EP.esc;
+  const CSS = `<style id="dv-css">
+  .dv{position:fixed;inset:0;z-index:90;background:#E9EAEE;display:flex;flex-direction:column;font-family:inherit}
+  .dv-top{height:68px;flex:none;background:#fff;border-bottom:1px solid #DADCE0;display:flex;align-items:center;gap:14px;padding:0 22px}
+  .dv-av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#2F80D8,#16a34a);color:#fff;display:grid;place-items:center;flex:none}
+  .dv-av svg{width:20px;height:20px}
+  .dv-tt{min-width:0;flex:1}.dv-tt .t{font-size:15px;font-weight:600;color:#1f2937;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dv-tt .s{font-size:12.5px;color:#6b7280;margin-top:2px}
+  .dv-ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .dv-ctl select{height:34px;border:1px solid #DADCE0;border-radius:999px;padding:0 12px;font:inherit;font-size:13px;background:#fff;color:#1f2937}
+  .dv-ctl label{font-size:12px;color:#6b7280;display:flex;align-items:center;gap:6px}
+  .dv-pill{height:42px;border:1px solid #DADCE0;border-radius:999px;background:#fff;padding:0 20px;display:inline-flex;align-items:center;gap:8px;font:inherit;font-size:14px;font-weight:600;color:#1f2937;cursor:pointer}
+  .dv-pill:hover{background:#F1F3F4}.dv-pill svg{width:17px;height:17px}
+  .dv-ic{width:40px;height:40px;border:0;border-radius:50%;background:none;color:#3c4043;display:grid;place-items:center;cursor:pointer;flex:none}
+  .dv-ic:hover{background:#F1F3F4}.dv-ic svg{width:21px;height:21px}
+  .dv-body{flex:1;position:relative;min-height:0}
+  .dv-body iframe{width:100%;height:100%;border:0;display:block;background:#E9EAEE}
+  .dv-nav{position:absolute;right:22px;bottom:28px;width:58px;background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.18),0 6px 18px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:2px}
+  .dv-nav .pg{width:42px;height:42px;border:1px solid #DADCE0;border-radius:10px;display:grid;place-items:center;font-size:14px;color:#1f2937;margin-top:2px}
+  .dv-nav .tot{height:36px;display:grid;place-items:center;font-size:13px;color:#3c4043}
+  .dv-nav hr{width:34px;border:0;border-top:1px solid #E5E7EB;margin:4px 0}
+  .dv-nav button{width:40px;height:40px;border:0;background:none;border-radius:50%;color:#3c4043;cursor:pointer;display:grid;place-items:center}
+  .dv-nav button:hover{background:#F1F3F4}.dv-nav button svg{width:20px;height:20px}
+  .dv-find{position:absolute;top:12px;right:22px;background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.15);padding:8px;display:flex;gap:6px;align-items:center}
+  .dv-find input{height:34px;border:1px solid #DADCE0;border-radius:8px;padding:0 10px;font:inherit;font-size:13px;width:240px}
+  .dv-find.hidden{display:none}
+  </style>`;
+  const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const I = {
+    doc: SVG('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/>'),
+    print: SVG('<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>'),
+    search: SVG('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
+    dl: SVG('<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/>'),
+    x: SVG('<path d="M18 6L6 18M6 6l12 12"/>'),
+    up: SVG('<path d="M18 15l-6-6-6 6"/>'), down: SVG('<path d="M6 9l6 6 6-6"/>'),
+    zin: SVG('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/>'), zout: SVG('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6"/>')
+  };
+  const PAPER = { A4: [210, 297], A3: [297, 420], F4: [215, 330], LETTER: [216, 279] };
+  // ukuran halaman dari aturan @page pada dokumen
+  const pageOf = (html) => {
+    const m = String(html).match(/@page\s*\{[^}]*size\s*:\s*([A-Za-z0-9]+)?\s*(landscape|portrait)?/i);
+    const p = PAPER[String((m && m[1]) || 'A4').toUpperCase()] || PAPER.A4, land = m && /landscape/i.test(m[2] || m[1] || '');
+    const mg = String(html).match(/@page\s*\{[^}]*margin\s*:\s*(\d+(?:\.\d+)?)mm/i);
+    return { w: land ? p[1] : p[0], h: land ? p[0] : p[1], m: mg ? +mg[1] : 12 };
+  };
+  const stamp = () => { const d = new Date(), p = (x) => String(x).padStart(2, '0'); return `Dibuat ${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} pukul ${p(d.getHours())}.${p(d.getMinutes())}`; };
+
+  EP.docViewer = function (o) {
+    if (!document.getElementById('dv-css')) document.head.insertAdjacentHTML('beforeend', CSS);
+    const el = document.createElement('div'); el.className = 'dv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    el.innerHTML = `<div class="dv-top"><div class="dv-av">${I.doc}</div><div class="dv-tt"><div class="t">${esc(o.title || 'Pratinjau')}</div><div class="s" id="dv-sub">${esc(o.sub || stamp())}</div></div>
+        <div class="dv-ctl">${o.controls || ''}</div>
+        <button class="dv-pill" id="dv-prt" title="Cetak">${I.print} Cetak</button>
+        <button class="dv-ic" id="dv-fnd" title="Cari di dokumen">${I.search}</button>
+        ${o.onXls ? `<button class="dv-ic" id="dv-xls" title="Ekspor Excel">${I.dl}</button>` : ''}
+        <button class="dv-ic" id="dv-x" title="Tutup">${I.x}</button></div>
+      <div class="dv-body"><iframe id="dv-if" title="Pratinjau dokumen"></iframe>
+        <div class="dv-find hidden" id="dv-fb"><input id="dv-fq" placeholder="Cari di dokumen…"><button class="dv-ic" id="dv-fn" title="Berikutnya" style="width:34px;height:34px">${I.down}</button></div>
+        <div class="dv-nav"><div class="pg" id="dv-pg">1</div><div class="tot" id="dv-tot">1</div><hr><button id="dv-up" title="Halaman sebelumnya">${I.up}</button><button id="dv-dn" title="Halaman berikutnya">${I.down}</button><hr><button id="dv-zi" title="Perbesar">${I.zin}</button><button id="dv-zo" title="Perkecil">${I.zout}</button></div></div>`;
+    document.body.appendChild(el);
+    const $ = (s) => el.querySelector(s), fr = $('#dv-if');
+    let zoom = 1, pg = { w: 210, h: 297, m: 12 };
+    const pxmm = 96 / 25.4;
+    const win = () => fr.contentWindow, doc = () => fr.contentDocument;
+    const pageH = () => (pg.h * pxmm + 18) * zoom;
+    const pages = () => { const d = doc(); return d ? [...d.querySelectorAll('.pg')] : []; };
+    const upd = () => {
+      const d = doc(); if (!d || !d.body) return;
+      const P = pages(); let tot, cur;
+      if (P.length) { tot = P.length; const y = win().scrollY + 60; cur = 1; P.forEach((x, i) => { if (x.offsetTop * zoom <= y) cur = i + 1; }); }
+      else { tot = Math.max(1, Math.ceil((d.body.scrollHeight * zoom - 4) / (pg.h * pxmm * zoom))); cur = Math.min(tot, Math.floor((win().scrollY + 40) / pageH()) + 1); }
+      $('#dv-tot').textContent = tot; $('#dv-pg').textContent = cur;
+    };
+    const go = (dir) => {
+      const P = pages();
+      if (!P.length) return win().scrollBy({ top: dir * pageH(), behavior: 'smooth' });
+      const cur = +$('#dv-pg').textContent, t = P[Math.min(P.length, Math.max(1, cur + dir)) - 1];
+      if (t) win().scrollTo({ top: t.offsetTop * zoom - 24, behavior: 'smooth' });
+    };
+    const decorate = () => {
+      const d = doc(); if (!d || !d.head) return;
+      const st = d.createElement('style');
+      const sh = 'box-shadow:0 1px 3px rgba(0,0,0,.2),0 4px 16px rgba(0,0,0,.08);background:#fff !important';
+      st.textContent = d.querySelector('.pg')
+        ? `@media screen{html{background:#E9EAEE}body{margin:0 !important;padding:24px 0 60px !important;background:transparent !important}.pg{box-sizing:border-box;width:${pg.w}mm;min-height:${pg.h}mm;padding:${pg.m}mm;margin:0 auto 18px !important;${sh}}}`
+        : `@media screen{html{background:#E9EAEE}body{box-sizing:border-box;width:${pg.w}mm;min-height:${pg.h}mm;margin:24px auto 60px !important;padding:${pg.m}mm !important;${sh}}}`;
+      d.head.appendChild(st); d.body.style.zoom = zoom; upd();
+      win().addEventListener('scroll', upd);
+    };
+    const load = (html) => { pg = pageOf(html); fr.onload = decorate; fr.srcdoc = String(html).replace(/<script>\s*window\.onload[\s\S]*?<\/script>/i, ''); };
+    const api = { el, set: load, sub: (t) => { $('#dv-sub').textContent = t; }, close: () => { el.remove(); document.removeEventListener('keydown', esc2); } };
+    const esc2 = (e) => { if (e.key === 'Escape') api.close(); };
+    document.addEventListener('keydown', esc2);
+    $('#dv-x').onclick = api.close;
+    $('#dv-prt').onclick = () => { try { win().focus(); win().print(); } catch (e) { EP.toast('Tidak dapat mencetak: ' + e.message, true); } };
+    if (o.onXls) $('#dv-xls').onclick = () => o.onXls(doc());
+    $('#dv-up').onclick = () => go(-1);
+    $('#dv-dn').onclick = () => go(1);
+    const z = (f) => { zoom = Math.min(2.5, Math.max(0.4, Math.round(zoom * f * 100) / 100)); const d = doc(); if (d && d.body) d.body.style.zoom = zoom; upd(); };
+    $('#dv-zi').onclick = () => z(1.15); $('#dv-zo').onclick = () => z(1 / 1.15);
+    $('#dv-fnd').onclick = () => { const b = $('#dv-fb'); b.classList.toggle('hidden'); if (!b.classList.contains('hidden')) $('#dv-fq').focus(); };
+    const find = () => { const t = $('#dv-fq').value; if (t && win().find && !win().find(t, false, false, true)) EP.toast('Teks tidak ditemukan.'); };
+    $('#dv-fn').onclick = find; $('#dv-fq').addEventListener('keydown', (e) => { if (e.key === 'Enter') find(); });
+    if (o.render) load(o.render());
+    if (o.onMount) o.onMount(api);
+    return api;
+  };
+})();
