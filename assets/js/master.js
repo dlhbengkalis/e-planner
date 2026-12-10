@@ -21,7 +21,7 @@
     const cnt = (l) => list.filter((m) => m.level === l).length;
     view.innerHTML = `<div class="card">
       <div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Master Program / Kegiatan / Sub Kegiatan</h3><div class="spacer"></div>
-        <select class="input" id="ms-lvf" style="width:170px">${[['program', 'Program'], ['kegiatan', 'Kegiatan'], ['subkegiatan', 'Sub Kegiatan']].map(([k, t]) => `<option value="${k}"${M.tab === k ? ' selected' : ''}>${t} (${cnt(k)})</option>`).join('')}</select>
+        <select class="input" id="ms-lvf" style="width:170px"><option value=""${M.tab === '' ? ' selected' : ''}>Semua (${list.length})</option>${[['program', 'Program'], ['kegiatan', 'Kegiatan'], ['subkegiatan', 'Sub Kegiatan']].map(([k, t]) => `<option value="${k}"${M.tab === k ? ' selected' : ''}>${t} (${cnt(k)})</option>`).join('')}</select>
         <div class="search" style="min-width:240px">${EP.icon('search')}<input class="input" id="ms-q" placeholder="Cari kode / nama / indikator…" value="${esc(M.q)}"></div>
         ${canEdit ? `<button class="btn sm primary" id="ms-add">${EP.icon('plus')} Tambah</button>` : ''}</div>
       <div class="tbl-wrap" style="max-height:calc(100vh - 260px)"><table class="tbl ms-tbl"><thead><tr><th style="width:140px">Level</th><th style="width:170px">Kode</th><th>Nama Program/Kegiatan/Sub Kegiatan</th></tr></thead><tbody id="ms-body"></tbody></table></div>

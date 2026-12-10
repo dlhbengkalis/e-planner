@@ -52,7 +52,7 @@
     $('#user-role').textContent = EP.ROLE[u.role];
     $('#avatar').textContent = (u.nama || u.username).trim().charAt(0).toUpperCase();
     $('#top-instansi').textContent = s.nama_instansi || '';
-    $('#side-foot').textContent = (s.dokumen || '') + ' · v1.0';
+    $('#side-foot').textContent = 'e-planner v1.0';
     yearSel();
     buildNav();
   }
