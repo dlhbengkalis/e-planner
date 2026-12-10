@@ -184,7 +184,7 @@ const lines = (d, more, own, kind) => {
             <div class="md-f grow"><label for="re-q">Cari</label><input class="md-in" id="re-q" placeholder="Kode / uraian / indikator / penanggung jawab" value="${esc(R.q)}" autocomplete="off" list="re-dl">${EP.searchList('re-dl', TSCOPE)}</div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <button class="md-btn ol" id="re-reset" title="Kosongkan pencarian dan kembali ke tampilan semula">Reset</button>
-              <button class="md-btn ol" id="re-xls" title="Unduh Tabel 4.2 (format cetak)">${EP.icon('download')} Ekspor Excel</button>
+              <button class="md-btn ol" id="re-xls" title="Unduh Tabel 4.2 (format cetak)">${EP.icon('download')} Ekspor</button>
               <button class="md-btn ol" id="re-prt" title="Cetak Tabel 4.2 (format cetak)">${EP.icon('print')} Cetak</button>
               ${canEdit ? `<button class="md-btn pri" id="re-addprog">${EP.icon('plus')} Program ▾</button>` : ''}
             </div>
