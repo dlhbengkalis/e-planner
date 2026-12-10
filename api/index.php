@@ -87,6 +87,29 @@ function settings() {
     return $s ?: new stdClass();
 }
 
+/* Pemutakhiran skema otomatis (sekali): kolom pj master + tabel indikator master */
+function ensure_schema(): void {
+    static $done = false;
+    if ($done) return;
+    $done = true;
+    $v = one("SELECT v FROM ep_settings WHERE k = 'skema'");
+    if ($v && (int)$v['v'] >= 2) return;
+    $cols = array_column(rows('SHOW COLUMNS FROM ep_master'), 'Field');
+    if (!in_array('pj', $cols, true)) db()->exec('ALTER TABLE ep_master ADD COLUMN pj TEXT NULL');
+    db()->exec("CREATE TABLE IF NOT EXISTS ep_master_ind (
+      id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      master_id BIGINT NOT NULL,
+      nama TEXT NOT NULL,
+      satuan VARCHAR(100) NULL,
+      jenis VARCHAR(10) NULL,
+      formula TEXT NULL,
+      urutan INT NOT NULL DEFAULT 0,
+      KEY ep_master_ind_master (master_id),
+      CONSTRAINT ep_master_ind_master_fk FOREIGN KEY (master_id) REFERENCES ep_master(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    q("INSERT INTO ep_settings (k, v) VALUES ('skema', '2') ON DUPLICATE KEY UPDATE v = VALUES(v)");
+}
+
 /* ---------- Bentuk keluaran (sama dengan Supabase/PostgREST) ---------- */
 function cast_rows(array $rs, array $ints = [], array $bools = [], array $jsons = [], array $dates = []): array {
     foreach ($rs as &$r) {
@@ -206,9 +229,14 @@ $R['logout'] = function (array $b) {
 
 $R['data'] = function (array $b) {
     need_login();
+    ensure_schema();
     $nodes = cast_rows(rows('SELECT * FROM ep_nodes ORDER BY id'), ['id', 'parent_id', 'urutan'], [], ['pagu', 'pagu_renja'], ['updated_at']);
     $ind = cast_rows(rows('SELECT * FROM ep_indikator ORDER BY id'), ['id', 'node_id', 'urutan'], [], ['targets']);
     $master = cast_rows(rows('SELECT * FROM ep_master ORDER BY id'), ['id']);
+    $mi = [];
+    foreach (cast_rows(rows('SELECT id, master_id, nama, satuan, jenis, formula, urutan FROM ep_master_ind ORDER BY master_id, urutan, id'), ['id', 'master_id', 'urutan']) as $x) $mi[$x['master_id']][] = $x;
+    foreach ($master as &$mm) $mm['inds'] = $mi[$mm['id']] ?? [];
+    unset($mm);
     $pk = cast_rows(rows('SELECT * FROM ep_pk ORDER BY urutan, id'), ['id', 'tahun', 'urutan', 'atasan_id', 'p1_pegawai_id', 'p2_pegawai_id'], ['tampil_anggaran'], [], ['created_at']);
     $pkSub = cast_rows(rows('SELECT * FROM ep_pk_sub ORDER BY node_id'), ['pk_id', 'node_id', 'tahun']);
     $peg = cast_rows(rows('SELECT * FROM ep_pegawai ORDER BY urutan, id'), ['id', 'urutan'], ['aktif'], [], ['created_at']);
@@ -332,22 +360,51 @@ $R['pegawai_delete'] = function (array $b) { need_edit(); q('DELETE FROM ep_pega
 
 function master_ok(array $r): bool { return in_array($r['level'] ?? null, ['program', 'kegiatan', 'subkegiatan'], true) && nul($r['kode'] ?? null) && nul($r['nomenklatur'] ?? null); }
 
+// Indikator master: [{nama, satuan, jenis (impact|outcome|output), formula}]; baris tanpa nama dilewati
+function master_inds($a): array {
+    $out = [];
+    foreach ((is_array($a) ? $a : []) as $i) {
+        if (!is_array($i) || !nul($i['nama'] ?? null)) continue;
+        $out[] = ['nama' => nul($i['nama']), 'satuan' => nul($i['satuan'] ?? null), 'jenis' => in_array($i['jenis'] ?? null, ['impact', 'outcome', 'output'], true) ? $i['jenis'] : null, 'formula' => nul($i['formula'] ?? null)];
+    }
+    return $out;
+}
+function master_set_inds(int $mid, array $inds): void {
+    q('DELETE FROM ep_master_ind WHERE master_id = ?', [$mid]);
+    foreach ($inds as $k => $i) q('INSERT INTO ep_master_ind (master_id, nama, satuan, jenis, formula, urutan) VALUES (?,?,?,?,?,?)', [$mid, $i['nama'], $i['satuan'], $i['jenis'], $i['formula'], $k + 1]);
+}
+// Simpan satu baris master (upsert berdasarkan level+kode bila tanpa id); mengembalikan id
+function master_upsert(array $row, $id): int {
+    if ($id) { save_row('ep_master', $row, $id); return (int)$id; }
+    q('INSERT INTO ep_master (level, kode, nomenklatur, pj) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE nomenklatur = VALUES(nomenklatur), pj = COALESCE(VALUES(pj), pj)', [$row['level'], $row['kode'], $row['nomenklatur'], $row['pj']]);
+    return (int)one('SELECT id FROM ep_master WHERE level = ? AND kode = ?', [$row['level'], $row['kode']])['id'];
+}
+
 $R['master_save'] = function (array $b) {
     need_edit();
+    ensure_schema();
     if (!master_ok($b)) throw new ApiError('Level, kode, dan nomenklatur wajib diisi.');
-    $row = ['level' => $b['level'], 'kode' => nul($b['kode']), 'nomenklatur' => nul($b['nomenklatur'])];
-    if (!empty($b['id'])) save_row('ep_master', $row, $b['id']);
-    else q('INSERT INTO ep_master (level, kode, nomenklatur) VALUES (?,?,?) ON DUPLICATE KEY UPDATE nomenklatur = VALUES(nomenklatur)', array_values($row));
-    return ['ok' => true];
+    $row = ['level' => $b['level'], 'kode' => nul($b['kode']), 'nomenklatur' => nul($b['nomenklatur']), 'pj' => nul($b['pj'] ?? null)];
+    $id = tx(function () use ($b, $row) {
+        $mid = master_upsert($row, !empty($b['id']) ? (int)$b['id'] : null);
+        if (array_key_exists('inds', $b)) master_set_inds($mid, master_inds($b['inds']));
+        return $mid;
+    });
+    return ['ok' => true, 'id' => $id];
 };
 
 $R['master_delete'] = function (array $b) { need_edit(); q('DELETE FROM ep_master WHERE id = ?', [(int)$b['id']]); return ['ok' => true]; };
 
 $R['master_import'] = function (array $b) {
     need_edit();
+    ensure_schema();
     $rs = array_values(array_filter($b['rows'] ?? [], 'master_ok'));
     tx(function () use ($rs) {
-        foreach ($rs as $r) q('INSERT INTO ep_master (level, kode, nomenklatur) VALUES (?,?,?) ON DUPLICATE KEY UPDATE nomenklatur = VALUES(nomenklatur)', [$r['level'], nul($r['kode']), nul($r['nomenklatur'])]);
+        foreach ($rs as $r) {
+            $mid = master_upsert(['level' => $r['level'], 'kode' => nul($r['kode']), 'nomenklatur' => nul($r['nomenklatur']), 'pj' => nul($r['pj'] ?? null)], null);
+            $inds = master_inds($r['inds'] ?? []);
+            if ($inds) master_set_inds($mid, $inds); // indikator lama hanya diganti bila file memuat indikator untuk kode ini
+        }
     });
     return ['ok' => true, 'n' => count($rs)];
 };

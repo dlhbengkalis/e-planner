@@ -74,7 +74,20 @@ CREATE TABLE IF NOT EXISTS ep_master (
   level VARCHAR(20) NOT NULL,
   kode VARCHAR(100) NOT NULL,
   nomenklatur TEXT NOT NULL,
+  pj TEXT NULL,
   UNIQUE KEY ep_master_level_kode (level, kode)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS ep_master_ind (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  master_id BIGINT NOT NULL,
+  nama TEXT NOT NULL,
+  satuan VARCHAR(100) NULL,
+  jenis VARCHAR(10) NULL,
+  formula TEXT NULL,
+  urutan INT NOT NULL DEFAULT 0,
+  KEY ep_master_ind_master (master_id),
+  CONSTRAINT ep_master_ind_master_fk FOREIGN KEY (master_id) REFERENCES ep_master(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS ep_pegawai (
