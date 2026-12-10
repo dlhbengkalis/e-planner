@@ -409,27 +409,23 @@
   /* ---------- tampilan ---------- */
   EP.views.pohon = function (view) {
     const st = T.st;
-    if (st.depth > EP.LEVELS.length - 1) st.depth = EP.LEVELS.length - 1;
+    st.depth = EP.LEVELS.length - 1; st.showPagu = true; // semua level & pagu selalu tampil (pilihan "s.d." dihapus)
     const roots = EP.flat((n) => !EP.isRenaksi(n.level) && n.children.length);
     if (!st.initDone) { // awal: rencana aksi tersembunyi, klik ⊕ pada sub kegiatan untuk membuka
       EP.flat((n) => n.level === 'subkegiatan' && n.children.length).forEach((n) => st.collapsed.add(n.id));
       st.initDone = true;
     }
     view.innerHTML = `
-      <div class="toolbar">
-        <div class="search">${EP.icon('search')}<input class="input" id="tr-q" placeholder="Cari kode, program, indikator…" value="${EP.esc(st.q)}"></div>
-        <select class="input" id="tr-root" title="Fokus cabang" style="max-width:340px">
-          <option value="">Semua cabang</option>
+      <div class="toolbar" style="flex-wrap:nowrap;white-space:nowrap;overflow-x:auto">
+        <div class="search">${EP.icon('search')}<input class="input" id="tr-q" placeholder="Cari kode, program, indikator…" value="${EP.esc(st.q)}" style="width:220px"></div>
+        <select class="input" id="tr-root" title="Fokus cabang" style="max-width:300px">
+          <option value="">Semua Cabang</option>
           ${roots.map((n) => `<option value="${n.id}" ${String(n.id) === String(st.rootId) ? 'selected' : ''}>${'— '.repeat(n.depth)}${EP.esc(EP.LEVEL_LABEL[n.level] + ': ' + (n.kode ? n.kode + ' ' : '') + EP.title(n).slice(0, 60))}</option>`).join('')}
         </select>
-        <select class="input" id="tr-depth" title="Tampilkan sampai level">
-          ${EP.LEVELS.map((lv, i) => `<option value="${i}" ${+st.depth === i ? 'selected' : ''}>s.d. ${EP.LEVEL_LABEL[lv]}</option>`).join('')}
-        </select>
         <label class="check"><input type="checkbox" id="tr-ind" ${st.showInd ? 'checked' : ''}> Indikator</label>
-        <label class="check"><input type="checkbox" id="tr-pagu" ${st.showPagu ? 'checked' : ''}> Pagu</label>
-        <label class="check"><input type="checkbox" id="tr-pj" ${st.showPj ? 'checked' : ''}> Penanggung Jawab</label>
-        <label class="check" title="Sembunyikan program, kegiatan, dan sub kegiatan yang pagunya Rp 0 pada tahun terpilih"><input type="checkbox" id="tr-zero" ${st.hideZero ? 'checked' : ''}> Sembunyikan pagu Rp 0</label>
-        <label class="check" title="Sub kegiatan disusun bertumpuk di bawah kegiatan"><input type="checkbox" id="tr-stack" ${st.stack ? 'checked' : ''}> Sub kegiatan bertumpuk</label>
+        <label class="check"><input type="checkbox" id="tr-pj" ${st.showPj ? 'checked' : ''}> Pejabat</label>
+        <label class="check" title="Dicentang: program, kegiatan, dan sub kegiatan berpagu Rp 0 pada tahun terpilih ikut ditampilkan. Tidak dicentang: disembunyikan."><input type="checkbox" id="tr-zero" ${st.hideZero ? '' : 'checked'}> Pagu Rp.0</label>
+        <label class="check" title="Sub kegiatan disusun bertumpuk di bawah kegiatan"><input type="checkbox" id="tr-stack" ${st.stack ? 'checked' : ''}> Bertumpuk</label>
         <div class="spacer"></div>
         <button class="btn sm" id="tr-exp" title="Buka semua">${EP.icon('expand')} Buka semua</button>
       </div>
@@ -446,11 +442,9 @@
     let qt;
     EP.$('#tr-q').addEventListener('input', (e) => { clearTimeout(qt); qt = setTimeout(() => T.search(e.target.value), 250); });
     EP.$('#tr-root').onchange = (e) => { st.rootId = e.target.value; render(true); };
-    EP.$('#tr-depth').onchange = (e) => { st.depth = +e.target.value; render(true); };
     EP.$('#tr-ind').onchange = (e) => { st.showInd = e.target.checked; render(false); };
-    EP.$('#tr-pagu').onchange = (e) => { st.showPagu = e.target.checked; render(false); };
     EP.$('#tr-pj').onchange = (e) => { st.showPj = e.target.checked; render(false); };
-    EP.$('#tr-zero').onchange = (e) => { st.hideZero = e.target.checked; render(true); };
+    EP.$('#tr-zero').onchange = (e) => { st.hideZero = !e.target.checked; render(true); };
     EP.$('#tr-stack').onchange = (e) => { st.stack = e.target.checked; render(true); };
     EP.$('#tr-exp').onclick = T.expandAll;
     EP.$('#z-col').onclick = () => T.collapseTo('program');
