@@ -140,5 +140,19 @@
   window.addEventListener('hashchange', route);
   window.addEventListener('resize', () => { if (location.hash === '#/pohon' && EP.tree.svg) EP.tree.render(false); });
 
+  // Kotak teks Rencana Aksi: tinggi mengikuti jumlah baris teks (tanpa ruang kosong di bawah)
+  const RA_TA = '.ra-it textarea, .ra-add textarea, #ra-new';
+  const fitTA = (t) => {
+    t.rows = 1;
+    Object.assign(t.style, { minHeight: '0', resize: 'none', overflow: 'hidden', lineHeight: '1.4', paddingTop: '6px', paddingBottom: '6px' });
+    t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px';
+  };
+  EP.fitTA = fitTA;
+  const fitAll = () => document.querySelectorAll(RA_TA).forEach((t) => { if (t.offsetParent) fitTA(t); });
+  document.addEventListener('input', (e) => { if (e.target.matches && e.target.matches(RA_TA)) fitTA(e.target); });
+  let fitQ = 0;
+  new MutationObserver(() => { cancelAnimationFrame(fitQ); fitQ = requestAnimationFrame(fitAll); }).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('resize', () => { cancelAnimationFrame(fitQ); fitQ = requestAnimationFrame(fitAll); });
+
   start();
 })();
