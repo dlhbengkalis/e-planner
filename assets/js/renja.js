@@ -133,14 +133,11 @@ const lines = (d, more, own, kind) => {
     const opt = (v, t, cur) => `<option value="${v}"${cur === v ? ' selected' : ''}>${t}</option>`;
     view.innerHTML = `<div class="md-stack">
       <div class="md-card">
-        <div class="md-filter">
-          <div class="md-f grow"><label for="rj-q">Cari</label><input class="md-in" id="rj-q" placeholder="Kode / uraian / indikator" value="${esc(R.q)}" autocomplete="off" list="rj-dl">${EP.searchList('rj-dl', SCOPE)}</div>
-          <div class="md-f" style="min-width:0"><button class="md-btn pri" id="rj-apply" title="Terapkan pencarian; bila kolom cari kosong, tampilan kembali seperti semula">Terapkan</button></div>
-        </div>
-        <div class="md-btns">
-          <div class="grow"></div>
-          <button class="md-btn ol" id="rj-xls">${EP.icon('download')} Ekspor Excel</button><button class="md-btn ol" id="rj-prt">${EP.icon('print')} Cetak</button>
-          ${canEdit ? `<button class="md-btn pri" id="rj-addprog">${EP.icon('plus')} Program ▾</button>` : ''}
+        <div class="md-filter" style="align-items:center;flex-wrap:wrap;padding-bottom:16px">
+          <div class="md-f grow" style="min-width:240px"><input class="md-in" id="rj-q" placeholder="Cari kode / uraian / indikator" value="${esc(R.q)}" autocomplete="off" list="rj-dl" aria-label="Cari">${EP.searchList('rj-dl', SCOPE)}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="md-btn ol" id="rj-apply" title="Kosongkan pencarian dan kembalikan tampilan semula">Reset</button>
+          <button class="md-btn ol" id="rj-xls">${EP.icon('download')} Ekspor</button><button class="md-btn ol" id="rj-prt">${EP.icon('print')} Cetak</button>
+          ${canEdit ? `<button class="md-btn pri" id="rj-addprog">${EP.icon('plus')} Program ▾</button>` : ''}</div>
         </div>
       </div>
       <div class="md-card md-tbl-card">
@@ -274,7 +271,7 @@ const lines = (d, more, own, kind) => {
     if (ap) ap.onclick = (e) => { e.stopPropagation(); EP.addMenu(ap, (id) => R.open.add(id)); };
     const apply = () => { R.q = view.querySelector('#rj-q').value; R.page = 1; R.scroll = 0; draw(); };
     let qt; view.querySelector('#rj-q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(apply, 180); });
-    view.querySelector('#rj-apply').onclick = apply;
+    view.querySelector('#rj-apply').onclick = () => { view.querySelector('#rj-q').value = ''; apply(); };
     view.querySelector('#rj-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') apply(); });
     view.querySelector('#rj-xls').onclick = () => exportXlsx(y);
     view.querySelector('#rj-prt').onclick = () => (EP.cetakPreview ? EP.cetakPreview('renja02', P) : printIt(y));
@@ -299,7 +296,7 @@ const lines = (d, more, own, kind) => {
       view.classList.add('re-open'); panel.style.display = '';
       const inds = n.inds.length ? n.inds.map((i) => `<tr><td>${esc(i.nama)}</td>${ys.map((yy) => `<td class="c">${esc(withUnit((i.targets || {})[yy], i.satuan))}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${1 + ys.length}" class="muted">Belum ada indikator</td></tr>`;
       const fld = (id, label, val, extra) => `<div class="field"><label>${label}</label><input class="input ${extra || ''}" id="${id}" value="${esc(val)}"${ed ? '' : ' disabled'}></div>`;
-      panel.innerHTML = `<div class="card-h"><h3 style="font-size:16px;font-weight:700;color:${C[n.level]};margin:0">${L[n.level]} · Edit ${nmR} ${y}</h3><div class="spacer"></div><button class="btn sm re-bt green" id="rjp-x">← Kembali ke daftar</button></div>
+      panel.innerHTML = `<div class="card-h"><h3 style="font-size:16px;font-weight:700;color:${C[n.level]};margin:0">${L[n.level]} · Edit ${nmR} ${y}</h3><div class="spacer"></div><button class="btn sm re-bt green" id="rjp-x">← Kembali</button>${ed && leaf ? '<button class="btn sm primary" id="rjp-sv" style="margin-left:8px">Simpan</button>' : ''}</div>
         <div class="card-b"><div class="ra-head"><b>${esc(kodeOf(n))}</b> ${esc(nameOf(n))}</div>
           <table class="rjp-t"><thead><tr><th>Indikator Kinerja</th>${ys.map((yy) => `<th class="c">Target ${yy}</th>`).join('')}</tr></thead><tbody>${inds}</tbody></table>
           <div class="rjp-g">${ys.map((yy) => `<div class="field"><label>Pagu Renstra ${yy} (acuan)</label><input class="input" value="${fmt(n.paguTotal[yy] || 0)}" disabled></div>`).join('')}
@@ -307,10 +304,9 @@ const lines = (d, more, own, kind) => {
             ${leaf ? fld('rjp-pp', `Pagu Renja-P ${y} (Rp, perubahan)`, n.pagu_renja && n.pagu_renja[y + 'P'] != null && n.pagu_renja[y + 'P'] !== '' ? fmt(+n.pagu_renja[y + 'P']) : '', 're-num') : ''}</div>
           ${leaf ? `<div class="rjp-g">${fld('rjp-lok', 'Lokasi', n.lokasi || '')}${fld('rjp-sum', 'Sumber Dana', n.sumber_dana || '')}</div>${EP.renjaFallback(n, y) ? '<p class="re-warn" style="font-weight:500">Pagu Renja kosong → PK memakai pagu Renstra.</p>' : ''}${P && EP.renjaVal(n, yk) == null ? `<p class="muted" style="font-size:12.5px">Pagu Renja-P kosong → memakai pagu Renja ${y}.</p>` : ''}` : '<p class="muted" style="font-size:12.5px">Pagu program dan kegiatan adalah jumlah sub kegiatan di bawahnya; isi pagu pada sub kegiatan.</p>'}
           <div class="err" id="rjp-err"></div></div>
-        <div class="isi-foot"><span style="flex:1"></span>${ed ? '<button class="btn" id="rjp-mx" title="Ubah indikator, target, nomenklatur, rencana aksi; juga tempat tombol Hapus">Edit Renstra…</button>' : ''}${ed && leaf ? '<button class="btn primary" id="rjp-sv">Simpan</button>' : ''}</div>`;
+`;
       panel.querySelector('#rjp-x').onclick = closePanel;
       panel.querySelectorAll('.re-num').forEach((i) => i.addEventListener('input', () => { const d = num(i.value); i.value = d ? d.toLocaleString('id-ID') : ''; }));
-      const mx = panel.querySelector('#rjp-mx'); if (mx) mx.onclick = () => EP.views.editNode(n, null, { canEdit, onDelete: () => delRow(n) });
       const sv = panel.querySelector('#rjp-sv');
       if (sv) sv.onclick = () => queue(async () => {
         const er = panel.querySelector('#rjp-err'); er.textContent = ''; sv.disabled = true;
