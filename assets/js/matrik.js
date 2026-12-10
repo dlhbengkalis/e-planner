@@ -177,18 +177,14 @@ const lines = (d, more, own, kind) => {
       <div class="md-stack" id="re-main">
         <div class="md-card">
           <div class="md-filter">
-            <div class="md-f grow"><label for="re-q">Cari</label><input class="md-in" id="re-q" placeholder="Kode / uraian / indikator / penanggung jawab" value="${esc(R.q)}"></div>
-            <div class="md-f"><label for="re-lvl">Tingkat</label><select class="md-in" id="re-lvl">${opt('', 'Semua Tingkat', R.lvl)}${opt('program', 'Program', R.lvl)}${opt('kegiatan', 'Program s.d. Kegiatan', R.lvl)}</select></div>
-            <div class="md-f"><span class="lb">Tinjauan</span><label class="md-chk"><input type="checkbox" id="re-tj"${R.tj ? ' checked' : ''}> Perlu ditinjau</label></div>
+            <div class="md-f grow"><label for="re-q">Cari</label><input class="md-in" id="re-q" placeholder="Kode / uraian / indikator / penanggung jawab" value="${esc(R.q)}" autocomplete="off"></div>
+            <div class="md-f" style="min-width:0"><button class="md-btn pri" id="re-apply" title="Terapkan pencarian; bila kolom cari kosong, tampilan kembali seperti semula">Terapkan</button></div>
           </div>
           <div class="md-btns">
-            <button class="md-btn pri" id="re-apply">Terapkan</button><button class="md-btn" id="re-reset">Reset</button>
-            <button class="md-btn ol" id="re-xls" title="Unduh Tabel 4.2 (format cetak)">${EP.icon('download')} Export Excel</button>
-            <button class="md-btn ol" id="re-prt" title="Cetak Tabel 4.2 (format cetak)">${EP.icon('print')} Cetak Tabel 4.2</button>
-            <button class="md-btn" id="re-open" title="Buka semua">${EP.icon('expand')} Buka</button><button class="md-btn" id="re-close" title="Tutup semua">${EP.icon('collapse')} Tutup</button>
+            <button class="md-btn ol" id="re-prt" title="Cetak Tabel 4.2 (format cetak)">${EP.icon('print')} Cetak</button>
             <div class="grow"></div>
-            ${canEdit ? `<label class="md-btn" title="Impor sub kegiatan, indikator, kinerja, dan rencana aksi dari file RENAKSI (.xlsx)" style="cursor:pointer">${EP.icon('upload')} Impor RENAKSI<input type="file" id="re-imp" accept=".xlsx,.xls" hidden></label>` : ''}
-            ${canEdit ? `<button class="md-btn pri" id="re-addprog">${EP.icon('plus')} Program</button>` : ''}
+            <button class="md-btn ol" id="re-xls" title="Unduh Tabel 4.2 (format cetak)">${EP.icon('download')} Export Excel</button>
+            ${canEdit ? `<button class="md-btn pri" id="re-addprog">${EP.icon('plus')} Program ▾</button>` : ''}
           </div>
         </div>
         <div class="md-card md-tbl-card" id="re-tcard">
@@ -307,33 +303,24 @@ const lines = (d, more, own, kind) => {
       if (b.dataset.detail) { R.sel = +b.dataset.detail; R.ro = true; R.scroll = wrap.scrollTop; draw(); drawPanel(); return; }
       if (b.dataset.edit) { R.sel = +b.dataset.edit; R.ro = false; R.scroll = wrap.scrollTop; draw(); drawPanel(); }
     });
-    const apply = () => {
-      R.q = view.querySelector('#re-q').value; R.lvl = view.querySelector('#re-lvl').value;
-      R.tj = view.querySelector('#re-tj').checked; R.page = 1; R.scroll = 0; draw();
-    };
+    // pencarian langsung saat mengetik; Terapkan dengan kolom kosong = kembali seperti semula
+    R.lvl = ''; R.tj = false;
+    const apply = () => { R.q = view.querySelector('#re-q').value; R.page = 1; R.scroll = 0; draw(); };
+    let qt; view.querySelector('#re-q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(apply, 180); });
     view.querySelector('#re-apply').onclick = apply;
     view.querySelector('#re-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') apply(); });
-    view.querySelector('#re-reset').onclick = () => {
-      R.q = ''; R.lvl = ''; R.tj = false; R.page = 1; R.scroll = 0;
-      view.querySelector('#re-q').value = ''; view.querySelector('#re-lvl').value = ''; view.querySelector('#re-tj').checked = false; draw();
-    };
     view.querySelector('#re-prev').onclick = () => { R.page--; R.scroll = 0; draw(); };
     view.querySelector('#re-next').onclick = () => { R.page++; R.scroll = 0; draw(); };
-    view.querySelector('#re-open').onclick = () => { EP.flat((n) => SCOPE.includes(n.level)).forEach((n) => R.open.add(n.id)); draw(); };
-    view.querySelector('#re-close').onclick = () => { R.open.clear(); draw(); };
-    const imp = view.querySelector('#re-imp'); if (imp) imp.onchange = (e) => { EP.importRenaksi(e.target.files[0]); e.target.value = ''; };
     view.querySelector('#re-xls').onclick = exportXlsx;
     view.querySelector('#re-prt').onclick = printIt;
     const ap = view.querySelector('#re-addprog');
-    if (ap) ap.onclick = () => {
-      const sas = EP.flat((n) => n.level === 'sasaran');
-      if (!sas.length) return EP.toast('Belum ada Sasaran DLH. Buat dulu di Pengisian Cascading, karena program harus berinduk pada sasaran.', true);
-      if (sas.length === 1) return addNode(sas[0].id, 'program');
-      EP.modal({
-        title: 'Tambah Program', body: `<div class="field"><label>Induk (Sasaran DLH)</label><select class="input" id="re-sas">${sas.map((s) => `<option value="${s.id}">${esc(String(EP.title(s)).slice(0, 120))}</option>`).join('')}</select></div>`,
-        foot: '<button class="btn" data-close>Batal</button><button class="btn primary" id="re-sas-ok">Tambah</button>',
-        onMount: (m) => { m.el.querySelector('#re-sas-ok').onclick = () => { const id = +m.el.querySelector('#re-sas').value; m.close(); addNode(id, 'program'); }; }
-      });
+    if (ap) ap.onclick = (e) => {
+      e.stopPropagation();
+      EP.dropMenu(ap, [
+        { label: '+ Program', fn: () => EP.pickParent('sasaran', 'Program', (p) => addNode(p.id, 'program')) },
+        { label: '+ Kegiatan', fn: () => EP.pickParent('program', 'Kegiatan', (p) => addNode(p.id, 'kegiatan')) },
+        { label: '+ Sub Kegiatan', fn: () => EP.pickParent('kegiatan', 'Sub Kegiatan', (p) => addNode(p.id, 'subkegiatan')) }
+      ]);
     };
     const closePanel = () => { R.sel = null; R.ro = false; panel.style.display = 'none'; wrapCard.classList.remove('re-narrow'); view.classList.remove('re-open'); draw(); };
     const drawPanel = () => {
