@@ -71,15 +71,20 @@
     const upd = () => {
       const d = doc(); if (!d || !d.body) return;
       const P = pages(); let tot, cur;
-      if (P.length) { tot = P.length; const y = win().scrollY + 60; cur = 1; P.forEach((x, i) => { if (x.offsetTop * zoom <= y) cur = i + 1; }); }
+      if (P.length) {
+        // tiap bagian bisa lebih dari satu lembar kertas
+        const sh = pg.h * pxmm, y = win().scrollY / zoom + 60; tot = 0; cur = 1;
+        P.forEach((x) => { const n = Math.max(1, Math.ceil((x.offsetHeight - 4) / sh)); for (let k = 0; k < n; k++) { tot++; if (x.offsetTop + k * sh <= y) cur = tot; } });
+      }
       else { tot = Math.max(1, Math.ceil((d.body.scrollHeight * zoom - 4) / (pg.h * pxmm * zoom))); cur = Math.min(tot, Math.floor((win().scrollY + 40) / pageH()) + 1); }
       $('#dv-tot').textContent = tot; $('#dv-pg').textContent = cur;
     };
     const go = (dir) => {
       const P = pages();
       if (!P.length) return win().scrollBy({ top: dir * pageH(), behavior: 'smooth' });
-      const cur = +$('#dv-pg').textContent, t = P[Math.min(P.length, Math.max(1, cur + dir)) - 1];
-      if (t) win().scrollTo({ top: t.offsetTop * zoom - 24, behavior: 'smooth' });
+      const sh = pg.h * pxmm, tops = []; P.forEach((x) => { const n = Math.max(1, Math.ceil((x.offsetHeight - 4) / sh)); for (let k = 0; k < n; k++) tops.push(x.offsetTop + k * sh); });
+      const cur = +$('#dv-pg').textContent, t = tops[Math.min(tops.length, Math.max(1, cur + dir)) - 1];
+      if (t != null) win().scrollTo({ top: t * zoom - 24, behavior: 'smooth' });
     };
     const decorate = () => {
       const d = doc(); if (!d || !d.head) return;
