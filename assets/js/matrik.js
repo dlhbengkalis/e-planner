@@ -169,28 +169,28 @@ const lines = (d, more, own, kind) => {
 
   EP.views.matrik = function (view) {
     const years = EP.years(), canEdit = EP.canEdit(), L = EP.LEVEL_LABEL, C = EP.LEVEL_COLOR;
-    const progs = () => EP.flat((n) => n.level === 'program');
+    const byKode = (a, b) => String(a.kode || '').localeCompare(String(b.kode || ''), 'id', { numeric: true }) || a.id - b.id;
+    const progs = () => EP.flat((n) => n.level === 'program').sort(byKode); // Program 01 paling atas
     if (!R.init) { R.init = true; EP.flat((n) => SCOPE.includes(n.level)).forEach((n) => R.open.add(n.id)); }
     const dis = canEdit ? '' : ' disabled';
     const opt = (v, t, cur) => `<option value="${v}"${cur === v ? ' selected' : ''}>${t}</option>`;
     view.innerHTML = `
       <div class="md-stack" id="re-main">
         <div class="md-card">
-          <div class="md-filter">
+          <div class="md-filter" style="padding-bottom:16px">
             <div class="md-f grow"><label for="re-q">Cari</label><input class="md-in" id="re-q" placeholder="Kode / uraian / indikator / penanggung jawab" value="${esc(R.q)}" autocomplete="off" list="re-dl">${EP.searchList('re-dl', TSCOPE)}</div>
-            <div class="md-f" style="min-width:0"><button class="md-btn pri" id="re-apply" title="Terapkan pencarian; bila kolom cari kosong, tampilan kembali seperti semula">Terapkan</button></div>
-          </div>
-          <div class="md-btns">
-            <div class="grow"></div>
-            <button class="md-btn ol" id="re-xls" title="Unduh Tabel 4.2 (format cetak)">${EP.icon('download')} Export Excel</button>
-            ${canEdit ? `<button class="md-btn pri" id="re-addprog">${EP.icon('plus')} Program ▾</button>` : ''}
-            <button class="md-btn ol" id="re-prt" title="Cetak Tabel 4.2 (format cetak)">${EP.icon('print')} Cetak</button>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <button class="md-btn ol" id="re-reset" title="Kosongkan pencarian dan kembali ke tampilan semula">Reset</button>
+              <button class="md-btn ol" id="re-xls" title="Unduh Tabel 4.2 (format cetak)">${EP.icon('download')} Ekspor Excel</button>
+              <button class="md-btn ol" id="re-prt" title="Cetak Tabel 4.2 (format cetak)">${EP.icon('print')} Cetak</button>
+              ${canEdit ? `<button class="md-btn pri" id="re-addprog">${EP.icon('plus')} Program ▾</button>` : ''}
+            </div>
           </div>
         </div>
         <div class="md-card md-tbl-card" id="re-tcard">
-          <div class="md-note" id="re-stat" style="padding-bottom:0">Baris hanya menampilkan kode dan nama. Klik label level berwarna (Program/Kegiatan/Sub Kegiatan) untuk membuka form: baseline, target per tahun, pagu, dan penanggung jawab. Data sama dengan Pohon Kinerja dan Pengisian Cascading.</div>
-          <div class="sp-wrap" id="re-wrap" style="margin-top:10px"><table class="sp-tbl sp-mx" id="re-tbl"></table></div>
-          <div class="md-foot"><span id="re-count"></span><div class="md-pg"><button id="re-prev">« Sebelumnya</button><b id="re-pgn"></b><button id="re-next">Selanjutnya »</button></div></div>
+          <div class="md-note" id="re-stat" style="padding-bottom:0;display:none"></div>
+          <div class="sp-wrap" id="re-wrap"><table class="sp-tbl sp-mx" id="re-tbl"></table></div>
+          <div class="md-foot"><span id="re-count"></span><div class="md-pg"><button id="re-prev">« Sebelumnya</button><b id="re-pgn"></b><button id="re-next">Selanjutnya »</button><button id="re-all" title="Tampilkan semua program dalam satu halaman"></button></div></div>
         </div>
       </div>
       <div class="card isi-detail re-panel" id="re-panel" style="display:none"><div class="card-h" id="re-dh"></div><div class="card-b" id="re-db"></div><div class="isi-foot" id="re-ft"></div></div>`;
@@ -240,18 +240,20 @@ const lines = (d, more, own, kind) => {
         if (open) kids.forEach((c, i) => walk(c, d + 1, more.concat(i < kids.length - 1)));
       };
       const pl = progs().filter((p) => !keep || keep.has(p.id));
-      const pages = Math.max(1, Math.ceil(pl.length / PAGE)); R.page = Math.min(Math.max(1, R.page), pages);
-      const pg = pl.slice((R.page - 1) * PAGE, R.page * PAGE);
+      const PG = R.all ? Math.max(1, pl.length) : PAGE;
+      const pages = Math.max(1, Math.ceil(pl.length / PG)); R.page = Math.min(Math.max(1, R.page), pages);
+      const pg = pl.slice((R.page - 1) * PG, R.page * PG);
       pg.forEach((p, i) => walk(p, 0, [i < pg.length - 1]));
       const cols = 2;
       const foot = '';
       tbl.innerHTML = head() + `<tbody>${out.join('') || `<tr><td colspan="${cols}" class="re-empty">${keep ? 'Tidak ada baris yang cocok dengan filter.' : 'Belum ada program.'} ${canEdit && !keep ? 'Klik “+ Program”.' : ''}</td></tr>`}</tbody>` + foot;
       wrap.scrollTop = R.scroll;
-      const from = pl.length ? (R.page - 1) * PAGE + 1 : 0, to = Math.min(pl.length, R.page * PAGE);
+      const from = pl.length ? (R.page - 1) * PG + 1 : 0, to = Math.min(pl.length, R.page * PG);
       const nAll = EP.flat((n) => TSCOPE.includes(n.level)).length;
       view.querySelector('#re-count').textContent = `Menampilkan ${from}-${to} dari ${pl.length} program${keep ? ' (terfilter)' : ''} · total ${nAll} baris program/kegiatan/sub kegiatan`;
       view.querySelector('#re-pgn').textContent = `Halaman ${R.page} dari ${pages}`;
       view.querySelector('#re-prev').disabled = R.page <= 1; view.querySelector('#re-next').disabled = R.page >= pages;
+      view.querySelector('#re-all').textContent = R.all ? 'Tampil per halaman' : 'Tampil Seluruhnya';
     };
     const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
     const say = (m, bad) => { stat.textContent = m; stat.classList.toggle('bad', !!bad); };
@@ -307,7 +309,8 @@ const lines = (d, more, own, kind) => {
     R.lvl = ''; R.tj = false;
     const apply = () => { R.q = view.querySelector('#re-q').value; R.page = 1; R.scroll = 0; draw(); };
     let qt; view.querySelector('#re-q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(apply, 180); });
-    view.querySelector('#re-apply').onclick = apply;
+    view.querySelector('#re-reset').onclick = () => { view.querySelector('#re-q').value = ''; apply(); };
+    view.querySelector('#re-all').onclick = () => { R.all = !R.all; R.page = 1; R.scroll = 0; draw(); };
     view.querySelector('#re-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') apply(); });
     view.querySelector('#re-prev').onclick = () => { R.page--; R.scroll = 0; draw(); };
     view.querySelector('#re-next').onclick = () => { R.page++; R.scroll = 0; draw(); };
