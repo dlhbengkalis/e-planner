@@ -159,14 +159,14 @@ const lines = (d, more, own, kind) => {
       });
       return keep;
     };
-    const head = () => `<thead><tr><th class="sp-kd">Kode</th><th>Program/Kegiatan/Sub Kegiatan</th><th class="n">Pagu ${nmR} ${y} (Rp)</th><th class="sp-act"></th></tr></thead>`;
+    const head = () => `<thead><tr><th class="sp-kd">Kode</th><th>Program/Kegiatan/Sub Kegiatan</th>${P ? `<th class="n">Pagu Renja ${y} (Rp)</th>` : ''}<th class="n">Pagu ${nmR} ${y} (Rp)</th></tr></thead>`;
     const rowHtml = (n, d, open, hasKids, more, own) => {
       const leaf = EP.isLeaf(n), kid = CHILD[n.level], dis2 = dis;
       const tg = hasKids ? `<button class="sp-tg" data-tog="${n.id}" aria-label="Buka/tutup" title="${open ? 'Tutup' : 'Buka'}">${open ? '−' : '+'}</button>` : '<span class="sp-tgx"></span>';
       const inds = n.inds.length ? n.inds : [null];
       const acts = `<td class="sp-act"><div class="act-w">${canEdit && kid ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}</div></td>`;
       const sel = R.sel === n.id ? ' sel' : '';
-      return `<tr class="l-${n.level}${sel}" data-id="${n.id}"><td class="sp-kd" style="padding-left:${10 + d * 22}px">${lines(d, more, own, 'name')}<div class="kd-w">${tg}<div>${EP.pill(n.level)}<div class="kd-c" title="${esc(n.kode || '')}">${esc(EP.kodeShort(n))}</div></div></div></td><td class="sp-u">${esc(nameOf(n))}</td><td class="n" data-sum="${n.id}|p1">${fmt(EP.renjaEff(n, yk))}</td>${acts}</tr>`;
+      return `<tr class="l-${n.level}${sel}" data-id="${n.id}"><td class="sp-kd" style="padding-left:${10 + d * 22}px">${lines(d, more, own, 'name')}<div class="kd-w">${tg}<div>${EP.pill(n.level)}<div class="kd-c" title="${esc(n.kode || '')}">${esc(EP.kodeShort(n))}</div></div></div></td><td class="sp-u">${esc(nameOf(n))}</td>${P ? `<td class="n" data-sum="${n.id}|p0">${fmt(EP.renjaEff(n, y))}</td>` : ''}<td class="n" data-sum="${n.id}|p1">${fmt(EP.renjaEff(n, yk))}</td></tr>`;
     };
     const chartDraw = () => {
       if (!view.querySelector('#rj-chart')) return;
@@ -190,15 +190,15 @@ const lines = (d, more, own, kind) => {
       pg.forEach((p, i) => walk(p, 0, [i < pg.length - 1]));
       const progs = EP.flat((n) => n.level === 'program');
       const t1 = progs.reduce((a, p) => a + EP.renjaEff(p, yk), 0), ta = progs.reduce((a, p) => a + (p.paguTotal[y] || 0), 0), t2 = y2 ? progs.reduce((a, p) => a + EP.renjaEff(p, y2), 0) : 0;
-      const tot = `<tfoot><tr><td colspan="2">Jumlah</td><td class="n" id="rj-t1">${fmt(t1)}</td><td></td></tr></tfoot>`;
-      tbl.innerHTML = head() + `<tbody>${out.join('') || `<tr><td colspan="4" class="re-empty">${keep ? 'Tidak ada baris yang cocok dengan filter.' : 'Belum ada program.'}</td></tr>`}</tbody>` + (out.length ? tot : '');
+      const tot = `<tfoot><tr><td colspan="2">Jumlah</td>${P ? `<td class="n" id="rj-t0">${fmt(progs.reduce((a, p) => a + EP.renjaEff(p, y), 0))}</td>` : ''}<td class="n" id="rj-t1">${fmt(t1)}</td></tr></tfoot>`;
+      tbl.innerHTML = head() + `<tbody>${out.join('') || `<tr><td colspan="${P ? 4 : 3}" class="re-empty">${keep ? 'Tidak ada baris yang cocok dengan filter.' : 'Belum ada program.'}</td></tr>`}</tbody>` + (out.length ? tot : '');
       wrap.scrollTop = R.scroll;
       view.querySelector('#rj-count').textContent = `${pl.length} program${keep ? ' (terfilter)' : ''}`;
     };
     const recalc = () => {
       tbl.querySelectorAll('[data-sum]').forEach((td) => {
         const [id, k] = td.dataset.sum.split('|'), n = EP.model.byId.get(+id); if (!n) return;
-        if (k === 'p1') td.textContent = fmt(EP.renjaEff(n, yk)); else if (k === 'p2') td.textContent = fmt(EP.renjaEff(n, y2));
+        if (k === 'p1') td.textContent = fmt(EP.renjaEff(n, yk)); else if (k === 'p0') td.textContent = fmt(EP.renjaEff(n, y)); else if (k === 'p2') td.textContent = fmt(EP.renjaEff(n, y2));
         else if (k === 'd') { const dif = EP.renjaEff(n, yk) - (n.paguTotal[y] || 0); td.textContent = dif ? (dif > 0 ? '+' : '−') + fmt(Math.abs(dif)) : ''; td.style.color = dif > 0 ? '#b42318' : '#0E7A4F'; }
       });
       const progs = EP.flat((n) => n.level === 'program'), t1 = progs.reduce((a, p) => a + EP.renjaEff(p, yk), 0), ta = progs.reduce((a, p) => a + (p.paguTotal[y] || 0), 0);
