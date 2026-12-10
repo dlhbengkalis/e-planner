@@ -163,7 +163,7 @@
       foot: `<button class="btn" data-close>Batal</button><button class="btn primary" id="f-save">Simpan</button>`,
       onMount: (m) => {
         const $ = (s) => m.el.querySelector(s);
-        if (node && node.level === 'subkegiatan') EP.raEditor($('#f-rawrap'), node, opts.canEdit !== false, () => EP.load());
+        if (node && node.level === 'subkegiatan' && opts.ra !== false) EP.raEditor($('#f-rawrap'), node, opts.canEdit !== false, () => EP.load());
         const sync = () => {
         };
         const readInds = () => {
