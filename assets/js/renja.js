@@ -292,15 +292,16 @@ const lines = (d, more, own, kind) => {
     const drawPanel = () => {
       const panel = view.querySelector('#rj-panel'), n = R.sel && EP.model.byId.get(R.sel);
       if (!n) { panel.style.display = 'none'; view.classList.remove('re-open'); return; }
-      const leaf = EP.isLeaf(n), ed = canEdit, ys = [y].concat(y2 ? [y2] : []);
+      const leaf = EP.isLeaf(n), ed = canEdit, ys = [y]; // form edit Renja tahun berkenaan
       view.classList.add('re-open'); panel.style.display = '';
       const inds = n.inds.length ? n.inds.map((i) => `<tr><td>${esc(i.nama)}</td>${ys.map((yy) => `<td class="c">${esc(withUnit((i.targets || {})[yy], i.satuan))}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${1 + ys.length}" class="muted">Belum ada indikator</td></tr>`;
       const fld = (id, label, val, extra) => `<div class="field"><label>${label}</label><input class="input ${extra || ''}" id="${id}" value="${esc(val)}"${ed ? '' : ' disabled'}></div>`;
-      panel.innerHTML = `<div class="card-h"><h3 style="font-size:16px;font-weight:700;color:${C[n.level]};margin:0">${L[n.level]}</h3><div class="spacer"></div><button class="btn sm re-bt green" id="rjp-x">← Kembali ke daftar</button></div>
+      panel.innerHTML = `<div class="card-h"><h3 style="font-size:16px;font-weight:700;color:${C[n.level]};margin:0">${L[n.level]} · Edit Renja ${y}</h3><div class="spacer"></div><button class="btn sm re-bt green" id="rjp-x">← Kembali ke daftar</button></div>
         <div class="card-b"><div class="ra-head"><b>${esc(kodeOf(n))}</b> ${esc(nameOf(n))}</div>
           <table class="rjp-t"><thead><tr><th>Indikator Kinerja</th>${ys.map((yy) => `<th class="c">Target ${yy}</th>`).join('')}</tr></thead><tbody>${inds}</tbody></table>
           <div class="rjp-g">${ys.map((yy) => `<div class="field"><label>Pagu Renstra ${yy} (acuan)</label><input class="input" value="${fmt(n.paguTotal[yy] || 0)}" disabled></div>`).join('')}
-            ${ys.map((yy, k) => leaf ? fld('rjp-p' + k, `Pagu Renja ${yy} (Rp)`, EP.renjaVal(n, yy) != null ? fmt(EP.renjaVal(n, yy)) : '', 're-num') : `<div class="field"><label>Pagu Renja ${yy} (jumlah turunan)</label><input class="input" value="${fmt(EP.renjaEff(n, yy))}" disabled></div>`).join('')}</div>
+            ${ys.map((yy, k) => leaf ? fld('rjp-p' + k, `Pagu Renja ${yy} (Rp)`, EP.renjaVal(n, yy) != null ? fmt(EP.renjaVal(n, yy)) : '', 're-num') : `<div class="field"><label>Pagu Renja ${yy} (jumlah turunan)</label><input class="input" value="${fmt(EP.renjaEff(n, yy))}" disabled></div>`).join('')}
+            ${leaf ? fld('rjp-pp', `Pagu Renja-P ${y} (Rp, perubahan)`, n.pagu_renja && n.pagu_renja[y + 'P'] != null && n.pagu_renja[y + 'P'] !== '' ? fmt(+n.pagu_renja[y + 'P']) : '', 're-num') : ''}</div>
           ${leaf ? `<div class="rjp-g">${fld('rjp-lok', 'Lokasi', n.lokasi || '')}${fld('rjp-sum', 'Sumber Dana', n.sumber_dana || '')}</div>${EP.renjaFallback(n, y) ? '<p class="re-warn" style="font-weight:500">Pagu Renja kosong → PK memakai pagu Renstra.</p>' : ''}` : '<p class="muted" style="font-size:12.5px">Pagu program dan kegiatan adalah jumlah sub kegiatan di bawahnya; isi pagu pada sub kegiatan.</p>'}
           <div class="err" id="rjp-err"></div></div>
         <div class="isi-foot"><span style="flex:1"></span>${ed ? '<button class="btn" id="rjp-mx" title="Ubah indikator, target, nomenklatur, rencana aksi; juga tempat tombol Hapus">Edit Renstra…</button>' : ''}${ed && leaf ? '<button class="btn primary" id="rjp-sv">Simpan</button>' : ''}</div>`;
@@ -313,6 +314,7 @@ const lines = (d, more, own, kind) => {
         try {
           const pr = Object.assign({}, n.pagu_renja);
           ys.forEach((yy, k) => { const v = panel.querySelector('#rjp-p' + k).value.trim(); if (v === '') delete pr[yy]; else pr[yy] = num(v); });
+          const vp = panel.querySelector('#rjp-pp').value.trim(); if (vp === '') delete pr[y + 'P']; else pr[y + 'P'] = num(vp);
           await EP.api('node_save', nodePayload(n, { pagu_renja: pr, lokasi: panel.querySelector('#rjp-lok').value, sumber_dana: panel.querySelector('#rjp-sum').value }));
           EP.toast('Tersimpan'); await EP.refresh();
         } catch (e2) { er.textContent = e2.message; sv.disabled = false; }
