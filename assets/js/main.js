@@ -13,7 +13,7 @@
     { path: 'rka', label: 'RKA', icon: 'wallet' },
     { path: 'sakip', label: 'Realisasi', icon: 'chart' },
     { path: 'kinerja', label: 'Kinerja', icon: 'target' },
-    { path: 'master', label: 'Program Kegiatan', icon: 'db', sec: 'Master' },
+    { path: 'master', label: 'Nomenklatur', icon: 'db', sec: 'Master' },
     { path: 'iku', label: 'IKU/IKK', icon: 'flag' },
     { path: 'pegawai', label: 'Pegawai', icon: 'idcard' },
     { path: 'pengaturan', label: 'Pengaturan', icon: 'settings', admin: true },
