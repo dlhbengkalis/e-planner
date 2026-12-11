@@ -253,7 +253,8 @@
   .dt-tbl .grp td{padding-top:4px;padding-bottom:4px}
   .dt-tbl .grp td{background:#EEF4FF;font-weight:700;color:#1D4ED8;letter-spacing:.04em;text-transform:uppercase;font-size:12px}
   .dt-tbl tr.dt-last td{background:#FEF9C3;transition:background .6s}
-  .dt-tbl tr.drag{opacity:.4}.dt-tbl tr.over-top td{box-shadow:inset 0 3px 0 var(--primary)}.dt-tbl tr.over-bot td{box-shadow:inset 0 -3px 0 var(--primary)}
+  .dt-tbl th,.dt-tbl td,.dt-tbl tbody tr td:first-child,.dt-tbl thead th:first-child{border:0!important;box-shadow:none!important}
+  .dt-tbl tr.drag{opacity:.4}.dt-tbl tr.over-top td{box-shadow:inset 0 3px 0 var(--primary)!important}.dt-tbl tr.over-bot td{box-shadow:inset 0 -3px 0 var(--primary)!important}
   .dt-h{cursor:grab;color:#A0A3B1;text-align:center;user-select:none;font-size:15px;letter-spacing:-2px}.dt-h:active{cursor:grabbing}
   .dt-kd{width:100%;border:1px solid transparent;background:transparent;border-radius:4px;padding:3px 6px;font:inherit;font-weight:700;color:var(--ink)}
   .dt-kd:hover{border-color:var(--line)}.dt-kd:focus{border-color:var(--primary);background:#fff;outline:none;box-shadow:0 0 0 1px var(--primary)}
