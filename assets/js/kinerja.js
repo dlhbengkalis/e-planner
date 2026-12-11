@@ -1,0 +1,279 @@
+/* e-planner — Pengukuran Kinerja (IKU) tahunan ala LKjIP.
+   Terintegrasi: target dari Cascading (bila target IKU tahun itu kosong), pagu dari Renja/Renja-P,
+   realisasi anggaran & output dari menu Realisasi (ep_sakip), dokumen di menu Cetak. Tabel: ep_iku. */
+(function () {
+  'use strict';
+  const EP = window.EP, esc = EP.esc;
+  const K = { rows: [], sakip: [], ok: false, err: '' };
+  const V = { y: null, sel: null };
+  const q = async (p) => { const { data, error } = await p; if (error) throw new Error(error.message); return data; };
+
+  /* ---------- muat data bersama data utama ---------- */
+  async function loadK() {
+    K.rows = await q(EP.sb.from('ep_iku').select('*').order('urutan').order('id'));
+    const out = []; let from = 0;
+    for (;;) { const r = await q(EP.sb.from('ep_sakip').select('tahun,node_id,ind_id,r').range(from, from + 999)); out.push(...r); if (r.length < 1000) break; from += 1000; }
+    K.sakip = out; K.ok = true; K.err = '';
+  }
+  if (EP.load && !EP.load._kinerja) {
+    const base = EP.load;
+    EP.load = async function () { const r = await base.apply(this, arguments); try { if (EP.sb) await loadK(); } catch (e) { K.ok = false; K.err = e.message; } return r; };
+    EP.load._kinerja = true;
+  }
+
+  /* ---------- perhitungan ---------- */
+  const num = (v) => { if (v == null || v === '') return null; if (typeof v === 'number') return isFinite(v) ? v : null; const s = String(v).trim().replace(/\s|%/g, ''); const x = /,/.test(s) ? parseFloat(s.replace(/\./g, '').replace(',', '.')) : parseFloat(s); return isFinite(x) ? x : null; };
+  const nf = (v, d = 2) => (v == null || !isFinite(v) ? '-' : (+v).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: d }));
+  const pf = (v) => (v == null || !isFinite(v) ? '-' : (+v).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%');
+  const rp = (v) => (v == null ? '-' : Math.round(v).toLocaleString('id-ID'));
+  const indOf = (k) => (k.ind_id && EP.state.ind ? EP.state.ind.find((i) => i.id === +k.ind_id) : null);
+  const byKode = (kd) => K.rows.find((x) => x.kode === kd);
+  // target: isian IKU, bila kosong diambil dari indikator Cascading yang terhubung
+  const tgtSrc = (k, y) => { const t = num((k.target || {})[y]); if (t != null) return { v: t, src: 'IKU' }; const i = indOf(k); const c = i && num((i.targets || {})[y]); return c != null ? { v: c, src: 'Cascading' } : { v: null, src: '' }; };
+  const tgt = (k, y) => tgtSrc(k, y).v;
+  // realisasi: isian IKU, bila kosong & komposit → dihitung dari komponennya (mis. IKLH)
+  const realSrc = (k, y, depth = 0) => {
+    const r = num((k.realisasi || {})[y]); if (r != null) return { v: r, src: 'IKU' };
+    const kp = k.komposit || {}, keys = Object.keys(kp); if (!keys.length || depth > 3) return { v: null, src: '' };
+    let s = 0; for (const kd of keys) { const c = byKode(kd); const v = c && realSrc(c, y, depth + 1).v; if (v == null) return { v: null, src: '' }; s += v * num(kp[kd]); }
+    return { v: Math.round(s * 100) / 100, src: 'Komposit' };
+  };
+  const real = (k, y) => realSrc(k, y).v;
+  const cap = (k, y) => { const t = tgt(k, y), r = real(k, y); if (t == null || r == null || !t) return null; return k.polaritas < 0 ? (t / r) * 100 : (r / t) * 100; };
+  const predikat = (c) => (c == null ? ['Belum diukur', '#9699A6'] : c > 90 ? ['Sangat Tinggi', '#00A35C'] : c > 75 ? ['Tinggi', '#00C875'] : c > 65 ? ['Sedang', '#FDAB3D'] : c > 50 ? ['Rendah', '#FF7A45'] : ['Sangat Rendah', '#E2445C']);
+  const status = (c) => (c == null ? ['—', '#C4C4C4'] : c >= 100 ? ['Berhasil', '#00C875'] : ['Belum Berhasil', '#E2445C']);
+  const years = () => { const ys = EP.years().map(Number); const a = []; for (let y = 2021; y <= Math.max(...ys, 2026); y++) a.push(String(y)); return a; };
+  const renstraEnd = (k) => { const ks = Object.keys(k.target || {}).concat(Object.keys((indOf(k) || {}).targets || {})).filter((y) => tgt(k, y) != null).sort(); return ks.length ? ks[ks.length - 1] : null; };
+  // sub kegiatan pendukung + anggaran (Renja/Renja-P) & realisasi (menu Realisasi)
+  const subsOf = (k) => (k.sub_all ? EP.flat((n) => n.level === 'subkegiatan') : (k.sub_ids || []).map((id) => EP.model.byId.get(+id)).filter(Boolean));
+  const lastR = (r) => { if (!r) return null; const ks = Object.keys(r).filter((x) => num(r[x]) != null).sort(); return ks.length ? num(r[ks[ks.length - 1]]) : null; };
+  const sakipOf = (y, f) => K.sakip.find((s) => +s.tahun === +y && f(s));
+  const pPer = (y) => String((EP.state.settings || {}).periode_p || '').split(',').map((x) => x.trim()).includes(String(y));
+  const paguOf = (n, y) => (EP.renjaEff ? EP.renjaEff(n, pPer(y) ? y + 'P' : y) : 0);
+  const reaRp = (n, y) => { const s = sakipOf(y, (x) => +x.node_id === n.id); return s ? lastR(s.r) : null; };
+  const support = (k, y) => {
+    const rows = subsOf(k).map((n) => { const p = paguOf(n, y), r = reaRp(n, y); return { n, p, r, pct: p ? ((r || 0) / p) * 100 : null }; });
+    const P = rows.reduce((a, x) => a + (x.p || 0), 0), R = rows.reduce((a, x) => a + (x.r || 0), 0);
+    const c = cap(k, y), ser = P ? (R / P) * 100 : null;
+    return { rows, P, R, ser, eff: c != null && ser ? (c / ser) * 100 : null };
+  };
+  const outputs = (k, y) => subsOf(k).flatMap((n) => (n.inds || []).map((i) => { const t = num((i.targets || {})[y]); const s = sakipOf(y, (x) => +x.ind_id === i.id); const r = s ? lastR(s.r) : null; return { n, i, t, r, pct: t ? ((r || 0) / t) * 100 : null }; }));
+
+  /* ---------- tampilan kecil ---------- */
+  const lbl = (t, c) => `<span class="kn-st" style="background:${c}">${esc(t)}</span>`;
+  const bar = (c) => { const w = c == null ? 0 : Math.min(100, Math.max(0, c)); const col = c == null ? '#C4C4C4' : c >= 100 ? '#00C875' : c >= 75 ? '#FDAB3D' : '#E2445C'; return `<div class="kn-bar"><span style="width:${w}%;background:${col}"></span></div>`; };
+  const spark = (k, upto) => {
+    const ys = years().filter((y) => +y <= +upto), pts = ys.map((y) => [y, tgt(k, y), real(k, y)]).filter((p) => p[1] != null || p[2] != null);
+    if (pts.length < 2) return '<span class="muted" style="font-size:11px">—</span>';
+    const vals = pts.flatMap((p) => [p[1], p[2]]).filter((v) => v != null), mn = Math.min(...vals), mx = Math.max(...vals), W = 92, H = 26;
+    const X = (i) => 3 + (i * (W - 6)) / (pts.length - 1), Y = (v) => H - 3 - ((v - mn) / (mx - mn || 1)) * (H - 6);
+    const line = (ix, col, dash) => { const s = pts.map((p, i) => (p[ix] == null ? null : `${X(i).toFixed(1)},${Y(p[ix]).toFixed(1)}`)).filter(Boolean); return s.length > 1 ? `<polyline points="${s.join(' ')}" fill="none" stroke="${col}" stroke-width="1.6"${dash ? ' stroke-dasharray="3 2"' : ''}/>` : ''; };
+    const last = pts[pts.length - 1];
+    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-label="Tren target dan realisasi">${line(1, '#9699A6', 1)}${line(2, 'var(--primary)')}${last[2] != null ? `<circle cx="${X(pts.length - 1)}" cy="${Y(last[2])}" r="2.4" fill="var(--primary)"/>` : ''}</svg>`;
+  };
+  const chart = (k, upto) => {
+    const ys = years().filter((y) => +y <= +upto && (tgt(k, y) != null || real(k, y) != null)); if (ys.length < 2) return '';
+    const vals = ys.flatMap((y) => [tgt(k, y), real(k, y)]).filter((v) => v != null), mn = Math.min(...vals) * 0.95, mx = Math.max(...vals) * 1.05, W = 560, H = 170, L = 40, B = 24;
+    const X = (i) => L + (i * (W - L - 16)) / (ys.length - 1), Y = (v) => H - B - ((v - mn) / (mx - mn || 1)) * (H - B - 12);
+    const pl = (f, col, dash) => { const s = ys.map((y, i) => (f(y) == null ? null : `${X(i)},${Y(f(y))}`)).filter(Boolean); return s.length > 1 ? `<polyline points="${s.join(' ')}" fill="none" stroke="${col}" stroke-width="2.2"${dash ? ' stroke-dasharray="5 4"' : ''}/>` : ''; };
+    const dots = (f, col) => ys.map((y, i) => (f(y) == null ? '' : `<circle cx="${X(i)}" cy="${Y(f(y))}" r="3.5" fill="${col}"><title>${y}: ${nf(f(y))}</title></circle><text x="${X(i)}" y="${Y(f(y)) - 7}" text-anchor="middle" font-size="10" fill="${col}">${nf(f(y))}</text>`)).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:640px;height:auto" role="img" aria-label="Grafik target dan realisasi per tahun">
+      ${[0, 0.5, 1].map((t) => { const v = mn + t * (mx - mn); return `<line x1="${L}" x2="${W - 10}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E6E9EF"/><text x="${L - 6}" y="${Y(v) + 3}" text-anchor="end" font-size="10" fill="#9699A6">${nf(v, 1)}</text>`; }).join('')}
+      ${ys.map((y, i) => `<text x="${X(i)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#676879">${y}</text>`).join('')}
+      ${pl((y) => tgt(k, y), '#9699A6', 1)}${pl((y) => real(k, y), 'var(--primary)')}${dots((y) => tgt(k, y), '#9699A6')}${dots((y) => real(k, y), 'var(--primary)')}
+      <g font-size="11"><line x1="${L}" x2="${L + 18}" y1="8" y2="8" stroke="#9699A6" stroke-dasharray="5 4" stroke-width="2"/><text x="${L + 22}" y="11" fill="#676879">Target</text><line x1="${L + 74}" x2="${L + 92}" y1="8" y2="8" stroke="var(--primary)" stroke-width="2.2"/><text x="${L + 96}" y="11" fill="#676879">Realisasi</text></g></svg>`;
+  };
+
+  const CSS = `<style>
+  .kn-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+  .kn-kpi{background:#fff;border:1px solid var(--line-2);border-radius:8px;padding:12px 16px;border-left:6px solid var(--c,var(--primary))}
+  .kn-kpi .l{font-size:12px;color:var(--muted)}.kn-kpi .v{font-size:24px;font-weight:600;margin-top:2px;color:var(--ink)}.kn-kpi .s{font-size:11.5px;color:var(--muted)}
+  .kn-st{display:inline-block;min-width:96px;text-align:center;color:#fff;border-radius:4px;padding:3px 8px;font-size:12px;font-weight:500;white-space:nowrap}
+  .kn-bar{height:6px;background:#E6E9EF;border-radius:3px;overflow:hidden;margin-top:4px}.kn-bar span{display:block;height:100%}
+  .kn-tbl td,.kn-tbl th{padding:7px 10px;vertical-align:middle}.kn-tbl td.r,.kn-tbl th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.kn-tbl td.c,.kn-tbl th.c{text-align:center}
+  .kn-tbl tr.grp td{background:#F5F6F8 !important;font-weight:600;color:var(--primary-ink)}
+  .kn-tbl .kd{font-weight:600;white-space:nowrap}.kn-tbl .ind b{font-weight:500}.kn-tbl .ind .m{font-size:11px;color:var(--muted);margin-top:2px}
+  .kn-tbl tr[data-k]{cursor:default}
+  .kn-sec{margin:18px 0 8px;font-size:15px;font-weight:600;color:var(--primary-ink)}
+  .kn-sm{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;border:1px solid var(--line-2);border-radius:8px;overflow:hidden}
+  .kn-sm th{background:#F5F6F8;font-weight:500;color:var(--muted);text-align:left;padding:7px 10px;border-bottom:1px solid var(--line-2)}
+  .kn-sm td{padding:7px 10px;border-bottom:1px solid var(--line-2);vertical-align:top}.kn-sm td.r,.kn-sm th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .kn-sm tr:last-child td{border-bottom:0}.kn-sm tfoot td{font-weight:600;background:#FAFBFC}
+  .kn-note{font-size:12.5px;color:var(--ink-2);background:var(--primary-tint);border-radius:8px;padding:10px 14px;line-height:1.55}
+  .kn-yr{display:grid;grid-template-columns:110px repeat(var(--n),minmax(64px,1fr));gap:4px;align-items:center;font-size:12px;overflow-x:auto}
+  .kn-yr .h{font-weight:600;text-align:center;color:var(--muted)}.kn-yr input{width:100%;padding:5px 6px;border:1px solid #C3C6D4;border-radius:4px;font:inherit;font-size:12px;text-align:right}
+  .kn-subs{max-height:200px;overflow:auto;border:1px solid var(--line-2);border-radius:6px;padding:6px 10px;font-size:12px;columns:2;column-gap:20px}
+  .kn-subs label{display:flex;gap:6px;align-items:flex-start;padding:2px 0;break-inside:avoid}
+  </style>`;
+
+  /* ---------- pilihan tahun kanan atas (2021 s.d. tahun terakhir) ---------- */
+  const defYear = () => { const ys = years(), cy = String(EP.state.year); const has = (y) => K.rows.some((k) => real(k, y) != null); if (has(cy)) return cy; const w = ys.filter(has); return w.length ? w[w.length - 1] : cy; };
+  document.addEventListener('change', (e) => { if (EP.state.route !== 'kinerja' || !e.target || e.target.id !== 'year-sel') return; e.stopImmediatePropagation(); V.y = e.target.value; V.sel = null; if (EP.years().includes(V.y)) EP.state.year = V.y; EP.route(); }, true);
+
+  EP.views.kinerja = async function (view) {
+    if (!K.ok) { view.innerHTML = '<div class="card card-b">Memuat data kinerja…</div>'; try { await loadK(); } catch (e) { view.innerHTML = `<div class="card card-b"><b>Data kinerja belum dapat dimuat.</b><div class="muted">${esc(e.message)}</div></div>`; return; } }
+    if (!V.y || !years().includes(V.y)) V.y = defYear();
+    const y = V.y, ed = EP.canEdit();
+    const ys = document.getElementById('year-sel'); if (ys) { ys.innerHTML = years().map((t) => `<option${t === y ? ' selected' : ''}>${t}</option>`).join(''); ys.value = y; }
+    const pa = document.getElementById('per-add'); if (pa) pa.classList.add('hidden');
+    view.innerHTML = `${CSS}<div class="md-stack"><div id="kn-main"></div></div><div class="card isi-detail re-panel" id="kn-panel" style="display:none"></div>`;
+    view.classList.add('re-layout');
+    const main = view.querySelector('#kn-main');
+
+    const draw = () => {
+      const R = K.rows, caps = R.filter((k) => k.jenis === 'sasaran').map((k) => cap(k, y)).filter((c) => c != null);
+      const avg = caps.length ? caps.reduce((a, c) => a + c, 0) / caps.length : null, ok = caps.filter((c) => c >= 100).length;
+      const tuj = R.find((k) => k.jenis === 'tujuan');
+      const allSubs = EP.flat((n) => n.level === 'subkegiatan'), TP = allSubs.reduce((a, n) => a + paguOf(n, y), 0), TR = allSubs.reduce((a, n) => a + (reaRp(n, y) || 0), 0);
+      const [pr, pc] = predikat(avg);
+      const kpis = `<div class="kn-kpis">
+        <div class="kn-kpi" style="--c:${pc}"><div class="l">Rata-rata capaian IKU sasaran</div><div class="v">${pf(avg)}</div><div class="s">Predikat: <b>${pr}</b></div></div>
+        <div class="kn-kpi" style="--c:#00C875"><div class="l">IKU sasaran berhasil (≥ 100%)</div><div class="v">${ok} / ${caps.length}</div><div class="s">${caps.length - ok} belum berhasil</div></div>
+        ${tuj ? `<div class="kn-kpi" style="--c:#A25DDC"><div class="l">${esc(tuj.indikator)}</div><div class="v">${nf(real(tuj, y))}</div><div class="s">Target ${nf(tgt(tuj, y))} · capaian ${pf(cap(tuj, y))}</div></div>` : ''}
+        <div class="kn-kpi" style="--c:#FDAB3D"><div class="l">Serapan anggaran OPD ${esc(y)}${pPer(y) ? ' (Renja-P)' : ''}</div><div class="v">${TP ? pf((TR / TP) * 100) : '-'}</div><div class="s">Rp ${rp(TR)} dari Rp ${rp(TP)}</div></div></div>`;
+      let rows = '', last = null;
+      R.forEach((k) => {
+        const g = k.jenis === 'tujuan' ? 'Tujuan: ' + k.sasaran : k.sasaran;
+        if (g !== last) { rows += `<tr class="grp"><td colspan="10">${esc(g)}</td></tr>`; last = g; }
+        const T = tgtSrc(k, y), Rl = realSrc(k, y), c = cap(k, y), [st, sc] = status(c), sn = num((k.standar || {})[y]);
+        rows += `<tr data-k="${k.id}"><td class="kd">${esc(k.kode)}</td><td class="ind"><b>${esc(k.indikator)}</b><div class="m">${esc(k.satuan)}${k.polaritas < 0 ? ' · makin kecil makin baik' : ''}${T.src === 'Cascading' ? ' · target dari Cascading' : ''}${Rl.src === 'Komposit' ? ' · realisasi dihitung dari komponen' : ''}</div></td>
+          <td class="r">${nf(T.v)}</td><td class="r"><b>${nf(Rl.v)}</b></td><td class="r" style="min-width:110px">${pf(c)}${bar(c)}</td><td class="c">${lbl(st, sc)}</td><td class="c">${spark(k, y)}</td><td class="r">${nf(sn)}</td>
+          <td class="c" style="white-space:nowrap"><button class="sp-ab" data-an="${k.id}" title="Analisis capaian">${EP.icon('eye')}</button>${ed ? `<button class="sp-ab" data-ed="${k.id}" title="Edit IKU">${EP.icon('edit')}</button>` : ''}</td></tr>`;
+      });
+      main.innerHTML = `${kpis}<div class="md-card"><div class="sp-bar"><b style="font-size:16px">Pengukuran Kinerja Tahun ${esc(y)}</b><div class="grow" style="flex:1"></div>
+          <button class="md-btn" id="kn-prt">${EP.icon('print')} Cetak</button>${ed ? `<button class="md-btn pri" id="kn-add">${EP.icon('plus')} IKU</button>` : ''}</div>
+        <div class="sp-wrap" style="margin:0 20px 16px"><table class="sp-tbl kn-tbl"><thead><tr><th>Kode</th><th>Indikator Kinerja</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th><th class="c">Status</th><th class="c">Tren</th><th class="r">Std. Nasional</th><th></th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="9" class="re-empty">Belum ada IKU. Klik “+ IKU”.</td></tr>'}</tbody></table></div>
+        <p class="muted" style="font-size:12px;margin:-6px 20px 16px">Capaian = realisasi ÷ target × 100% (indikator “makin kecil makin baik”: target ÷ realisasi). Target kosong diambil dari indikator Cascading yang terhubung; anggaran dari Renja${pPer(y) ? '-P' : ''} dan realisasi dari menu Realisasi.</p></div>`;
+      main.querySelector('#kn-prt').onclick = () => EP.cetakPreview ? EP.cetakPreview('pengukuran') : null;
+      const add = main.querySelector('#kn-add'); if (add) add.onclick = () => editIku(null);
+      main.querySelector('tbody').addEventListener('click', (e) => { const a = e.target.closest('[data-an]'), b = e.target.closest('[data-ed]'); if (a) { V.sel = +a.dataset.an; drawPanel(); } if (b) editIku(K.rows.find((k) => k.id === +b.dataset.ed)); });
+    };
+
+    /* ---- panel analisis (format LKjIP) ---- */
+    const drawPanel = () => {
+      const panel = view.querySelector('#kn-panel'), k = K.rows.find((x) => x.id === V.sel);
+      if (!k) { panel.style.display = 'none'; view.classList.remove('re-open'); return; }
+      view.classList.add('re-open'); panel.style.display = '';
+      const T = tgt(k, y), Rl = real(k, y), c = cap(k, y), [st, sc] = status(c), [pr] = predikat(c), sel = T != null && Rl != null ? Rl - T : null;
+      const hist = years().filter((t) => +t <= +y && (tgt(k, t) != null || real(k, t) != null));
+      const prev = hist.filter((t) => +t < +y && real(k, t) != null).pop();
+      const re = renstraEnd(k), sn = num((k.standar || {})[y]);
+      const sp = support(k, y), outs = outputs(k, y), an = (k.analisis || {})[y] || {};
+      const ind = indOf(k);
+      const sgn = (v) => (v == null ? '-' : (v >= 0 ? '▲ ' : '▼ ') + nf(Math.abs(v)));
+      panel.innerHTML = `<div class="card-h"><h3 style="margin:0">${esc(k.kode)} · ${esc(k.indikator)} · ${esc(y)}</h3><div class="spacer"></div>
+          <button class="btn sm green" id="kp-x">← Kembali</button>${ed ? `<button class="btn sm" id="kp-ed" style="margin-left:8px">${EP.icon('edit')} Edit IKU</button><button class="btn sm primary" id="kp-sv" style="margin-left:8px">Simpan analisis</button>` : ''}</div>
+        <div class="card-b" style="overflow:auto">
+          <div class="kn-note"><b>${esc(k.jenis === 'tujuan' ? 'Tujuan' : 'Sasaran strategis')}:</b> ${esc(k.sasaran)}<br><b>Formulasi:</b> ${esc(k.formula || '-')} · <b>Sumber data:</b> ${esc(k.sumber || '-')}${ind ? `<br><b>Terhubung ke Cascading:</b> ${esc(ind.nama)}` : ''}</div>
+          <div class="kn-sec">a) Target dan realisasi kinerja tahun ${esc(y)}</div>
+          <table class="kn-sm"><thead><tr><th>Indikator</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Selisih</th><th class="r">Capaian</th><th>Status</th><th>Predikat</th></tr></thead>
+            <tbody><tr><td>${esc(k.indikator)} (${esc(k.satuan)})</td><td class="r">${nf(T)}</td><td class="r"><b>${nf(Rl)}</b></td><td class="r">${sgn(sel)}</td><td class="r">${pf(c)}</td><td>${lbl(st, sc)}</td><td>${pr}</td></tr></tbody></table>
+          <div class="kn-sec">b) Perbandingan dengan tahun-tahun sebelumnya</div>
+          ${chart(k, y)}
+          <table class="kn-sm"><thead><tr><th>Tahun</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th></tr></thead>
+            <tbody>${hist.map((t) => `<tr><td>${t}</td><td class="r">${nf(tgt(k, t))}</td><td class="r">${nf(real(k, t))}</td><td class="r">${pf(cap(k, t))}</td></tr>`).join('')}</tbody>
+            ${prev ? `<tfoot><tr><td>Perubahan ${prev}→${esc(y)}</td><td></td><td class="r">${sgn(Rl != null ? Rl - real(k, prev) : null)}</td><td class="r">${c != null && cap(k, prev) != null ? sgn(c - cap(k, prev)) + ' %' : '-'}</td></tr></tfoot>` : ''}</table>
+          <div class="kn-sec">c) Perbandingan dengan target jangka menengah (Renstra)</div>
+          <table class="kn-sm"><thead><tr><th>Target akhir Renstra${re ? ' ' + re : ''}</th><th class="r">Realisasi ${esc(y)}</th><th class="r">Selisih</th><th class="r">Capaian thd. target akhir</th></tr></thead>
+            <tbody><tr><td>${nf(re ? tgt(k, re) : null)}</td><td class="r">${nf(Rl)}</td><td class="r">${sgn(re && Rl != null ? Rl - tgt(k, re) : null)}</td><td class="r">${pf(re && Rl != null && tgt(k, re) ? (k.polaritas < 0 ? tgt(k, re) / Rl : Rl / tgt(k, re)) * 100 : null)}</td></tr></tbody></table>
+          <div class="kn-sec">d) Perbandingan dengan standar nasional</div>
+          <table class="kn-sm"><thead><tr><th>Standar nasional ${esc(y)}</th><th class="r">Realisasi</th><th class="r">Selisih</th><th class="r">Capaian thd. standar</th></tr></thead>
+            <tbody><tr><td>${nf(sn)}</td><td class="r">${nf(Rl)}</td><td class="r">${sgn(sn != null && Rl != null ? Rl - sn : null)}</td><td class="r">${pf(sn && Rl != null ? (k.polaritas < 0 ? sn / Rl : Rl / sn) * 100 : null)}</td></tr></tbody></table>
+          <div class="kn-sec">e) Efisiensi penggunaan sumber daya (anggaran ${pPer(y) ? 'Renja-P' : 'Renja'} &amp; menu Realisasi)</div>
+          <table class="kn-sm"><thead><tr><th>Sub kegiatan pendukung</th><th class="r">Anggaran (Rp)</th><th class="r">Realisasi (Rp)</th><th class="r">%</th></tr></thead>
+            <tbody>${k.sub_all ? `<tr><td colspan="4" class="muted">Seluruh ${sp.rows.length} sub kegiatan OPD (indikator tujuan).</td></tr>` : sp.rows.map((x) => `<tr><td>${esc(x.n.nomenklatur || '')}<div class="muted" style="font-size:11px">${esc(x.n.kode || '')}</div></td><td class="r">${rp(x.p)}</td><td class="r">${rp(x.r)}</td><td class="r">${pf(x.pct)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Belum ada sub kegiatan pendukung — pilih lewat Edit IKU.</td></tr>'}</tbody>
+            <tfoot><tr><td>Jumlah / serapan</td><td class="r">${rp(sp.P)}</td><td class="r">${rp(sp.R)}</td><td class="r">${pf(sp.ser)}</td></tr><tr><td>Capaian IKU</td><td></td><td></td><td class="r">${pf(c)}</td></tr><tr><td>Tingkat efisiensi (capaian ÷ serapan)</td><td></td><td></td><td class="r">${pf(sp.eff)}</td></tr></tfoot></table>
+          ${k.sub_all ? '' : `<div class="kn-sec">f) Output sub kegiatan penunjang</div>
+          <table class="kn-sm"><thead><tr><th>Sub kegiatan</th><th>Output</th><th>Satuan</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">%</th></tr></thead>
+            <tbody>${outs.map((o) => `<tr><td>${esc(o.n.nomenklatur || '')}</td><td>${esc(o.i.nama || '')}</td><td>${esc(o.i.satuan || '')}</td><td class="r">${nf(o.t)}</td><td class="r">${nf(o.r)}</td><td class="r">${pf(o.pct)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Belum ada indikator sub kegiatan.</td></tr>'}</tbody></table>`}
+          <div class="kn-sec">${k.sub_all ? 'f' : 'g'}) Analisis penyebab keberhasilan/kegagalan &amp; alternatif solusi</div>
+          <div class="field"><label>Penyebab keberhasilan / kegagalan</label><textarea class="input" id="kp-sb" rows="4"${ed ? '' : ' readonly'}>${esc(an.sebab || '')}</textarea></div>
+          <div class="field"><label>Alternatif solusi / upaya tindak lanjut</label><textarea class="input" id="kp-so" rows="4"${ed ? '' : ' readonly'}>${esc(an.solusi || '')}</textarea></div>
+          <div class="err" id="kp-e"></div></div>`;
+      const $ = (s) => panel.querySelector(s);
+      $('#kp-x').onclick = () => { V.sel = null; drawPanel(); };
+      if (!ed) return;
+      $('#kp-ed').onclick = () => editIku(k);
+      $('#kp-sv').onclick = async () => {
+        const b = $('#kp-sv'); b.disabled = true;
+        try { const a = Object.assign({}, k.analisis || {}); a[y] = { sebab: $('#kp-sb').value.trim(), solusi: $('#kp-so').value.trim() }; await q(EP.sb.from('ep_iku').update({ analisis: a, updated_at: new Date().toISOString() }).eq('id', k.id)); k.analisis = a; EP.toast('Analisis tersimpan'); }
+        catch (e) { $('#kp-e').textContent = e.message; } b.disabled = false;
+      };
+    };
+
+    /* ---- form IKU: definisi, keterkaitan, target/realisasi/standar per tahun ---- */
+    const editIku = (k) => {
+      const isNew = !k, b = k || { kode: 'IKU.' + (K.rows.filter((x) => x.jenis === 'sasaran').length + 1), jenis: 'sasaran', polaritas: 1, target: {}, realisasi: {}, standar: {}, komposit: {}, sub_ids: [] };
+      const YS = years(), cas = EP.flat((n) => ['tujuan', 'sasaran', 'program'].includes(n.level)).flatMap((n) => (n.inds || []).map((i) => [i.id, `${EP.LEVEL_LABEL[n.level]} · ${i.nama}`]));
+      const subs = EP.flat((n) => n.level === 'subkegiatan'), sel = new Set((b.sub_ids || []).map(Number));
+      const kp = Object.entries(b.komposit || {}).map(([a, w]) => `${a}=${String(w).replace('.', ',')}`).join('; ');
+      const grid = (key, lab) => `<div>${lab}</div>${YS.map((t) => `<input data-g="${key}" data-y="${t}" value="${(b[key] || {})[t] != null ? String((b[key] || {})[t]).replace('.', ',') : ''}" inputmode="decimal">`).join('')}`;
+      EP.modal({
+        title: isNew ? 'Tambah IKU' : 'Edit IKU ' + b.kode, size: 'lg',
+        body: `<div class="grid3"><div class="field"><label>Kode</label><input class="input" id="ki-kd" value="${esc(b.kode)}"></div>
+            <div class="field"><label>Jenis</label><select class="input" id="ki-j"><option value="sasaran"${b.jenis === 'sasaran' ? ' selected' : ''}>IKU Sasaran</option><option value="tujuan"${b.jenis === 'tujuan' ? ' selected' : ''}>Indikator Tujuan</option></select></div>
+            <div class="field"><label>Arah (polaritas)</label><select class="input" id="ki-p"><option value="1">Makin besar makin baik</option><option value="-1"${b.polaritas < 0 ? ' selected' : ''}>Makin kecil makin baik</option></select></div></div>
+          <div class="field"><label>Sasaran strategis / tujuan</label><textarea class="input" id="ki-s" rows="2">${esc(b.sasaran || '')}</textarea></div>
+          <div class="grid2"><div class="field"><label>Indikator kinerja</label><input class="input" id="ki-i" value="${esc(b.indikator || '')}"></div><div class="field"><label>Satuan</label><input class="input" id="ki-sat" value="${esc(b.satuan || '')}"></div></div>
+          <div class="grid2"><div class="field"><label>Formulasi</label><input class="input" id="ki-f" value="${esc(b.formula || '')}"></div><div class="field"><label>Sumber data</label><input class="input" id="ki-src" value="${esc(b.sumber || '')}"></div></div>
+          <div class="grid2"><div class="field"><label>Indikator Cascading (sumber target bila kosong)</label><select class="input" id="ki-ind"><option value="">— tidak dihubungkan —</option>${cas.map(([id, t]) => `<option value="${id}"${+b.ind_id === +id ? ' selected' : ''}>${esc(t.slice(0, 110))}</option>`).join('')}</select></div>
+            <div class="field"><label>Komposit (realisasi dihitung otomatis)</label><input class="input" id="ki-kp" value="${esc(kp)}" placeholder="mis. IKU.1=0,376; IKU.2=0,405; IKU.4=0,219"></div></div>
+          <div class="field"><label>Target, realisasi &amp; standar nasional per tahun</label><div class="kn-yr" style="--n:${YS.length}"><div></div>${YS.map((t) => `<div class="h">${t}</div>`).join('')}${grid('target', 'Target')}${grid('realisasi', 'Realisasi')}${grid('standar', 'Standar nasional')}</div></div>
+          <div class="field"><label><input type="checkbox" id="ki-all"${b.sub_all ? ' checked' : ''}> Didukung seluruh sub kegiatan OPD</label>
+            <div class="kn-subs" id="ki-subs"${b.sub_all ? ' style="opacity:.45;pointer-events:none"' : ''}>${subs.map((n) => `<label><input type="checkbox" value="${n.id}"${sel.has(n.id) ? ' checked' : ''}> <span>${esc((n.kode || '').split('.').slice(-3).join('.'))} ${esc(n.nomenklatur || '')}</span></label>`).join('')}</div></div>
+          <div class="err" id="ki-e"></div>`,
+        foot: `${!isNew ? '<button class="btn danger" id="ki-del" style="margin-right:auto">Hapus</button>' : ''}<button class="btn" data-close>Batal</button><button class="btn primary" id="ki-ok">Simpan</button>`,
+        onMount: (m) => {
+          const $ = (s) => m.el.querySelector(s);
+          $('#ki-all').onchange = (e) => { const s = $('#ki-subs'); s.style.opacity = e.target.checked ? '.45' : ''; s.style.pointerEvents = e.target.checked ? 'none' : ''; };
+          $('#ki-ok').onclick = async () => {
+            const bt = $('#ki-ok'); bt.disabled = true;
+            try {
+              const g = { target: {}, realisasi: {}, standar: {} };
+              m.el.querySelectorAll('[data-g]').forEach((i) => { const v = num(i.value); if (v != null) g[i.dataset.g][i.dataset.y] = v; });
+              const komp = {}; $('#ki-kp').value.split(/[;\n]/).forEach((s) => { const mm = s.match(/^\s*([^=]+?)\s*=\s*([\d.,]+)\s*$/); if (mm) komp[mm[1]] = num(mm[2]); });
+              const row = { kode: $('#ki-kd').value.trim(), jenis: $('#ki-j').value, polaritas: +$('#ki-p').value, sasaran: $('#ki-s').value.trim(), indikator: $('#ki-i').value.trim(), satuan: $('#ki-sat').value.trim(),
+                formula: $('#ki-f').value.trim() || null, sumber: $('#ki-src').value.trim() || null, ind_id: $('#ki-ind').value ? +$('#ki-ind').value : null, komposit: komp,
+                sub_all: $('#ki-all').checked, sub_ids: [...m.el.querySelectorAll('#ki-subs input:checked')].map((i) => +i.value), target: g.target, realisasi: g.realisasi, standar: g.standar, updated_at: new Date().toISOString() };
+              if (!row.indikator) throw new Error('Nama indikator wajib diisi.');
+              if (isNew) { row.urutan = K.rows.length + 1; await q(EP.sb.from('ep_iku').insert(row)); } else await q(EP.sb.from('ep_iku').update(row).eq('id', b.id));
+              m.close(); EP.toast('IKU tersimpan'); await loadK(); draw(); drawPanel();
+            } catch (e) { $('#ki-e').textContent = e.message; bt.disabled = false; }
+          };
+          const del = $('#ki-del'); if (del) del.onclick = async () => {
+            if (del.dataset.c !== '1') { del.dataset.c = '1'; del.textContent = 'Klik lagi untuk hapus'; return; }
+            try { await q(EP.sb.from('ep_iku').delete().eq('id', b.id)); m.close(); V.sel = null; await loadK(); draw(); drawPanel(); EP.toast('IKU dihapus'); } catch (e) { $('#ki-e').textContent = e.message; }
+          };
+        }
+      });
+    };
+    draw(); drawPanel();
+  };
+
+  /* ---------- dokumen cetak: Pengukuran Kinerja (format LKjIP) ---------- */
+  function docPengukuran(y, auto) {
+    const st = EP.state.settings || {};
+    const R = K.rows;
+    const body = R.map((k, i) => { const c = cap(k, y), [s] = status(c), sn = num((k.standar || {})[y]); return `<tr><td class="c">${i + 1}</td><td>${esc(k.jenis === 'tujuan' ? 'Tujuan: ' + k.sasaran : k.sasaran)}</td><td>${esc(k.kode)} ${esc(k.indikator)}</td><td class="c">${esc(k.satuan)}</td><td class="r">${nf(tgt(k, y))}</td><td class="r">${nf(real(k, y))}</td><td class="r">${pf(c)}</td><td class="c">${s}</td><td class="r">${nf(sn)}</td></tr>`; }).join('');
+    const eff = R.map((k) => { const sp = support(k, y), c = cap(k, y); return `<tr><td>${esc(k.kode)} ${esc(k.indikator)}</td><td class="r">${rp(sp.P)}</td><td class="r">${rp(sp.R)}</td><td class="r">${pf(sp.ser)}</td><td class="r">${pf(c)}</td><td class="r">${pf(sp.eff)}</td></tr>`; }).join('');
+    const caps = R.filter((k) => k.jenis === 'sasaran').map((k) => cap(k, y)).filter((c) => c != null), avg = caps.length ? caps.reduce((a, c) => a + c, 0) / caps.length : null;
+    const CSS = '@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;font-size:9.5pt;color:#000;margin:0}h3,h4{text-align:center;margin:0 0 4px}h4{font-weight:400}table{border-collapse:collapse;width:100%;margin-top:10px}th,td{border:1px solid #000;padding:4px 6px;vertical-align:top}th{background:#eee}thead{display:table-header-group}.c{text-align:center}.r{text-align:right;white-space:nowrap}.ttd{margin:24px 0 0 64%;text-align:center;line-height:1.5;page-break-inside:avoid}p{margin:8px 0}';
+    const titles = ['PENGUKURAN KINERJA TAHUN ' + y, (st.nama_instansi || 'Dinas Lingkungan Hidup') + ' ' + (st.nama_pemda || 'Kabupaten Bengkalis')];
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Pengukuran Kinerja ${esc(y)}</title><style>${CSS}</style></head><body>
+      <h3>PENGUKURAN KINERJA TAHUN ${esc(y)}</h3><h4>${esc(st.nama_instansi || 'Dinas Lingkungan Hidup')} ${esc(st.nama_pemda || 'Kabupaten Bengkalis')}</h4>
+      <table><thead><tr><th style="width:3%">No</th><th style="width:27%">Sasaran Strategis / Tujuan</th><th>Indikator Kinerja</th><th style="width:7%">Satuan</th><th style="width:8%">Target</th><th style="width:8%">Realisasi</th><th style="width:8%">Capaian</th><th style="width:9%">Status</th><th style="width:8%">Standar Nasional</th></tr></thead><tbody>${body}</tbody></table>
+      <p>Rata-rata capaian IKU sasaran: <b>${pf(avg)}</b> (predikat <b>${predikat(avg)[0]}</b>).</p>
+      <h4 style="text-align:left;font-weight:700;margin-top:14px">Efisiensi Penggunaan Sumber Daya (Anggaran)</h4>
+      <table><thead><tr><th>Indikator</th><th style="width:15%">Anggaran (Rp)</th><th style="width:15%">Realisasi (Rp)</th><th style="width:9%">Serapan</th><th style="width:9%">Capaian</th><th style="width:9%">Efisiensi</th></tr></thead><tbody>${eff}</tbody></table>
+      <div class="ttd">Bengkalis, ............................<br>Kepala ${esc(st.nama_instansi || 'Dinas Lingkungan Hidup')}<br><br><br><br><b><u>${esc(st.kepala_nama || '')}</u></b><br>${st.kepala_nip ? 'NIP. ' + esc(st.kepala_nip) : ''}</div>
+      ${auto ? '<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>' : ''}</body></html>`;
+    return { titles, html };
+  }
+  if (EP.cetakAdd) EP.cetakAdd('pengukuran', {
+    label: 'Pengukuran Kinerja (LKjIP)', ket: 'Target, realisasi, capaian, status, standar nasional dan efisiensi anggaran setiap IKU.', group: 'SAKIP',
+    fn: (y0, P, auto, ex) => docPengukuran(ex.th, auto),
+    ex: () => [{ id: 'th', label: 'Tahun', def: K.ok ? defYear() : String(EP.state.year), opts: years().map((t) => [t, t]) }]
+  });
+  EP.kinerjaReady = () => K.ok;
+})();
