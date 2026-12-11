@@ -16,8 +16,8 @@ body{--primary-ink:color-mix(in srgb,var(--primary) 78%,#000);--primary-soft:col
 body:has(#nav a.active[data-path="pohon"]){--primary:#D83A3A}
 body:has(#nav a.active[data-path="matrik"]){--primary:#0086C0}
 body:has(#nav a.active[data-path="renja"]){--primary:#037F4C}
-body:has(#nav a.active[data-path="pk"]){--primary:#7E3FD1}
-body:has(#nav a.active[data-path="rka"]){--primary:#E8700A}
+body:has(#nav a.active[data-path="pk"]){--primary:#E8700A}
+body:has(#nav a.active[data-path="rka"]){--primary:#7E3FD1}
 body:has(#nav a.active[data-path="sakip"]){--primary:#E5532A}
 body:has(#nav a.active[data-path="kinerja"]){--primary:#0A8F86}
 body:has(#nav a.active[data-path="master"]){--primary:#225091}
@@ -189,7 +189,7 @@ a{color:var(--primary)}
 .ra-tbl tfoot tr.ra-new td{background:#FAFBFC}
 .ra-tbl tfoot td.ra-no{color:var(--primary);font-weight:700}
 
-/* ---------- RKA: blok pilihan sub kegiatan & tombol edit rekening oranye (warna tema RKA) ---------- */
-body:has(#nav a.active[data-path="rka"]) .sk-pick{border-color:#FDBA74!important;background:#FFEDD5!important;color:#C2410C!important}
-body:has(#nav a.active[data-path="rka"]) .sk-ed{border-color:#FDBA74!important;background:#FFEDD5!important;color:#C2410C!important}
-body:has(#nav a.active[data-path="rka"]) .sk-ed:hover{background:#FED7AA!important;border-color:#FB923C!important}
+/* ---------- RKA: blok pilihan sub kegiatan & tombol edit rekening ungu (warna tema RKA) ---------- */
+body:has(#nav a.active[data-path="rka"]) .sk-pick{border-color:#C4B5FD!important;background:#EDE9FE!important;color:#6D28D9!important}
+body:has(#nav a.active[data-path="rka"]) .sk-ed{border-color:#C4B5FD!important;background:#EDE9FE!important;color:#6D28D9!important}
+body:has(#nav a.active[data-path="rka"]) .sk-ed:hover{background:#DDD6FE!important;border-color:#A78BFA!important}
