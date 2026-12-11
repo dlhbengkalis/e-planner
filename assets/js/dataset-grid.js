@@ -19,7 +19,7 @@
   .dqx-w{border:1px solid #EAECF0;border-radius:10px;overflow:auto;background:#fff}
   .dqx-t{width:100%;border-collapse:collapse;font-size:13px;color:#1F2937}
   .dqx-t th{background:#F9FAFB;color:#6B7280;font-weight:500;text-align:left;padding:10px 12px;border-bottom:1px solid #EAECF0;white-space:nowrap}
-  .dqx-t td{padding:9px 12px;border-bottom:1px solid #F0F1F4;vertical-align:top;line-height:1.4}
+  .dqx-t td{padding:8px 12px;border-bottom:1px solid #F0F1F4;vertical-align:middle;line-height:1.4}
   .dqx-t tbody tr:nth-child(even) td{background:#FBFBFC}.dqx-t tbody tr:last-child td{border-bottom:0}
   .dqx-t tbody tr.ck{cursor:pointer}.dqx-t tbody tr.ck:hover td{background:#F1F6FE}
   .dqx-t td.r,.dqx-t th.r{text-align:right;white-space:nowrap}.dqx-t td.mt{color:#C0C5CF}
@@ -62,11 +62,11 @@
     const ed = !!(EP.canEdit && EP.canEdit()) && !(single && single.querySelector('[readonly]'));
     const noCol = /^no\.?$/i.test(labels[0] || '') && labels.length > 1 ? 0 : -1;
     const st = ST.get(keyOf(box)) || { q: '', p: 0 }; ST.set(keyOf(box), st);
-    const cols = labels.map((l, k) => ({ l, k })).filter((c) => c.k !== noCol);
+    const cols = labels.map((l, k) => ({ l, k, n: data.length && data.filter((d) => isNum(d.v[k] || '')).length >= Math.max(1, data.filter((d) => (d.v[k] || '').replace(/^—$/, '')).length * 0.6) })).filter((c) => c.k !== noCol);
     const canAdd = ed && (addBtn || (single && !data.length));
     const wrap = document.createElement('div'); wrap.className = 'dqx';
     wrap.innerHTML = `<div class="dqx-tb"><span class="dqx-cnt"></span><div class="dqx-s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="Cari data…" value="${esc(st.q)}"></div>${canAdd ? `<button type="button" class="dqx-add">${ico('plus')} Tambah data</button>` : ''}</div>
-      <div class="dqx-w"><table class="dqx-t"><thead><tr>${noCol >= 0 ? '<th class="no">No</th>' : ''}${cols.map((c) => `<th>${esc(c.l)}</th>`).join('')}${ed ? '<th class="ac"></th>' : ''}</tr></thead><tbody></tbody></table></div>
+      <div class="dqx-w"><table class="dqx-t"><thead><tr>${noCol >= 0 ? '<th class="no">No</th>' : ''}${cols.map((c) => `<th${c.n ? ' class="r"' : ''}>${esc(c.l)}</th>`).join('')}${ed ? '<th class="ac"></th>' : ''}</tr></thead><tbody></tbody></table></div>
       <div class="dqx-ft"><span class="dqx-inf"></span><div class="dqx-pg"></div></div>`;
     const sh = box.querySelector(':scope > .dtf-sh');
     if (sh && sh.nextSibling) box.insertBefore(wrap, sh.nextSibling); else box.insertBefore(wrap, box.firstChild);
