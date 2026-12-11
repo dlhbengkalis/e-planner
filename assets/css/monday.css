@@ -21,6 +21,7 @@ body:has(#nav a.active[data-path="rka"]){--primary:#BB3354}
 body:has(#nav a.active[data-path="sakip"]){--primary:#E5532A}
 body:has(#nav a.active[data-path="kinerja"]){--primary:#0A8F86}
 body:has(#nav a.active[data-path="master"]){--primary:#225091}
+body:has(#nav a.active[data-path="iku"]){--primary:#3B4BA8}
 body:has(#nav a.active[data-path="pegawai"]){--primary:#175A63}
 body:has(#nav a.active[data-path="pengaturan"]){--primary:#5C5E6E}
 body:has(#nav a.active[data-path="ekspor"]){--primary:#7E3B8A}
