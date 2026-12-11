@@ -679,13 +679,15 @@
   </style>`;
   const flatBody = (t) => t.grid.slice(t.head).map((row) => { const out = []; let c = 0; while (c < t.ncol) { const x = row[c]; if (x) { out.push({ v: x.v || '', c: x.c > 1 ? x.c : undefined }); c += x.c || 1; } else { out.push({ v: '' }); c++; } } return out; });
   // susunan kolom isian mengikuti kolom terbawah kepala tabel (agar baris kosong selalu sejajar dengan kepala)
+  // susunan kolom isian = pembagian kolom terhalus dari seluruh baris kepala tabel
+  // (mis. "Jenis Usaha" dengan 7 sub-kolom → 7 kolom isian, walau baris nomor kolom "4" menggabungkannya)
   const leafTpl = (head, ncol) => {
     if (!head.length) return Array(ncol).fill(1);
-    const own = Array.from({ length: head.length }, () => Array(ncol).fill(null));
-    head.forEach((row, i) => row.forEach((x, j) => { if (!x) return; for (let r = i; r < Math.min(head.length, i + (x.r || 1)); r++) for (let c = j; c < Math.min(ncol, j + (x.c || 1)); c++) own[r][c] = x; }));
-    const last = own[head.length - 1], tpl = []; let c = 0;
-    while (c < ncol) { const o = last[c]; let k = 1; while (o && c + k < ncol && last[c + k] === o) k++; tpl.push(k); c += k; }
-    return tpl;
+    const cut = new Set([0, ncol]);
+    head.forEach((row) => row.forEach((x, j) => { if (!x) return; cut.add(j); cut.add(Math.min(ncol, j + (x.c || 1))); }));
+    const pts = [...cut].filter((c) => c >= 0 && c <= ncol).sort((p, q) => p - q), tpl = [];
+    for (let i = 1; i < pts.length; i++) tpl.push(pts[i] - pts[i - 1]);
+    return tpl.length ? tpl : [ncol];
   };
   async function openInput(mid, view, y) {
     const ed = EP.canEdit(); y = String(y || curY());
@@ -731,7 +733,12 @@
       const f = pb.querySelector('.dt-foot[contenteditable]'); if (f) { t.foot = f.innerText.split('\n').map((x) => x.trimEnd()).filter((x, i, a) => x || (i && a[i - 1])); t.footEdited = true; }
     };
     // label kolom isian (placeholder) dari kepala kolom terbawah
-    const phOf = () => { const tpl = leafTpl(head, t.ncol), own = []; head.forEach((row, i) => row.forEach((x, j) => { if (x) for (let r = i; r < i + (x.r || 1); r++) for (let c = j; c < j + (x.c || 1); c++) { (own[r] = own[r] || [])[c] = x.v; } })); const last = own[head.length - 1] || []; let c = 0; return tpl.map((k) => { const v = last[c] || ''; c += k; return /^\(?\d{1,2}\)?$/.test(String(v).trim()) ? '' : String(v).replace(/\s+/g, ' ').slice(0, 30); }); };
+    const phOf = () => {
+      const tpl = leafTpl(head, t.ncol), own = [];
+      head.forEach((row, i) => row.forEach((x, j) => { if (x) for (let r = i; r < i + (x.r || 1); r++) for (let c = j; c < j + (x.c || 1); c++) { (own[r] = own[r] || [])[c] = x.v; } }));
+      const isNo = (v) => /^\(?\d{1,2}\)?$/.test(String(v || '').trim());
+      let c = 0; return tpl.map((k) => { let v = ''; for (let r = head.length - 1; r >= 0; r--) { const w = (own[r] || [])[c]; if (w && String(w).trim() && !isNo(w)) { v = w; break; } } c += k; return String(v).replace(/\s+/g, ' ').slice(0, 30); });
+    };
     const paint = () => {
       doc.classList.toggle('dti-mode', edMode);
       const ce = ed ? ' contenteditable="true"' : '', ph = phOf(), tplL = leafTpl(head, t.ncol).length;
