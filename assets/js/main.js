@@ -179,9 +179,16 @@
   });
 
   // Logo e-planner = Dashboard; Akun (kiri bawah) membuka menu ganti kata sandi / keluar
+  // Klik menu navigasi: panel edit yang terbuka ditutup, setiap menu kembali ke tampilan awal
+  const navReset = () => Object.values(EP.navReset || {}).forEach((f) => { try { f(); } catch (_) { } });
+  ['#nav', '#nav-bottom'].forEach((sel) => $(sel).addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-path]'); if (!a) return;
+    navReset();
+    if (a.getAttribute('href') === location.hash) { e.preventDefault(); route(); }
+  }));
   $('#side .brand').style.cursor = 'pointer';
   $('#side .brand').title = 'Dashboard';
-  $('#side .brand').addEventListener('click', () => { location.hash = '#/dashboard'; });
+  $('#side .brand').addEventListener('click', () => { navReset(); if (location.hash === '#/dashboard') route(); else location.hash = '#/dashboard'; });
   const akunMenu = $('#akun-menu');
   $('#nav-bottom').addEventListener('click', (e) => {
     if (!e.target.closest('#nav-akun')) return;

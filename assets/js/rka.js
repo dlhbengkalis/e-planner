@@ -6,6 +6,7 @@
   const q = async (p) => { const { data, error } = await p; if (error) throw new Error(error.message); return data; };
   const D = { y: null, subs: [], reks: [], items: [], akun: [], ok: false, err: '' };
   const V = { q: '', open: new Set(), sub: null, sel: null, per: null };
+  (EP.navReset = EP.navReset || {}).rka = () => { V.sel = null; V.q = ''; };
   const f2 = (v) => (+v || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const pc = (r, p) => (p ? ((r / p) * 100).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0,00');
   const byK = (a, b) => String(a.kode || '').localeCompare(String(b.kode || ''), 'id', { numeric: true }) || (a.urutan || 0) - (b.urutan || 0) || a.id - b.id;

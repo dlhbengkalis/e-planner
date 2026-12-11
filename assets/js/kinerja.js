@@ -6,6 +6,7 @@
   const EP = window.EP, esc = EP.esc;
   const K = { rows: [], sakip: [], lppd: [], ok: false, err: '' };
   const V = { y: null, sel: null, pk: null };
+  (EP.navReset = EP.navReset || {}).kinerja = () => { V.sel = null; };
   const q = async (p) => { const { data, error } = await p; if (error) throw new Error(error.message); return data; };
 
   /* ---------- muat data bersama data utama ---------- */

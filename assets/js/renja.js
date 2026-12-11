@@ -107,6 +107,7 @@
 
   /* ================= MENU RENJA ================= */
   const R = { open: new Set(), init: false, q: '', lvl: '', tj: false, page: 1, scroll: 0 };
+  (EP.navReset = EP.navReset || {}).renja = () => { R.sel = null; R.q = ''; R.page = 1; R.scroll = 0; };
   const PAGE = 10; // jumlah program per halaman
   const LVL_ORDER = { program: 0, kegiatan: 1, subkegiatan: 2 };
   let chain = Promise.resolve();
