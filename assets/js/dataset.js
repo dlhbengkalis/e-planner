@@ -333,7 +333,7 @@
       if (inb) openInput(+inb.dataset.in, view);
       if (del) {
         const x = D.list.find((r) => r.id === +del.dataset.del);
-        if (!x || !confirm(`Hapus data "${(x.kode ? 'Tabel ' + x.kode + ' ' : '') + namaOf(x)}" tahun ${y}? Tidak dapat dibatalkan.`)) return;
+        if (!x || !(await dtAsk({ kind: 'danger', title: 'Hapus data?', msg: `"${(x.kode ? 'Tabel ' + x.kode + ' ' : '') + namaOf(x)}" tahun ${y} akan dihapus dan tidak dapat dibatalkan.`, buttons: [{ v: 1, label: 'Hapus', cls: 'red' }] }))) return;
         const { error } = await EP.sb.from(TB).delete().eq('id', x.id); if (error) return EP.toast(error.message, true);
         D.cache.delete(x.id); D.list = D.list.filter((r) => r.id !== x.id); EP.toast('Dihapus'); EP.views.data(view);
       }
@@ -423,6 +423,34 @@
       }
     });
   }
+
+
+  // ===== dialog konfirmasi di tengah layar (tema input data) =====
+  const ASK_CSS = `<style id="dti-ask-css">
+  .dti-ov{position:fixed;inset:0;background:rgba(15,23,42,.38);backdrop-filter:blur(2px);z-index:200;display:grid;place-items:center;padding:20px;animation:dtiF .15s ease-out}
+  .dti-dlg{position:relative;width:min(480px,100%);background:#fff;border-radius:16px;box-shadow:0 20px 50px rgba(15,23,42,.25);padding:44px 26px 22px;text-align:center;animation:dtiP .18s ease-out}
+  .dti-dlg .ic{position:absolute;top:-26px;left:50%;transform:translateX(-50%);width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(15,23,42,.14);display:grid;place-items:center}
+  .dti-dlg .ic svg{width:22px;height:22px}.dti-dlg .ic.warn{color:#D97706}.dti-dlg .ic.danger{color:#DC2626}
+  .dti-dlg h4{margin:0 0 6px;font-size:16px;color:#1E293B}.dti-dlg p{margin:0;font-size:13px;color:#475569;line-height:1.5}
+  .dti-dlg .bt{display:flex;gap:8px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+  .dti-dlg .btn{height:38px;border-radius:8px;font-weight:600;min-width:96px;justify-content:center}
+  .dti-dlg .btn.red{background:#DC2626;border-color:#DC2626;color:#fff}.dti-dlg .btn.red:hover{background:#B91C1C}
+  @keyframes dtiF{from{opacity:0}}@keyframes dtiP{from{opacity:0;transform:translateY(8px) scale(.97)}}
+  </style>`;
+  const WARN = '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>';
+  // buttons: [{ v, label, cls }] → Promise nilai tombol (null bila dibatalkan)
+  const dtAsk = ({ title, msg, kind = 'warn', buttons }) => new Promise((res) => {
+    if (!document.getElementById('dti-ask-css')) document.head.insertAdjacentHTML('beforeend', ASK_CSS);
+    const ov = document.createElement('div'); ov.className = 'dti-ov';
+    ov.innerHTML = `<div class="dti-dlg" role="dialog" aria-modal="true"><div class="ic ${kind}">${kind === 'danger' ? EP.icon('trash') : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${WARN}</svg>`}</div>
+      <h4>${esc(title)}</h4><p>${esc(msg)}</p><div class="bt"><button class="btn" data-v="">Batal</button>${buttons.map((b, i) => `<button class="btn ${b.cls || ''}" data-v="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
+    const done = (v) => { document.removeEventListener('keydown', key, true); ov.remove(); res(v); };
+    const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); done(null); } };
+    ov.addEventListener('click', (e) => { if (e.target === ov) return done(null); const b = e.target.closest('[data-v]'); if (b) done(b.dataset.v === '' ? null : buttons[+b.dataset.v].v); });
+    document.addEventListener('keydown', key, true); document.body.appendChild(ov);
+    const last = ov.querySelectorAll('.bt .btn'); last[last.length - 1].focus();
+  });
+  EP.dtAsk = dtAsk;
 
   // ===== halaman input data (lembar dokumen + panel aksi di kanan) =====
   const CSS_IN = `<style>
@@ -523,7 +551,15 @@
       </div>`;
     view.innerHTML = ''; view.appendChild(pn); window.scrollTo(0, 0);
     const pb = pn.querySelector('#dt-pb'), doc = pn.querySelector('#dt-doc');
-    const leave = (fn) => { if (dirty) { readBack(); if (!confirm('Perubahan belum disimpan. Tinggalkan tanpa menyimpan?')) return false; } fn(); return true; };
+    const leave = async (fn) => {
+      if (dirty) {
+        readBack();
+        const a = await dtAsk({ title: 'Perubahan belum disimpan', msg: 'Isian tabel ini belum disimpan. Simpan dulu sebelum keluar?', buttons: [{ v: 'drop', label: 'Keluar tanpa simpan' }].concat(ed ? [{ v: 'save', label: 'Simpan & keluar', cls: 'primary' }] : []) });
+        if (!a) return false;
+        if (a === 'save' && !(await save())) return false;
+      }
+      fn(); return true;
+    };
     const readBack = () => {
       pb.querySelectorAll('tbody tr[data-r]').forEach((tr) => { const r = body[+tr.dataset.r]; tr.querySelectorAll('td[data-j]').forEach((td) => { r[+td.dataset.j].v = td.innerText.replace(/\n+$/, '').trim(); }); });
       if (ed) t.judul = jHide.concat([...pb.querySelectorAll('.dt-jdl [data-jl]')].map((d) => d.innerText.trim()).filter(Boolean));
@@ -604,11 +640,11 @@
     pb.addEventListener('click', (e) => { if (e.target.closest('.dti-rz')) e.stopPropagation(); }, true);
     pb.addEventListener('change', (e) => { if (e.target.id !== 'dt-edt') return; readBack(); edMode = e.target.checked; paint(); });
     pn.querySelector('#dt-del').onclick = async () => {
-      if (!confirm(`Hapus data "${(t.kode ? 'Tabel ' + t.kode + ' ' : '') + namaOf({ judul: t.judul.join(' · '), sheet: t.sheet })}" tahun ${t.tahun}? Tidak dapat dibatalkan.`)) return;
+      if (!(await dtAsk({ kind: 'danger', title: 'Hapus data?', msg: `"${(t.kode ? 'Tabel ' + t.kode + ' ' : '') + namaOf({ judul: t.judul.join(' · '), sheet: t.sheet })}" tahun ${t.tahun} akan dihapus dan tidak dapat dibatalkan.`, buttons: [{ v: 1, label: 'Hapus', cls: 'red' }] }))) return;
       const { error } = await EP.sb.from(TB).delete().eq('id', t.id); if (error) return EP.toast(error.message, true);
       D.cache.delete(t.id); D.list = (D.list || []).filter((r) => r.id !== t.id); dirty = false; EP.toast('Dihapus'); EP.views.data(view);
     };
-    pn.querySelector('#dt-sv').onclick = async () => {
+    async function save() {
       readBack();
       const b = pn.querySelector('#dt-sv'); b.disabled = true;
       const rows = body.filter((r) => r.some((x) => x.v !== ''));
@@ -618,10 +654,12 @@
       if (!rows.length) data.blank = { rows: Math.max(1, body.length), tpl: tplOf().map((x) => x.c || 1) };
       const { error } = await EP.sb.from(TB).update({ data, nrow: rows.length, ncol: t.ncol, judul: t.judul.join(' · ').slice(0, 500), updated_at: new Date().toISOString() }).eq('id', t.id);
       b.disabled = false;
-      if (error) return EP.toast(error.message, true);
+      if (error) { EP.toast(error.message, true); return false; }
       D.cache.delete(t.id); dirty = false; const d = pn.querySelector('#dt-dirty'); d.textContent = 'Tersimpan'; d.classList.remove('dirty');
       if (li.id) { li.nrow = rows.length; li.judul = t.judul.join(' · '); }
       t.nrow = rows.length; yrPaint(rows.length); EP.toast('Tersimpan (' + rows.length + ' baris)');
-    };
+      return true;
+    }
+    pn.querySelector('#dt-sv').onclick = () => save();
   }
 })();
