@@ -151,7 +151,7 @@
     view.innerHTML = `
       <div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Perjanjian Kinerja ${EP.per() ? 'Perubahan ' : ''}Tahun ${y}</h3><div class="spacer"></div>
         ${canEdit ? `<button class="btn sm primary" id="pk-add">${EP.icon('plus')} Tambah PK</button>${!list.length && other.length ? `<button class="btn sm" id="pk-copy">Salin dari tahun ${other[other.length - 1]}</button>` : ''}` : ''}</div>
-        <div class="card-b" style="padding-top:0"><p class="muted" style="font-size:13px;line-height:1.55;margin:0 0 10px">Sasaran, indikator, dan target diambil dari Cascading/Renstra tahun ${y}; anggaran dari Renja (kosong → pagu Renstra). Setiap PK terdiri dari halaman pernyataan dan lampiran. Di dialog cetak pilih <b>Simpan sebagai PDF</b>, ukuran A4.</p>
+        <div class="card-b" style="padding-top:0">
         <div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:90px">Eselon</th><th>Nama Pejabat</th><th>Jabatan</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="4" class="muted" style="text-align:center;padding:26px">Belum ada PK untuk tahun ${y}.</td></tr>`}</tbody></table></div></div></div>`;
     const find = (id) => list.find((p) => p.id === +id);
     view.addEventListener('click', async (e) => {
