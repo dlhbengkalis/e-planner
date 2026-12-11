@@ -152,7 +152,7 @@
       await new Promise((ok) => { fr.onload = ok; fr.srcdoc = String(html).replace(/<script>\s*window\.onload[\s\S]*?<\/script>/i, ''); });
       const d = fr.contentDocument, w = fr.contentWindow;
       await Promise.all([...d.images].map((im) => (im.complete ? 1 : new Promise((r) => { im.onload = im.onerror = r; }))));
-      const wb = new ExcelJS.Workbook(); wb.creator = 'e-planner';
+      const wb = new ExcelJS.Workbook(); wb.creator = 'e-planner'; wb.calcProperties = { fullCalcOnLoad: true };
       const secs = [...d.body.children].filter((x) => x.tagName === 'SECTION' || (x.classList && x.classList.contains('pg')));
       const used = new Set(), sname = (t, i) => { let s = String(t || 'Data').replace(/[\\/?*[\]:]/g, ' ').slice(0, 28).trim() || 'Data'; let k = s, j = 2; while (used.has(k)) k = s.slice(0, 25) + ' ' + j++; used.add(k); return k; };
       if (secs.length > 1) { for (let i = 0; i < secs.length; i++) { const t = (secs[i].innerText.match(/Sub Kegiatan\s*:\s*([\d.]+)/) || [])[1]; await sheetFrom(wb, wb.addWorksheet(sname(t || 'Hal ' + (i + 1))), secs[i], w, land); } }

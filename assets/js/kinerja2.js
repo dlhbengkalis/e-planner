@@ -214,7 +214,7 @@
           const out = d.out || (i0 ? i0.nama : ''), tk = d.tk || (i0 && (i0.targets || {})[y] != null ? `${i0.targets[y]} ${i0.satuan || ''}` : '');
           html += `<tr class="sb" data-g="p${pi}">${L}<td class="lc"></td><td class="lc"></td><td class="bl"></td><td class="c${j ? ' nt' : ''}">${j ? '' : kgNo + '.'}</td><td class="${j ? 'nt' : ''}">${j ? '' : esc(kegNm(kg.nomenklatur || ''))}</td><td class="c">${sbNo}.</td><td class="m">${esc(n.nomenklatur || '')}</td>
             <td>${esc(out)}</td><td class="c">${esc(tk)}</td><td>${esc(d.hasil || '')}</td><td class="c">${p0(d.th)}</td><td class="r">${K.rp(P1)}</td>
-            <td class="c">${esc(d.rk || '')}</td><td class="c">${p0(d.pk)}</td><td class="c">${p0(d.rh)}</td><td class="c"${d.th ? ' data-f="IF({c-5}=0,0,{c-1}/{c-5})"' : ''}>${p0(d.ph)}</td><td class="r">${rpx(R1)}</td><td class="c"${P1 ? ' data-f="IF({c-6}=0,0,{c-1}/{c-6})" data-z="0.00%"' : ''}>${P1 ? pc2((R1 / P1) * 100) : ''}</td>
+            <td class="c">${esc(d.rk || '')}</td><td class="c">${p0(d.pk)}</td><td class="c">${p0(d.rh)}</td><td class="c"${d.th ? ' data-f="IF({c-5}=0,0,{c-1}/{c-5})"' : ''}>${p0(d.ph)}</td><td class="r"${R1 ? '' : ' data-v="0" data-z="#,##0;-#,##0;&quot;-&quot;"'}>${rpx(R1)}</td><td class="c"${P1 ? ' data-f="IF({c-6}=0,0,{c-1}/{c-6})" data-z="0.00%"' : ''}>${P1 ? pc2((R1 / P1) * 100) : ''}</td>
             <td>${esc(d.masalah || '')}</td><td>${esc(d.solusi || '')}</td></tr>`;
         });
       });
