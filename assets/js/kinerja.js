@@ -5,7 +5,7 @@
   'use strict';
   const EP = window.EP, esc = EP.esc;
   const K = { rows: [], sakip: [], ok: false, err: '' };
-  const V = { y: null, sel: null };
+  const V = { y: null, sel: null, pk: null };
   const q = async (p) => { const { data, error } = await p; if (error) throw new Error(error.message); return data; };
 
   /* ---------- muat data bersama data utama ---------- */
@@ -59,6 +59,52 @@
   };
   const outputs = (k, y) => subsOf(k).flatMap((n) => (n.inds || []).map((i) => { const t = num((i.targets || {})[y]); const s = sakipOf(y, (x) => +x.ind_id === i.id); const r = s ? lastR(s.r) : null; return { n, i, t, r, pct: t ? ((r || 0) / t) * 100 : null }; }));
 
+  // pohon Program ▸ Kegiatan ▸ Sub Kegiatan pendukung IKU, dengan indikator, target, realisasi & anggaran
+  const indReal = (i, y) => { const s = sakipOf(y, (x) => +x.ind_id === i.id); return s ? lastR(s.r) : null; };
+  const progTree = (k, y) => {
+    const subs = subsOf(k), P = new Map();
+    subs.forEach((n) => {
+      const kg = n.parent && n.parent.level === 'kegiatan' ? n.parent : null, pg = kg && kg.parent && kg.parent.level === 'program' ? kg.parent : (n.parent && n.parent.level === 'program' ? n.parent : null);
+      if (!pg) return;
+      if (!P.has(pg.id)) P.set(pg.id, { n: pg, keg: new Map() });
+      const pe = P.get(pg.id), kk = kg ? kg.id : 0;
+      if (!pe.keg.has(kk)) pe.keg.set(kk, { n: kg, subs: [] });
+      pe.keg.get(kk).subs.push(n);
+    });
+    const money = (list) => { const p = list.reduce((a, n) => a + paguOf(n, y), 0), r = list.reduce((a, n) => a + (reaRp(n, y) || 0), 0); return { p, r, ser: p ? (r / p) * 100 : null }; };
+    const byK = (a, b) => String(a.n ? a.n.kode : '').localeCompare(String(b.n ? b.n.kode : ''), 'id', { numeric: true });
+    return [...P.values()].sort(byK).map((pe) => { const kegs = [...pe.keg.values()].sort(byK).map((ke) => Object.assign(ke, { m: money(ke.subs) })); return { n: pe.n, kegs, m: money(kegs.flatMap((x) => x.subs)) }; });
+  };
+  const indRows = (n, y, lv, m, ed) => {
+    const inds = (n.inds || []).length ? n.inds : [null];
+    return inds.map((i, ix) => {
+      const t = i && num((i.targets || {})[y]), r = i && indReal(i, y), c = t && r != null ? (r / t) * 100 : null;
+      return `<tr class="kp-${lv}">${ix === 0 ? `<td rowspan="${inds.length}" class="kp-u">${EP.pill(lv)} <span class="muted" style="font-size:11px">${esc(n.kode || '')}</span><div>${esc(n.nomenklatur || n.kinerja || '')}</div></td>` : ''}
+        <td>${i ? esc(i.nama) : '<span class="muted">—</span>'}</td><td>${i ? esc(i.satuan || '') : ''}</td><td class="r">${nf(t)}</td>
+        <td class="r">${i && ed ? `<input class="kn-rin" data-ind="${i.id}" value="${r == null ? '' : String(r).replace('.', ',')}" inputmode="decimal" title="Realisasi akhir tahun (TW IV)">` : nf(r)}</td><td class="r">${pf(c)}${i ? bar(c) : ''}</td>
+        ${ix === 0 ? `<td rowspan="${inds.length}" class="r">${rp(m.p)}</td><td rowspan="${inds.length}" class="r">${rp(m.r)}</td><td rowspan="${inds.length}" class="r">${pf(m.ser)}</td>` : ''}</tr>`;
+    }).join('');
+  };
+  const progTable = (k, y, ed, deep) => {
+    const T = progTree(k, y);
+    if (!T.length) return '<p class="muted" style="font-size:12.5px">Belum ada sub kegiatan pendukung — pilih lewat Edit IKU.</p>';
+    const body = T.map((pe) => indRows(pe.n, y, 'program', pe.m, ed) + pe.kegs.map((ke) => (ke.n ? indRows(ke.n, y, 'kegiatan', ke.m, ed) : '') + (deep ? ke.subs.map((n) => indRows(n, y, 'subkegiatan', { p: paguOf(n, y), r: reaRp(n, y) || 0, ser: paguOf(n, y) ? ((reaRp(n, y) || 0) / paguOf(n, y)) * 100 : null }, ed)).join('') : '')).join('')).join('');
+    return `<table class="kn-sm kn-pk"><thead><tr><th style="width:30%">Program / Kegiatan${deep ? ' / Sub Kegiatan' : ''}</th><th>Indikator (outcome/output)</th><th>Satuan</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th><th class="r">Anggaran (Rp)</th><th class="r">Realisasi (Rp)</th><th class="r">Serapan</th></tr></thead><tbody>${body}</tbody></table>`;
+  };
+  // simpan realisasi indikator program/kegiatan/sub kegiatan ke data menu Realisasi (TW IV = akhir tahun)
+  const saveInd = async (root, y) => {
+    const ins = [...root.querySelectorAll('.kn-rin')]; let n = 0;
+    for (const el of ins) {
+      const id = +el.dataset.ind, v = num(el.value), s = sakipOf(y, (x) => +x.ind_id === id), cur = s ? lastR(s.r) : null;
+      if (v === cur || (v == null && cur == null)) continue;
+      const r = Object.assign({}, (s && s.r) || {}); if (v == null) delete r['4']; else r['4'] = String(v);
+      if (s) await q(EP.sb.from('ep_sakip').update({ r }).eq('tahun', +y).eq('ind_id', id));
+      else await q(EP.sb.from('ep_sakip').insert({ tahun: +y, ind_id: id, t: {}, r }));
+      n++;
+    }
+    return n;
+  };
+
   /* ---------- tampilan kecil ---------- */
   const lbl = (t, c) => `<span class="kn-st" style="background:${c}">${esc(t)}</span>`;
   const bar = (c) => { const w = c == null ? 0 : Math.min(100, Math.max(0, c)); const col = c == null ? '#C4C4C4' : c >= 100 ? '#00C875' : c >= 75 ? '#FDAB3D' : '#E2445C'; return `<div class="kn-bar"><span style="width:${w}%;background:${col}"></span></div>`; };
@@ -102,6 +148,8 @@
   .kn-note{font-size:12.5px;color:var(--ink-2);background:var(--primary-tint);border-radius:8px;padding:10px 14px;line-height:1.55}
   .kn-yr{display:grid;grid-template-columns:110px repeat(var(--n),minmax(64px,1fr));gap:4px;align-items:center;font-size:12px;overflow-x:auto}
   .kn-yr .h{font-weight:600;text-align:center;color:var(--muted)}.kn-yr input{width:100%;padding:5px 6px;border:1px solid #C3C6D4;border-radius:4px;font:inherit;font-size:12px;text-align:right}
+  .kn-pk td{vertical-align:top}.kn-pk tr.kp-program td{background:#F5F9FF}.kn-pk tr.kp-kegiatan td.kp-u{padding-left:22px}.kn-pk tr.kp-subkegiatan td.kp-u{padding-left:40px}.kn-pk .md-pill{font-size:10px;padding:0 6px}
+  .kn-rin{width:90px;padding:3px 6px;border:1px solid #C3C6D4;border-radius:4px;font:inherit;font-size:12px;text-align:right}
   .kn-subs{max-height:200px;overflow:auto;border:1px solid var(--line-2);border-radius:6px;padding:6px 10px;font-size:12px;columns:2;column-gap:20px}
   .kn-subs label{display:flex;gap:6px;align-items:flex-start;padding:2px 0;break-inside:avoid}
   </style>`;
@@ -145,6 +193,15 @@
         <div class="sp-wrap" style="margin:0 20px 16px"><table class="sp-tbl kn-tbl"><thead><tr><th>Kode</th><th>Indikator Kinerja</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th><th class="c">Status</th><th class="c">Tren</th><th class="r">Std. Nasional</th><th></th></tr></thead>
           <tbody>${rows || '<tr><td colspan="9" class="re-empty">Belum ada IKU. Klik “+ IKU”.</td></tr>'}</tbody></table></div>
         <p class="muted" style="font-size:12px;margin:-6px 20px 16px">Capaian = realisasi ÷ target × 100% (indikator “makin kecil makin baik”: target ÷ realisasi). Target kosong diambil dari indikator Cascading yang terhubung; anggaran dari Renja${pPer(y) ? '-P' : ''} dan realisasi dari menu Realisasi.</p></div>`;
+      const opts = R.map((k) => `<option value="${k.id}"${+V.pk === k.id ? ' selected' : ''}>${esc(k.kode + ' · ' + k.indikator)}</option>`).join('');
+      if (!V.pk && R.length) V.pk = (R.find((k) => !k.sub_all) || R[0]).id;
+      const kk = R.find((k) => k.id === +V.pk);
+      main.insertAdjacentHTML('beforeend', `<div class="md-card" style="margin-top:14px"><div class="sp-bar"><b style="font-size:16px">Pengukuran Program &amp; Kegiatan Pendukung IKU</b><div class="grow" style="flex:1"></div>
+          <select class="md-in" id="kn-pk" style="width:auto;max-width:420px">${opts}</select>${ed ? '<button class="md-btn pri" id="kn-pks">Simpan realisasi</button>' : ''}</div>
+        <div style="margin:0 20px 16px;overflow:auto">${kk ? progTable(kk, y, ed, !kk.sub_all) : ''}</div>
+        <p class="muted" style="font-size:12px;margin:-6px 20px 16px">Program, kegiatan, dan sub kegiatan dirunut dari sub kegiatan pendukung IKU (Cascading/Renja). Target indikator dari Cascading; anggaran = jumlah pagu sub kegiatan pendukung; realisasi indikator & anggaran dari menu Realisasi${ed ? ' — realisasi indikator bisa diisi di sini (disimpan sebagai capaian akhir tahun/TW IV)' : ''}.</p></div>`);
+      main.querySelector('#kn-pk').onchange = (e) => { V.pk = +e.target.value; draw(); };
+      const pks = main.querySelector('#kn-pks'); if (pks) pks.onclick = async () => { pks.disabled = true; try { const n = await saveInd(main, y); if (n) await loadK(); EP.toast(n ? `${n} realisasi indikator disimpan` : 'Tidak ada perubahan'); draw(); } catch (e) { EP.toast(e.message, true); pks.disabled = false; } };
       main.querySelector('#kn-prt').onclick = () => EP.cetakPreview ? EP.cetakPreview('pengukuran') : null;
       const add = main.querySelector('#kn-add'); if (add) add.onclick = () => editIku(null);
       main.querySelector('tbody').addEventListener('click', (e) => { const a = e.target.closest('[data-an]'), b = e.target.closest('[data-ed]'); if (a) { V.sel = +a.dataset.an; drawPanel(); } if (b) editIku(K.rows.find((k) => k.id === +b.dataset.ed)); });
@@ -187,7 +244,9 @@
           ${k.sub_all ? '' : `<div class="kn-sec">f) Output sub kegiatan penunjang</div>
           <table class="kn-sm"><thead><tr><th>Sub kegiatan</th><th>Output</th><th>Satuan</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">%</th></tr></thead>
             <tbody>${outs.map((o) => `<tr><td>${esc(o.n.nomenklatur || '')}</td><td>${esc(o.i.nama || '')}</td><td>${esc(o.i.satuan || '')}</td><td class="r">${nf(o.t)}</td><td class="r">${nf(o.r)}</td><td class="r">${pf(o.pct)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Belum ada indikator sub kegiatan.</td></tr>'}</tbody></table>`}
-          <div class="kn-sec">${k.sub_all ? 'f' : 'g'}) Analisis penyebab keberhasilan/kegagalan &amp; alternatif solusi</div>
+          <div class="kn-sec">${k.sub_all ? 'f' : 'g'}) Pengukuran program &amp; kegiatan pendukung</div>
+          <div style="overflow:auto">${progTable(k, y, false, !k.sub_all)}</div>
+          <div class="kn-sec">${k.sub_all ? 'g' : 'h'}) Analisis penyebab keberhasilan/kegagalan &amp; alternatif solusi</div>
           <div class="field"><label>Penyebab keberhasilan / kegagalan</label><textarea class="input" id="kp-sb" rows="4"${ed ? '' : ' readonly'}>${esc(an.sebab || '')}</textarea></div>
           <div class="field"><label>Alternatif solusi / upaya tindak lanjut</label><textarea class="input" id="kp-so" rows="4"${ed ? '' : ' readonly'}>${esc(an.solusi || '')}</textarea></div>
           <div class="err" id="kp-e"></div></div>`;
@@ -252,6 +311,12 @@
   };
 
   /* ---------- dokumen cetak: Pengukuran Kinerja (format LKjIP) ---------- */
+  const progPrint = (k, y) => {
+    const deep = !k.sub_all, rows = [];
+    const add = (n, lv, m) => { const inds = (n.inds || []).length ? n.inds : [null]; inds.forEach((i, ix) => { const t = i && num((i.targets || {})[y]), r = i && indReal(i, y), c = t && r != null ? (r / t) * 100 : null; rows.push(`<tr${lv === 'program' ? ' style="font-weight:700"' : ''}>${ix === 0 ? `<td rowspan="${inds.length}" style="padding-left:${lv === 'program' ? 4 : lv === 'kegiatan' ? 14 : 24}px">${esc(n.kode || '')} ${esc(n.nomenklatur || '')}</td>` : ''}<td>${i ? esc(i.nama) : '-'}</td><td class="c">${i ? esc(i.satuan || '') : ''}</td><td class="r">${nf(t)}</td><td class="r">${nf(r)}</td><td class="r">${pf(c)}</td>${ix === 0 ? `<td rowspan="${inds.length}" class="r">${rp(m.p)}</td><td rowspan="${inds.length}" class="r">${rp(m.r)}</td><td rowspan="${inds.length}" class="r">${pf(m.ser)}</td>` : ''}</tr>`); }); };
+    progTree(k, y).forEach((pe) => { add(pe.n, 'program', pe.m); pe.kegs.forEach((ke) => { if (ke.n) add(ke.n, 'kegiatan', ke.m); if (deep) ke.subs.forEach((n) => { const p = paguOf(n, y), r = reaRp(n, y) || 0; add(n, 'subkegiatan', { p, r, ser: p ? (r / p) * 100 : null }); }); }); });
+    return rows.length ? `<table><thead><tr><th style="width:28%">Program / Kegiatan / Sub Kegiatan</th><th>Indikator</th><th style="width:7%">Satuan</th><th style="width:7%">Target</th><th style="width:7%">Realisasi</th><th style="width:7%">Capaian</th><th style="width:10%">Anggaran (Rp)</th><th style="width:10%">Realisasi (Rp)</th><th style="width:6%">Serapan</th></tr></thead><tbody>${rows.join('')}</tbody></table>` : '<p>-</p>';
+  };
   function docPengukuran(y, auto) {
     const st = EP.state.settings || {};
     const R = K.rows;
@@ -266,6 +331,8 @@
       <p>Rata-rata capaian IKU sasaran: <b>${pf(avg)}</b> (predikat <b>${predikat(avg)[0]}</b>).</p>
       <h4 style="text-align:left;font-weight:700;margin-top:14px">Efisiensi Penggunaan Sumber Daya (Anggaran)</h4>
       <table><thead><tr><th>Indikator</th><th style="width:15%">Anggaran (Rp)</th><th style="width:15%">Realisasi (Rp)</th><th style="width:9%">Serapan</th><th style="width:9%">Capaian</th><th style="width:9%">Efisiensi</th></tr></thead><tbody>${eff}</tbody></table>
+      <h4 style="text-align:left;font-weight:700;margin-top:14px">Pengukuran Program dan Kegiatan Pendukung IKU</h4>
+      ${R.map((k) => `<p style="margin:10px 0 0"><b>${esc(k.kode)} ${esc(k.indikator)}</b></p>${progPrint(k, y)}`).join('')}
       <div class="ttd">Bengkalis, ............................<br>Kepala ${esc(st.nama_instansi || 'Dinas Lingkungan Hidup')}<br><br><br><br><b><u>${esc(st.kepala_nama || '')}</u></b><br>${st.kepala_nip ? 'NIP. ' + esc(st.kepala_nip) : ''}</div>
       ${auto ? '<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>' : ''}</body></html>`;
     return { titles, html };
