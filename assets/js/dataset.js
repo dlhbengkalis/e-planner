@@ -210,7 +210,7 @@
   .dt-jdl{padding:4px 16px 10px;text-align:center}.dt-jdl div{font-weight:700;font-size:14px;line-height:1.4}.dt-jdl div+div{font-weight:600;font-size:13px}
   .dt-wrap{overflow:auto;max-height:calc(100vh - 300px);margin:0 16px;border:1px solid var(--line);border-radius:6px}
   table.dt-t{border-collapse:collapse;font-size:12.5px;min-width:100%}
-  .dt-t th,.dt-t td{border:1px solid #CBD2DE;padding:5px 8px;vertical-align:top;white-space:pre-line}.dt-t td{min-width:56px;max-width:420px}
+  .dt-t th,.dt-t td{border:1px solid #CBD2DE;padding:5px 8px;vertical-align:top;white-space:pre-line}.dt-t td{min-width:56px;max-width:420px;height:28px;box-sizing:border-box}
   .dt-t th{background:color-mix(in srgb,var(--primary) 10%,#fff);font-weight:700;text-align:center;vertical-align:middle;position:sticky;z-index:1}
   .dt-t td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   .dt-t tr.hit td{background:#FFF7D6}
@@ -243,6 +243,15 @@
   EP.views.data = async function (view) {
     const ed = EP.canEdit(), adm = EP.can('admin');
     if (D.list === null) { view.innerHTML = '<div class="card card-b">Memuat data…</div>'; await loadList(); }
+    // pertama kali (tabel masih kosong): isi otomatis format tabel dari file data dukung (kepala tabel + baris isian kosong)
+    if (D.list && !D.list.length && ed && !D.seeded) {
+      D.seeded = true; view.innerHTML = '<div class="card card-b">Menyiapkan format tabel data…</div>';
+      try {
+        const rows = await fetch('assets/data/data-format.json?v=1').then((r) => r.json());
+        for (let i = 0; i < rows.length; i += 20) { const { error } = await EP.sb.from(TB).insert(rows.slice(i, i + 20)); if (error) throw new Error(error.message); }
+        await loadList(); EP.toast(rows.length + ' format tabel data disiapkan');
+      } catch (e) { EP.toast('Gagal menyiapkan format: ' + e.message, true); }
+    }
     if (D.list === null) {
       view.innerHTML = `<div class="card"><div class="card-h"><h3>Data</h3></div><div class="card-b"><p>Tabel <code>${TB}</code> belum tersedia di database.</p><p class="muted">${esc(D.err)}</p></div></div>`;
       return;
