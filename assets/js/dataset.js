@@ -534,9 +534,27 @@
       body: `<div class="field"><label>No. Tabel</label><input class="input" id="ef-kd" value="${esc(x.kode || '')}" placeholder="mis. 10.3.1"></div>
         <div class="field"><label>Nama Data</label><textarea class="input" id="ef-nm" rows="3">${esc(yrTxt(namaOf(x), y))}</textarea></div>
         <div class="field"><label>Bidang</label><input class="input" id="ef-gr" list="ef-grl" value="${esc(x.grup || '')}"><datalist id="ef-grl">${grups.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist></div><div class="err" id="ef-e"></div>`,
-      foot: '<button class="btn" data-close>Batal</button><button class="btn primary" id="ef-ok">Simpan</button>',
+      foot: '<button class="btn" id="ef-del" style="color:#DC2626;margin-right:auto">' + EP.icon('trash') + ' Hapus</button><button class="btn" data-close>Batal</button><button class="btn primary" id="ef-ok">Simpan</button>',
       onMount: (m) => {
         const q = (s2) => m.el.querySelector(s2);
+        q('#ef-del').onclick = async () => {
+          const cy = curY(), h = (D.yrs[keyOf(x)] || {})[cy], nm = (x.kode ? 'Tabel ' + x.kode + ' ' : '') + yrTxt(namaOf(x), cy);
+          const v = await dtAsk({ kind: 'danger', title: 'Hapus data?', msg: h && h.nrow > 0 ? `"${nm}". Kosongkan isian tahun ${cy} saja, atau hapus tabel ini dari semua tahun? Tindakan ini tidak dapat dibatalkan.` : `"${nm}" akan dihapus dari semua tahun. Tindakan ini tidak dapat dibatalkan.`,
+            buttons: (h && h.nrow > 0 ? [{ v: 'yr', label: `Kosongkan ${cy}` }] : []).concat([{ v: 'all', label: 'Hapus tabel (semua tahun)', cls: 'red' }]) });
+          if (!v) return;
+          try {
+            if (v === 'yr') {
+              const { data: rw, error: e1 } = await EP.sb.from(TB).select('data,ncol').eq('id', h.id).single(); if (e1) throw new Error(e1.message);
+              const d = rw.data || {}, hd = (d.grid || []).slice(0, d.head || 1), body = (d.grid || []).slice(d.head || 1);
+              const data = Object.assign({}, d, { grid: hd, blank: { rows: Math.max(5, Math.min(15, body.length)), tpl: leafTpl(hd, rw.ncol || x.ncol || 1) } });
+              const { error } = await EP.sb.from(TB).update({ data, nrow: 0 }).eq('id', h.id); if (error) throw new Error(error.message);
+              h.nrow = 0; D.cache.delete(h.id); m.close(); EP.toast(`Isian tahun ${cy} dikosongkan`); return;
+            }
+            const ids = idsOf(x); const { error } = await EP.sb.from(TB).delete().in('id', ids); if (error) throw new Error(error.message);
+            ids.forEach((i) => D.cache.delete(i)); delete D.yrs[keyOf(x)]; D.list = D.list.filter((r) => r.id !== x.id);
+            m.close(); EP.toast('Tabel dihapus dari semua tahun'); EP.views.data(view);
+          } catch (er) { q('#ef-e').textContent = er.message; }
+        };
         q('#ef-ok').onclick = async () => {
           const b = q('#ef-ok'); b.disabled = true;
           try {
@@ -716,7 +734,6 @@
             <span class="dti-st" id="dt-dirty"></span>
             ${ed ? `<button class="btn sm" id="dt-sv">${EP.icon('check')} Simpan</button>` : ''}
             <button class="btn sm" id="dt-pv">${EP.icon('eye')} Pratinjau</button><button class="btn sm" id="dt-xls">${EP.icon('download')} Ekspor</button>
-            ${ed ? `<button class="btn sm danger" id="dt-del" style="color:#DC2626">${EP.icon('trash')} Hapus</button>` : ''}</div>
       <div class="dti">
         <div class="dti-doc" id="dt-doc"><div class="dti-badge">${EP.icon('table')}</div>
           <div id="dt-pb"></div></div>
@@ -847,20 +864,6 @@
     pb.addEventListener('dblclick', (e) => { if (!e.target.closest('.dti-rz')) return; e.preventDefault(); readBack(); t.colW = null; mark(); paint(); });
     pb.addEventListener('click', (e) => { if (e.target.closest('.dti-rz')) e.stopPropagation(); }, true);
     pb.addEventListener('change', (e) => { if (e.target.id !== 'dt-edt') return; readBack(); edMode = e.target.checked; paint(); });
-    pn.querySelector('#dt-del').onclick = async () => {
-      const nm = (t.kode ? 'Tabel ' + t.kode + ' ' : '') + namaOf({ judul: t.judul.join(' · '), sheet: t.sheet });
-      const v = await dtAsk({ kind: 'danger', title: 'Hapus data?', msg: `"${nm}". Kosongkan isian tahun ${t.tahun} saja, atau hapus tabel ini dari semua tahun? Tindakan ini tidak dapat dibatalkan.`, buttons: [{ v: 'yr', label: `Kosongkan ${t.tahun}` }, { v: 'all', label: 'Hapus tabel (semua tahun)', cls: 'red' }] });
-      if (!v) return;
-      if (v === 'yr') {
-        const data = { judul: t.judul, foot: t.foot, footEdited: true, head: head.length, grid: head.slice(), blank: { rows: Math.max(5, body.length), tpl: tplOf().map((x) => x.c || 1) } };
-        FMT.forEach((f) => { if (t[f] != null && data[f] == null) data[f] = t[f]; });
-        const { error } = await EP.sb.from(TB).update({ data, nrow: 0 }).eq('id', t.id); if (error) return EP.toast(error.message, true);
-        D.cache.delete(t.id); dirty = false; EP.toast(`Isian tahun ${t.tahun} dikosongkan`); return openInput(mid, view, String(t.tahun));
-      }
-      const ids = idsOf(t);
-      const { error } = await EP.sb.from(TB).delete().in('id', ids); if (error) return EP.toast(error.message, true);
-      ids.forEach((i) => D.cache.delete(i)); delete D.yrs[key]; D.list = (D.list || []).filter((r) => r.id !== mid); dirty = false; EP.toast('Tabel dihapus dari semua tahun'); EP.views.data(view);
-    };
     async function save() {
       readBack();
       const b = pn.querySelector('#dt-sv'); b.disabled = true;
