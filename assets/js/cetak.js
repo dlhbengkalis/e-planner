@@ -45,13 +45,13 @@
         rows += grp(k5(k.kode), nm(k), 'g3');
         kids(k, 'subkegiatan').forEach((sb) => {
           const v = pagu(sb, y, P), v2 = pagu(sb, y2, P); tot += v; tot2 += v2;
-          rows += `<tr>${k5(sb.kode).map((x) => `<td class="k">${esc(x)}</td>`).join('')}<td>${esc(nm(sb))}</td><td>${br(indN(p))}</td><td>${br(indN(sb))}</td><td>${br(k.inds.length ? indN(k) : [k.kinerja || ''])}</td>
+          rows += `<tr data-g="sb">${k5(sb.kode).map((x) => `<td class="k">${esc(x)}</td>`).join('')}<td>${esc(nm(sb))}</td><td>${br(indN(p))}</td><td>${br(indN(sb))}</td><td>${br(k.inds.length ? indN(k) : [k.kinerja || ''])}</td>
             <td class="c">${esc(sb.lokasi || 'Kab. Bengkalis')}</td><td class="c">${br(indT(p, y))}</td><td class="c">${br(indT(sb, y))}</td><td class="c">${br(indT(k, y))}</td>
             <td class="r">${fmt(v)}</td><td class="c">${esc(sb.sumber_dana || 'APBD')}</td><td></td><td class="c">${br(indT(p, y2))}</td><td class="r">${fmt(v2)}</td></tr>`;
         });
       });
     });
-    rows += `<tr class="g"><td colspan="13" class="r">TOTAL</td><td class="r">${fmt(tot)}</td><td></td><td></td><td></td><td class="r">${fmt(tot2)}</td></tr>`;
+    rows += `<tr class="g"><td colspan="13" class="r">TOTAL</td><td class="r" data-f="SUM({SUM:sb})">${fmt(tot)}</td><td></td><td></td><td></td><td class="r" data-f="SUM({SUM:sb})">${fmt(tot2)}</td></tr>`;
     const head = `<h4>(SF) Program dan Kegiatan Perangkat Daerah${P ? ' (Perubahan)' : ''}</h4><h4>${esc(kab())}</h4><h4>Tahun ${esc(y)}</h4>
       <div class="meta">Unit Organisasi : ${esc(inst)}<br>Sub Unit Organisasi : ${esc(inst)}</div>`;
     const th = `<thead><tr><th colspan="5" rowspan="3">Kode</th><th colspan="4">Indikator Kinerja</th><th colspan="6">${P ? 'Rencana Perubahan' : 'Rencana'} Tahun ${esc(y)}</th><th rowspan="3">Catatan Penting</th><th colspan="2">Prakiraan Maju Rencana Tahun ${y2}</th></tr>
@@ -64,15 +64,15 @@
   function renja02(y, P, auto) {
     const s = settings(), y2 = String(+y + 1), u = urusan();
     const all = progs(), sum = (yy) => all.reduce((a, p) => a + pagu(p, yy, P), 0);
-    const grp = (k, text, v, v2, cls) => `<tr class="g ${cls || ''}">${k.map((x) => `<td class="k">${esc(x)}</td>`).join('')}<td colspan="3">${esc(text)}</td><td class="r">${v === null ? '' : fmt(v)}</td><td></td><td></td><td class="r">${v2 === null ? '' : fmt(v2)}</td></tr>`;
+    const grp = (k, text, v, v2, cls, tg, ff) => `<tr class="g ${cls || ''}"${tg ? ` data-g="${tg}"` : ''}>${k.map((x) => `<td class="k">${esc(x)}</td>`).join('')}<td colspan="3">${esc(text)}</td><td class="r"${ff ? ` data-f="${ff}"` : ''}>${v === null ? '' : fmt(v)}</td><td></td><td></td><td class="r"${ff ? ` data-f="${ff}"` : ''}>${v2 === null ? '' : fmt(v2)}</td></tr>`;
     let rows = grp([u[0], '', '', '', ''], 'URUSAN PEMERINTAHAN WAJIB YANG TIDAK BERKAITAN DENGAN PELAYANAN DASAR', null, null)
       + grp([u[0], u[1], '', '', ''], 'URUSAN PEMERINTAHAN BIDANG LINGKUNGAN HIDUP', sum(y), sum(y2));
     all.forEach((p) => {
-      rows += grp(k5(p.kode), String(nm(p)).toUpperCase(), pagu(p, y, P), pagu(p, y2, P), 'g2');
+      rows += grp(k5(p.kode), String(nm(p)).toUpperCase(), pagu(p, y, P), pagu(p, y2, P), 'g2', 'pr', `SUM({SUM:kp:${p.id}})`);
       kids(p, 'kegiatan').forEach((k) => {
-        rows += grp(k5(k.kode), nm(k), pagu(k, y, P), pagu(k, y2, P), 'g3');
+        rows += grp(k5(k.kode), nm(k), pagu(k, y, P), pagu(k, y2, P), 'g3', `kp:${p.id}`, `SUM({SUM:sk:${k.id}})`);
         kids(k, 'subkegiatan').forEach((sb) => {
-          rows += `<tr>${k5(sb.kode).map((x) => `<td class="k">${esc(x)}</td>`).join('')}<td>${esc(nm(sb))}</td><td>${br(indN(sb))}</td><td class="c">${br(indT(sb, y))}</td><td class="r">${fmt(pagu(sb, y, P))}</td><td></td><td class="c">${br(indT(sb, y2))}</td><td class="r">${fmt(pagu(sb, y2, P))}</td></tr>`;
+          rows += `<tr data-g="sb sk:${k.id}">${k5(sb.kode).map((x) => `<td class="k">${esc(x)}</td>`).join('')}<td>${esc(nm(sb))}</td><td>${br(indN(sb))}</td><td class="c">${br(indT(sb, y))}</td><td class="r">${fmt(pagu(sb, y, P))}</td><td></td><td class="c">${br(indT(sb, y2))}</td><td class="r">${fmt(pagu(sb, y2, P))}</td></tr>`;
         });
       });
     });
@@ -92,15 +92,16 @@
       const ii = n.inds.length ? n.inds : [null], L = ii.length, leaf = EP.isLeaf(n), v = pagu(n, y, P), v2 = pagu(n, y2, P);
       if (n.level === 'program') { tot += v; tot2 += v2; }
       ii.forEach((i, k) => {
-        rows += `<tr class="${n.level === 'program' ? 'g g2' : n.level === 'kegiatan' ? 'g g3' : ''}">` + (k === 0 ? `<td rowspan="${L}" class="k">${esc(n.kode || '')}</td><td rowspan="${L}">${esc(n.level === 'program' ? String(nm(n)).toUpperCase() : nm(n))}</td>` : '')
+        const dg = k === 0 ? ` data-g="${n.level === 'program' ? 'prg' : 'ch:' + (n.parent ? n.parent.id : 0)}"` : '', sf = !leaf ? ` data-f="SUM({SUM:ch:${n.id}})"` : '';
+        rows += `<tr class="${n.level === 'program' ? 'g g2' : n.level === 'kegiatan' ? 'g g3' : ''}"${dg}>` + (k === 0 ? `<td rowspan="${L}" class="k">${esc(n.kode || '')}</td><td rowspan="${L}">${esc(n.level === 'program' ? String(nm(n)).toUpperCase() : nm(n))}</td>` : '')
           + `<td>${i ? esc(i.nama) : ''}</td>` + (k === 0 ? `<td rowspan="${L}">${esc(n.lokasi || '')}</td>` : '') + `<td class="c">${i ? esc(wu((i.targets || {})[y], i.satuan)) : ''}</td>`
-          + (k === 0 ? `<td rowspan="${L}" class="r">${fmt(v)}</td><td rowspan="${L}" class="c">${esc(n.sumber_dana || (leaf ? 'APBD' : ''))}</td>` : '')
-          + `<td class="c">${i ? esc(wu((i.targets || {})[y2], i.satuan)) : ''}</td>` + (k === 0 ? `<td rowspan="${L}" class="r">${fmt(v2)}</td>` : '') + '</tr>';
+          + (k === 0 ? `<td rowspan="${L}" class="r"${sf}>${fmt(v)}</td><td rowspan="${L}" class="c">${esc(n.sumber_dana || (leaf ? 'APBD' : ''))}</td>` : '')
+          + `<td class="c">${i ? esc(wu((i.targets || {})[y2], i.satuan)) : ''}</td>` + (k === 0 ? `<td rowspan="${L}" class="r"${sf}>${fmt(v2)}</td>` : '') + '</tr>';
       });
       n.children.filter((c) => SC.includes(c.level)).sort(byK).forEach(walk);
     };
     progs().forEach(walk);
-    rows += `<tr class="g"><td colspan="5" class="r">JUMLAH</td><td class="r">${fmt(tot)}</td><td></td><td></td><td class="r">${fmt(tot2)}</td></tr>`;
+    rows += `<tr class="g"><td colspan="5" class="r">JUMLAH</td><td class="r" data-f="SUM({SUM:prg})">${fmt(tot)}</td><td></td><td></td><td class="r" data-f="SUM({SUM:prg})">${fmt(tot2)}</td></tr>`;
     const titles = ['TABEL T-C.31', `RUMUSAN RENCANA PROGRAM, KEGIATAN, DAN SUB KEGIATAN PERANGKAT DAERAH${P ? ' (PERUBAHAN)' : ''} TAHUN ${y} DAN PRAKIRAAN MAJU TAHUN ${y2}`, String(s.nama_instansi || '').toUpperCase(), String(s.nama_pemda || '').toUpperCase()].filter(Boolean);
     const th = `<thead><tr><th rowspan="2">Kode</th><th rowspan="2">Program / Kegiatan / Sub Kegiatan</th><th rowspan="2">Indikator Kinerja Program / Kegiatan / Sub Kegiatan</th><th rowspan="2">Lokasi</th><th colspan="3">${P ? 'Rencana Perubahan' : 'Rencana'} Tahun ${y}</th><th colspan="2">Prakiraan Maju Tahun ${y2}</th></tr>
       <tr><th>Target Capaian Kinerja</th><th>Kebutuhan Dana / Pagu Indikatif (Rp)</th><th>Sumber Dana</th><th>Target Capaian Kinerja</th><th>Kebutuhan Dana / Pagu Indikatif (Rp)</th></tr></thead>`;
@@ -159,6 +160,19 @@
     XLSX.writeFile(wb, name.replace(/[^\w\- ]+/g, '_') + '.xlsx');
   };
 
+  // urutan dokumen (sama dengan nomor di menu Cetak) → nama berkas "01_Renstra Tahun 2026-2030"
+  const docList = () => { const ORD = ['Perencanaan', 'SAKIP', 'Monev', 'Lainnya']; return Object.entries(DOCS).filter(([, d]) => !d.admin || EP.can('admin')).map((e, i) => [e[0], e[1], i]).sort((a, b) => (ORD.indexOf(a[1].group) - ORD.indexOf(b[1].group)) || a[2] - b[2]); };
+  const ROMW = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' };
+  const fileNameOf = (key, D, st) => {
+    const no = String(Math.max(1, docList().findIndex((x) => x[0] === key) + 1)).padStart(2, '0'), ys = EP.years();
+    let suf = st.ex && st.ex.th ? 'Tahun ' + st.ex.th : D.yr || D.per ? 'Tahun ' + st.y : 'Tahun ' + ys[0] + '-' + ys[ys.length - 1];
+    if (D.per && st.P) suf += ' (Perubahan)';
+    if (st.ex && st.ex.jj) suf += ' ' + ({ 2: 'Eselon II', 3: 'Eselon III', 4: 'Eselon IV' }[st.ex.jj] || '');
+    if (st.ex && st.ex.tw) suf += ' TW ' + (ROMW[st.ex.tw] || st.ex.tw);
+    return `${no}_${D.label} ${suf}`.replace(/\s+/g, ' ').trim();
+  };
+  EP.cetakFileName = (key, st) => (DOCS[key] ? fileNameOf(key, DOCS[key], st || { y: EP.state.year, ex: {} }) : key);
+
   EP.cetakPreview = function (key, P0) {
     const D = DOCS[key]; if (!D) return;
     if (D.renja && EP.renjaReady && !EP.renjaReady()) return EP.toast('Kolom Renja belum tersedia di database.', true);
@@ -191,13 +205,13 @@
       ${EXD.map((f) => `<label>${esc(f.label)} <select data-ex="${f.id}">${f.opts.map(([v, t]) => `<option value="${v}"${st.ex[f.id] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}`;
     let cur = null;
     EP.docViewer({
-      title: D.label, controls: ctl,
-      onXls: (doc) => { if (D.xls) return D.xls(); tableToXlsx(doc, cur.titles, D.label + ' ' + (D.per ? perLbl(st.y, st.P) : st.y)); },
+      title: D.label, controls: ctl, fileName: () => fileNameOf(key, D, st),
+      onXls: (doc, raw, name) => (EP.htmlToXlsx ? EP.htmlToXlsx(raw || (cur && cur.html), name) : tableToXlsx(doc, cur.titles, name)),
       onMount: (v) => {
         const $ = (s) => v.el.querySelector(s);
         const perOpts = () => { const p = $('#ck-p'); if (p) p.innerHTML = `<option value="">Renja ${st.y}</option><option value="P"${st.P ? ' selected' : ''}>Renja-P ${st.y}</option>`; };
         const render = () => {
-          cur = D.fn(st.y, st.P, false, st.ex); v.set(cur.html);
+          cur = D.fn(st.y, st.P, false, st.ex); v.set(cur.html); const tt = v.el.querySelector('.dv-tt .t'); if (tt) tt.textContent = fileNameOf(key, D, st);
           v.sub((D.per ? perLbl(st.y, st.P) : (D.yr ? 'Tahun ' + st.y : D.ket || '')) + ' · ' + (D.group || 'Dokumen'));
         };
         perOpts(); render();
@@ -210,8 +224,7 @@
 
   // Menu Cetak & Ekspor: satu baris per dokumen
   EP.views.ekspor = function (view) {
-    const ORD = ['Perencanaan', 'SAKIP', 'Monev', 'Lainnya'];
-    const list = Object.entries(DOCS).filter(([, d]) => !d.admin || EP.can('admin')).map((e, i) => [e[0], e[1], i]).sort((a, b) => (ORD.indexOf(a[1].group) - ORD.indexOf(b[1].group)) || a[2] - b[2]);
+    const list = docList();
     view.innerHTML = `<div class="card"><div class="card-h"><h3>Cetak</h3></div>
       <style>.ck-tbl td,.ck-tbl th{padding-top:4px;padding-bottom:4px;line-height:1.35;vertical-align:middle}.ck-tbl .btn.sm{padding:3px 9px}</style><div class="tbl-wrap"><table class="tbl ck-tbl"><thead><tr><th style="width:44px">No</th><th>Dokumen</th><th>Keterangan</th><th style="width:60px"></th></tr></thead><tbody>
       ${list.map(([k, d], i) => `${!i || list[i - 1][1].group !== d.group ? `<tr><td colspan="4" style="background:#EEF4FF;font-weight:700;color:#1D4ED8;letter-spacing:.04em;text-transform:uppercase;font-size:12px">${esc(d.group || 'Lainnya')}</td></tr>` : ''}<tr><td class="c">${i + 1}</td><td style="white-space:nowrap"><b>${esc(d.label)}</b></td><td class="muted" style="font-size:12.5px">${esc(d.ket)}</td>

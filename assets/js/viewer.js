@@ -52,7 +52,7 @@
   EP.docViewer = function (o) {
     if (!document.getElementById('dv-css')) document.head.insertAdjacentHTML('beforeend', CSS);
     const el = document.createElement('div'); el.className = 'dv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-    el.innerHTML = `<div class="dv-top"><div class="dv-av">${I.doc}</div><div class="dv-tt"><div class="t">${esc(o.title || 'Pratinjau')}</div><div class="s" id="dv-sub">${esc(o.sub || stamp())}</div></div>
+    el.innerHTML = `<div class="dv-top"><div class="dv-av">${I.doc}</div><div class="dv-tt"><div class="t">${esc(o.fileName ? (typeof o.fileName === 'function' ? o.fileName() : o.fileName) : (o.title || 'Pratinjau'))}</div><div class="s" id="dv-sub">${esc(o.sub || stamp())}</div></div>
         <div class="dv-ctl">${o.controls || ''}</div>
         <button class="dv-pill" id="dv-prt" title="Cetak">${I.print} Cetak</button>
         <button class="dv-ic" id="dv-fnd" title="Cari di dokumen">${I.search}</button>
@@ -60,7 +60,7 @@
         <button class="dv-ic" id="dv-x" title="Tutup">${I.x}</button></div>
       <div class="dv-body"><iframe id="dv-if" title="Pratinjau dokumen"></iframe>
         <div class="dv-find hidden" id="dv-fb"><input id="dv-fq" placeholder="Cari di dokumen…"><button class="dv-ic" id="dv-fn" title="Berikutnya" style="width:34px;height:34px">${I.down}</button></div>
-        <div class="dv-nav"><div class="pg" id="dv-pg">1</div><div class="tot" id="dv-tot">1</div><hr><button id="dv-up" title="Halaman sebelumnya">${I.up}</button><button id="dv-dn" title="Halaman berikutnya">${I.down}</button><hr><button id="dv-zi" title="Perbesar">${I.zin}</button><button id="dv-zo" title="Perkecil">${I.zout}</button></div></div>`;
+      </div>`;
     document.body.appendChild(el);
     const $ = (s) => el.querySelector(s), fr = $('#dv-if');
     let zoom = 1, pg = { w: 210, h: 297, m: 12 };
@@ -77,7 +77,7 @@
         P.forEach((x) => { const n = Math.max(1, Math.ceil((x.offsetHeight - 4) / sh)); for (let k = 0; k < n; k++) { tot++; if (x.offsetTop + k * sh <= y) cur = tot; } });
       }
       else { tot = Math.max(1, Math.ceil((d.body.scrollHeight * zoom - 4) / (pg.h * pxmm * zoom))); cur = Math.min(tot, Math.floor((win().scrollY + 40) / pageH()) + 1); }
-      $('#dv-tot').textContent = tot; $('#dv-pg').textContent = cur;
+      el.dataset.pg = cur + '/' + tot;
     };
     const go = (dir) => {
       const P = pages();
@@ -137,18 +137,24 @@
       if (!pgFixed) { try { paginate(d); } catch (e) { console.warn('paginate', e); } }
       d.body.style.zoom = zoom; upd();
       win().addEventListener('scroll', upd);
+      win().addEventListener('wheel', (e) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); z(e.deltaY < 0 ? 1.1 : 1 / 1.1); } }, { passive: false });
+      win().addEventListener('keydown', keyZ);
     };
-    const load = (html) => { pg = pageOf(html); fr.onload = decorate; fr.srcdoc = String(html).replace(/<script>\s*window\.onload[\s\S]*?<\/script>/i, ''); };
-    const api = { el, set: load, sub: (t) => { $('#dv-sub').textContent = t; }, close: () => { el.remove(); document.removeEventListener('keydown', esc2); } };
+    let raw = '', fitted = false;
+    const fit = () => { const W = fr.clientWidth - 48, f = W / (pg.w * pxmm); zoom = Math.max(0.4, Math.min(2.5, Math.round((pg.w > pg.h ? f : Math.min(1, f)) * 100) / 100)); const d = doc(); if (d && d.body) d.body.style.zoom = zoom; };
+    const load = (html) => { raw = String(html); pg = pageOf(html); if (!fitted) { fitted = true; fit(); } else fit(); fr.onload = decorate; fr.srcdoc = String(html).replace(/<script>\s*window\.onload[\s\S]*?<\/script>/i, ''); };
+    const fname = () => o.fileName ? (typeof o.fileName === 'function' ? o.fileName() : o.fileName) : (o.title || 'Dokumen');
+    const api = { el, set: load, html: () => raw, fileName: fname, sub: (t) => { $('#dv-sub').textContent = t; }, close: () => { el.remove(); document.removeEventListener('keydown', esc2); window.removeEventListener('resize', onRs); } };
     const esc2 = (e) => { if (e.key === 'Escape') api.close(); };
     document.addEventListener('keydown', esc2);
     $('#dv-x').onclick = api.close;
-    $('#dv-prt').onclick = () => { try { win().focus(); win().print(); } catch (e) { EP.toast('Tidak dapat mencetak: ' + e.message, true); } };
-    if (o.onXls) $('#dv-xls').onclick = () => o.onXls(doc());
-    $('#dv-up').onclick = () => go(-1);
-    $('#dv-dn').onclick = () => go(1);
+    $('#dv-prt').onclick = () => { const t0 = document.title, n = fname(); try { const d = doc(); if (d) d.title = n; document.title = n; win().focus(); win().print(); } catch (e) { EP.toast('Tidak dapat mencetak: ' + e.message, true); } setTimeout(() => { document.title = t0; }, 1500); };
+    if (o.onXls) $('#dv-xls').onclick = () => o.onXls(doc(), raw, fname());
     const z = (f) => { zoom = Math.min(2.5, Math.max(0.4, Math.round(zoom * f * 100) / 100)); const d = doc(); if (d && d.body) d.body.style.zoom = zoom; upd(); };
-    $('#dv-zi').onclick = () => z(1.15); $('#dv-zo').onclick = () => z(1 / 1.15);
+    // perbesar/perkecil: Ctrl + roda tetikus atau Ctrl +/- ; ukuran awal mengikuti lebar layar
+    const keyZ = (e) => { if (!(e.ctrlKey || e.metaKey)) return; if (e.key === '+' || e.key === '=') { e.preventDefault(); z(1.15); } else if (e.key === '-') { e.preventDefault(); z(1 / 1.15); } else if (e.key === '0') { e.preventDefault(); fit(); upd(); } };
+    el.addEventListener('keydown', keyZ);
+    const onRs = () => { fit(); upd(); }; window.addEventListener('resize', onRs);
     $('#dv-fnd').onclick = () => { const b = $('#dv-fb'); b.classList.toggle('hidden'); if (!b.classList.contains('hidden')) $('#dv-fq').focus(); };
     const find = () => { const t = $('#dv-fq').value; if (t && win().find && !win().find(t, false, false, true)) EP.toast('Teks tidak ditemukan.'); };
     $('#dv-fn').onclick = find; $('#dv-fq').addEventListener('keydown', (e) => { if (e.key === 'Enter') find(); });
