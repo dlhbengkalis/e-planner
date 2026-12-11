@@ -744,20 +744,36 @@
   .dti-yr{cursor:pointer;padding-right:6px}.dti-yr select{border:0;background:transparent;font:inherit;font-weight:700;color:inherit;cursor:pointer;outline:none;padding:0 2px;height:28px}
   .dti-yr select option{color:#0f172a;font-weight:400}
   .dti-links{justify-content:flex-start;align-items:center}
-  .dtf{display:flex;flex-direction:column;gap:14px;margin:6px 0 4px}
-  .dtf-card{background:#F8FAFC;border:1px solid #E5E9F0;border-radius:14px;padding:18px 20px}
-  .dtf-ch{display:flex;align-items:center;justify-content:space-between;margin:-4px 0 10px;font-size:13px;color:#334155}
-  .dtf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}
-  @media (max-width:760px){.dtf-grid{grid-template-columns:1fr}}
-  .dtf-g{grid-column:1/-1;font-size:13px;font-weight:700;color:#1E293B;margin:6px 0 -4px;padding-top:8px;border-top:1px dashed #DCE1E9}
-  .dtf-sep{margin:2px 0 -8px;padding:0}
-  .dtf-g:first-child{border-top:0;padding-top:0;margin-top:0}
-  .dtf-f{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;color:#334155}
+  .dtf1{margin:8px 0 6px}
+  .dtf-sh{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
+  .dtf-sh b{font-size:15px;color:#0F172A}
+  .dtf-add{background:none;border:0;padding:0;font:inherit;font-size:12.5px;font-weight:600;color:var(--primary);cursor:pointer}.dtf-add:hover{text-decoration:underline}
+  .dtf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 26px}
+  .dtf-g3{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px}
+  @media (max-width:760px){.dtf-grid,.dtf-g3{grid-template-columns:1fr}}
+  .dtf-g{grid-column:1/-1;font-size:14px;font-weight:700;color:#0F172A;margin:6px 0 -6px}
+  .dtf-sep{margin:0 0 -10px}
+  .dtf-f{display:flex;flex-direction:column;gap:8px;font-size:12.5px;font-weight:500;color:#334155}
+  .dtf-f > span{padding-left:6px}
   .dtf-f.w{grid-column:1/-1}
-  .dtf-f input,.dtf-f textarea{border:1px solid #E2E8F0;background:#fff;border-radius:10px;padding:10px 12px;font:inherit;font-weight:400;font-size:13.5px;color:#0F172A;outline:none;transition:border-color .12s,box-shadow .12s;resize:vertical}
-  .dtf-f input::placeholder,.dtf-f textarea::placeholder{color:#A6AFBD}
-  .dtf-f input:focus,.dtf-f textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(0,110,255,.12)}
-  .dtf-f [readonly]{background:#F1F5F9}
+  .dtf-f input,.dtf-f textarea{border:1px solid transparent;background:#EEF1F6;border-radius:14px;height:46px;padding:0 18px;font:inherit;font-size:13.5px;font-weight:400;color:#0F172A;outline:none;transition:background .12s,border-color .12s,box-shadow .12s}
+  .dtf-f textarea{height:auto;min-height:96px;padding:14px 18px;resize:vertical}
+  .dtf-f input::placeholder,.dtf-f textarea::placeholder{color:#A9B2C0}
+  .dtf-f input:focus,.dtf-f textarea:focus{background:#fff;border-color:var(--primary);box-shadow:0 0 0 3px rgba(0,110,255,.12)}
+  .dtf-f [readonly]{cursor:default}
+  .dtf-edit{background:#EEF1F6;border-radius:18px;padding:18px 18px 14px;margin:0 -6px 12px}
+  .dtf-edit .dtf-f input,.dtf-edit .dtf-f textarea{background:#fff}
+  .dtf-act{display:flex;justify-content:flex-end;align-items:center;gap:16px;margin-top:14px}
+  .dtf-cancel{background:none;border:0;font:inherit;font-size:13px;color:#475569;cursor:pointer}
+  .dtf-save{border:0;background:var(--primary);color:#fff;font:inherit;font-size:13px;font-weight:600;border-radius:999px;padding:9px 30px;cursor:pointer;box-shadow:0 6px 14px rgba(0,110,255,.28)}
+  .dtf-save:hover{filter:brightness(.95)}
+  .dtf-row{display:flex;gap:10px;align-items:stretch;margin-bottom:10px}
+  .dtf-sum{flex:1;background:#F1F4F8;border-radius:14px;padding:14px 22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 24px}
+  .dtf-sum > div{display:flex;flex-direction:column;gap:3px;min-width:0}.dtf-sum > div.w{grid-column:1/-1}
+  .dtf-sum small{font-size:11.5px;color:#94A3B8}
+  .dtf-sum b{font-size:13.5px;font-weight:500;color:#0F172A;white-space:pre-line;overflow-wrap:anywhere}
+  .dtf-ic{display:flex;flex-direction:column;justify-content:center;gap:4px;background:#F1F4F8;border-radius:12px;padding:6px 3px}
+  .dtf-ic .icon-btn{color:#94A3B8}.dtf-ic .icon-btn:hover{color:var(--primary)}
   .dti-links .sp{flex:1}.dti-links .cnt{font-size:12.5px;color:#64748B}.dti-links .dti-tg{gap:8px}
   .dti-meta span b{color:#0F172A}
   .dti-h{text-align:center;margin:6px 0 4px;font-size:22px;font-weight:700;color:#334155;letter-spacing:-.01em}
@@ -837,7 +853,7 @@
     // baris kosong yang susunannya tidak sejajar dengan kepala tabel disusun ulang
     body = body.map((r) => (r.every((x) => !x.v) ? tplOf() : r));
     if (!body.length) body = [tplOf()];
-    let edMode = false, dirty = false, jHide = [], curW = null, curCol = null;
+    let edMode = false, dirty = false, jHide = [], curW = null, curCol = null, fEd = -1, fSnap = null;
     const pn = document.createElement('div');
     pn.innerHTML = CSS + CSS_IN + `<div class="dti-top"><button class="btn sm" id="dt-x" title="Kembali ke daftar data">← Kembali</button><span class="crumb">Data › ${esc(li.grup || t.grup || '')}</span><div class="spacer" style="flex:1"></div>
             <span class="dti-st" id="dt-dirty"></span>
@@ -890,14 +906,21 @@
         const tpl = leafTpl(head, t.ncol), st = []; let c0 = 0; tpl.forEach((k) => { st.push(c0); c0 += k; });
         const own = []; head.forEach((row, i) => row.forEach((x, j) => { if (x) for (let r = i; r < i + (x.r || 1); r++) for (let c = j; c < j + (x.c || 1); c++) (own[r] = own[r] || [])[c] = x; }));
         const isNo = (v) => /^\(?\d{1,2}(\s*=.*)?\)?$/.test(String(v || '').trim());
-        const fl = st.map((c, k) => { const stk = []; for (let r = 0; r < head.length; r++) { const x = (own[r] || [])[c]; if (x && String(x.v).trim() && !isNo(x.v) && !stk.includes(x)) stk.push(x); } const lab = stk.length ? stk[stk.length - 1] : null; const grp = stk.length > 1 && (stk[0].c || 1) > tpl[k] ? stk[0] : null; return { lab: lab ? yrTxt(lab.v, t.tahun).replace(/\s*\n\s*/g, ' ') : 'Kolom ' + (k + 1), grp }; });
-        return `<div class="dtf">${body.map((row, ri) => {
-          let g = null;
-          return `<div class="dtf-card">${body.length > 1 ? `<div class="dtf-ch"><b>Data ${ri + 1}</b>${ed ? `<button class="icon-btn" data-dr="${ri}" title="Hapus data ini">${EP.icon('trash')}</button>` : ''}</div>` : ''}<div class="dtf-grid">${fl.map((f, k) => {
-            const gh = f.grp && f.grp !== g ? `<div class="dtf-g">${esc(yrTxt(f.grp.v, t.tahun).replace(/\s*\n\s*/g, ' '))}</div>` : (!f.grp && g ? '<div class="dtf-g dtf-sep"></div>' : ''); g = f.grp;
-            const v = (row[k] && row[k].v) || '', long = v.length > 60 || /keterangan|uraian|alamat|lokasi|catatan|permasalahan/i.test(f.lab);
-            return gh + `<label class="dtf-f${long ? ' w' : ''}"><span>${esc(f.lab)}</span>${long ? `<textarea rows="2" data-fr="${ri}" data-fj="${k}"${ed ? '' : ' readonly'} placeholder="${esc(f.lab)}">${esc(v)}</textarea>` : `<input data-fr="${ri}" data-fj="${k}" value="${esc(v)}"${ed ? '' : ' readonly'} placeholder="${esc(f.lab)}">`}</label>`;
-          }).join('')}</div></div>`; }).join('')}</div>`;
+        const clean = (v) => yrTxt(v, t.tahun).replace(/\s*\n\s*/g, ' ');
+        const fl = st.map((c, k) => { const stk = []; for (let r = 0; r < head.length; r++) { const x = (own[r] || [])[c]; if (x && String(x.v).trim() && !isNo(x.v) && !stk.includes(x)) stk.push(x); } const lab = stk.length ? stk[stk.length - 1] : null; const grp = stk.length > 1 && (stk[0].c || 1) > tpl[k] ? stk[0] : null; return { lab: lab ? clean(lab.v) : 'Kolom ' + (k + 1), grp }; });
+        const isLong = (f, v) => String(v || '').length > 60 || /keterangan|uraian|alamat|lokasi|catatan|permasalahan|deskripsi/i.test(f.lab);
+        const fields = (row, ri, cls) => { let g = null; return `<div class="${cls}">${fl.map((f, k) => {
+          const gh = f.grp && f.grp !== g ? `<div class="dtf-g">${esc(clean(f.grp.v))}</div>` : (!f.grp && g ? '<div class="dtf-g dtf-sep"></div>' : ''); g = f.grp;
+          const v = (row[k] && row[k].v) || '', long = isLong(f, v), ro = ed ? '' : ' readonly';
+          return gh + `<label class="dtf-f${long ? ' w' : ''}"><span>${esc(f.lab)}</span>${long ? `<textarea rows="3" data-fr="${ri}" data-fj="${k}"${ro} placeholder="Ketik di sini…">${esc(v)}</textarea>` : `<input data-fr="${ri}" data-fj="${k}" value="${esc(v)}"${ro} placeholder="Isi ${esc(f.lab.toLowerCase())}">`}</label>`;
+        }).join('')}</div>`; };
+        const addBtn = ed ? `<button type="button" class="dtf-add" data-fadd>+ Tambah data</button>` : '';
+        // satu rekaman: isian langsung (gaya formulir)
+        if (body.length <= 1 && fEd < 0) return `<div class="dtf1"><div class="dtf-sh"><b>Isian Data</b>${addBtn}</div>${fields(body[0] || tplOf(), 0, 'dtf-grid')}</div>`;
+        // banyak rekaman: ringkasan per data + kotak isian saat ditambah/diubah
+        return `<div class="dtf1"><div class="dtf-sh"><b>Daftar Data</b>${addBtn}</div>${body.map((row, ri) => ri === fEd
+          ? `<div class="dtf-edit">${fields(row, ri, 'dtf-grid dtf-g3')}<div class="dtf-act"><button type="button" class="dtf-cancel" data-fcancel>Batal</button><button type="button" class="dtf-save" data-fok>Simpan</button></div></div>`
+          : `<div class="dtf-row"><div class="dtf-sum">${fl.map((f, k) => `<div${isLong(f, row[k] && row[k].v) ? ' class="w"' : ''}><small>${esc(f.lab)}</small><b>${esc((row[k] && row[k].v) || '—')}</b></div>`).join('')}</div>${ed ? `<div class="dtf-ic"><button type="button" class="icon-btn" data-fedit="${ri}" title="Ubah">${EP.icon('edit')}</button><button type="button" class="icon-btn" data-dr="${ri}" title="Hapus">${EP.icon('trash')}</button></div>` : ''}</div>`).join('')}</div>`;
       };
       if (fm) { const tpl = leafTpl(head, t.ncol), st = []; let c0 = 0; tpl.forEach((k) => { st.push(c0); c0 += k; });
         body = body.map((r) => { if (r.length === tpl.length && r.every((x, i) => (x.c || 1) === tpl[i])) return r; const out = tpl.map((k) => (k > 1 ? { v: '', c: k } : { v: '' })); let c = 0; r.forEach((x) => { let i = st.length - 1; while (i > 0 && st[i] > c) i--; if (x.v) out[i].v = out[i].v ? out[i].v + ' ' + x.v : x.v; c += x.c || 1; }); return out; }); }
@@ -906,7 +929,7 @@
         <hr class="dti-hr">
         ${edMode ? `<div class="muted" style="font-size:12px;margin:-6px 0 10px">Mode edit struktur: klik kepala kolom untuk mengubah teks, atau tambah/hapus kolom.</div>` : ''}
         ${fm ? formHtml() : tableWrap()}
-        <div class="dti-links">${ed ? `<button class="dti-link" id="dt-addr">${EP.icon('plus')} ${fm ? 'Tambah data' : 'Tambah baris'}</button>${edMode ? `<button class="dti-link" id="dt-addc">${EP.icon('plus')} Tambah kolom</button><button class="dti-link danger" id="dt-delc" title="Hapus kolom tempat kursor berada">${EP.icon('trash')} Hapus kolom</button>` : ''}` : ''}<span class="sp"></span><span class="cnt">${body.length} ${fm ? 'data' : 'baris'}</span>${ed && !edMode ? `<label class="dti-tg" title="Isian per kolom (bentuk formulir), cocok untuk tabel yang bukan daftar baris"><span>Tampilan form</span><input type="checkbox" id="dt-fm"${t.mode === 'form' ? ' checked' : ''}><i></i></label>` : ''}${ed ? `<label class="dti-tg" title="Ubah kepala kolom, catatan, tambah/hapus kolom"><span>Edit struktur tabel</span><input type="checkbox" id="dt-edt"${edMode ? ' checked' : ''}><i></i></label>` : ''}</div>
+        <div class="dti-links">${ed ? `${fm ? '' : `<button class="dti-link" id="dt-addr">${EP.icon('plus')} Tambah baris</button>`}${edMode ? `<button class="dti-link" id="dt-addc">${EP.icon('plus')} Tambah kolom</button><button class="dti-link danger" id="dt-delc" title="Hapus kolom tempat kursor berada">${EP.icon('trash')} Hapus kolom</button>` : ''}` : ''}<span class="sp"></span><span class="cnt">${body.length} ${fm ? 'data' : 'baris'}</span>${ed && !edMode ? `<label class="dti-tg" title="Isian per kolom (bentuk formulir), cocok untuk tabel yang bukan daftar baris"><span>Tampilan form</span><input type="checkbox" id="dt-fm"${t.mode === 'form' ? ' checked' : ''}><i></i></label>` : ''}${ed ? `<label class="dti-tg" title="Ubah kepala kolom, catatan, tambah/hapus kolom"><span>Edit struktur tabel</span><input type="checkbox" id="dt-edt"${edMode ? ' checked' : ''}><i></i></label>` : ''}</div>
         ${footOn ? `<hr class="dti-hr"><div class="dti-lbl">Catatan</div><div class="dt-foot"${ed ? ' contenteditable="true"' : ''}>${esc(t.foot.join('\n'))}</div>` : ''}`;
       if (!cw) { const m = [...pb.querySelectorAll('.dti-sz td[data-sz]')].map((x) => Math.max(40, Math.round(x.getBoundingClientRect().width))); if (m.length === t.ncol && m.every((w) => w > 0)) { t.colW = m; return paint(); } }
       let top = 0; pb.querySelectorAll('.dti-wrap thead tr').forEach((tr) => { tr.querySelectorAll('th').forEach((x) => (x.style.top = top + 'px')); top += tr.getBoundingClientRect().height + 6; });
@@ -953,11 +976,15 @@
     });
     pb.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && e.target.closest('td[data-j],th[data-h]')) { e.preventDefault(); const td = e.target.closest('td,th'), tr = td.parentElement, nx = tr.nextElementSibling; if (nx) { const k = [...tr.children].indexOf(td), t2 = nx.children[k]; if (t2 && t2.isContentEditable) t2.focus(); } } });
     pb.addEventListener('click', (e) => {
+      if (e.target.closest('[data-fadd]')) { readBack(); body.push(tplOf()); fEd = body.length - 1; fSnap = null; mark(); paint(); const f = pb.querySelector('.dtf-edit [data-fj]'); if (f) f.focus(); return; }
+      const fe = e.target.closest('[data-fedit]'); if (fe) { readBack(); fEd = +fe.dataset.fedit; fSnap = JSON.parse(JSON.stringify(body[fEd])); paint(); const f = pb.querySelector('.dtf-edit [data-fj]'); if (f) f.focus(); return; }
+      if (e.target.closest('[data-fok]')) { readBack(); fEd = -1; fSnap = null; paint(); return; }
+      if (e.target.closest('[data-fcancel]')) { readBack(); if (fSnap) body[fEd] = fSnap; else if (body[fEd] && body[fEd].every((x) => !x.v) && body.length > 1) body.splice(fEd, 1); fEd = -1; fSnap = null; paint(); return; }
       const ja = e.target.closest('[data-ja]'), jd = e.target.closest('[data-jd]');
       if (ja) { readBack(); const i = +ja.dataset.ja; t.judul.splice(jHide.length + i + 1, 0, ''); mark(); paint(); const n2 = pb.querySelectorAll('[data-jl]')[i + 1]; if (n2) n2.focus(); return; }
       if (jd) { readBack(); const i = +jd.dataset.jd; if (t.judul.length - jHide.length <= 1) t.judul[jHide.length] = ''; else t.judul.splice(jHide.length + i, 1); mark(); paint(); return; }
       const b = e.target.closest('[data-dr]');
-      if (b) { readBack(); body.splice(+b.dataset.dr, 1); if (!body.length) body.push(tplOf()); mark(); paint(); return; }
+      if (b) { readBack(); body.splice(+b.dataset.dr, 1); if (!body.length) body.push(tplOf()); fEd = -1; fSnap = null; mark(); paint(); return; }
       if (e.target.closest('#dt-addr')) { readBack(); body.push(tplOf()); mark(); paint(); const last = pb.querySelector('tbody tr:last-child td[contenteditable]'); if (last) last.focus(); return; }
       if (e.target.closest('#dt-addc')) {
         readBack(); const H = head.length;
