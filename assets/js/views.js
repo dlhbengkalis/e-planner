@@ -296,6 +296,7 @@
 
   /* ===================== PENGISIAN CASCADING (pohon + detail) ===================== */
   const IS = { sel: null, add: null, q: '', open: new Set(), init: false };
+  (EP.navReset = EP.navReset || {}).isian = () => { IS.sel = null; IS.add = null; IS.q = ''; };
   EP.views.isianSelect = (id) => { IS.sel = id; IS.add = null; IS.q = ''; const n = EP.model.byId.get(id); if (n) EP.path(n).slice(0, -1).forEach((p) => IS.open.add(p.id)); };
   EP.views.isian = function (view) {
     const L = EP.LEVELS, canEdit = EP.canEdit();

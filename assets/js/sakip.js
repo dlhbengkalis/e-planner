@@ -62,6 +62,7 @@
   /* ================= MENU SAKIP (pengisian) ================= */
   const curTw = () => String(Math.min(4, Math.max(1, Math.ceil((new Date().getMonth() + 1) / 3))));
   const V = { tab: 'rea', lv: 'sasaran', q: '', keg: null, tw: curTw() };
+  (EP.navReset = EP.navReset || {}).sakip = () => { V.q = ''; };
   const LVOPT = [['tujuan', 'Tujuan'], ['sasaran', 'Sasaran'], ['program', 'Program'], ['kegiatan', 'Kegiatan'], ['subkegiatan', 'Sub Kegiatan'], ['', 'Semua level']];
   const fmt2 = (v) => (v == null || !isFinite(v) ? '-' : v === 0 ? '-' : v.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   const fmtQ = (v) => (v == null || !isFinite(v) ? '-' : v.toLocaleString('id-ID', { maximumFractionDigits: 2 }));
