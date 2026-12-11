@@ -260,7 +260,7 @@
 
   const tableHtml = (t) => {
     const head = t.grid.slice(0, t.head), body = t.grid.slice(t.head);
-    const tr = (row, isH) => `<tr>${row.map((x) => x ? `<${isH ? 'th' : 'td'}${x.c > 1 ? ` colspan="${x.c}"` : ''}${x.r > 1 ? ` rowspan="${x.r}"` : ''}${!isH && (x.n || isNumTxt(x.v)) ? ' class="n"' : ''}>${esc(x.v)}</${isH ? 'th' : 'td'}>` : '').join('')}</tr>`;
+    const tr = (row, isH) => `<tr>${row.map((x) => x ? `<${isH ? 'th' : 'td'}${x.c > 1 ? ` colspan="${x.c}"` : ''}${x.r > 1 ? ` rowspan="${x.r}"` : ''}${!isH && (x.n || isNumTxt(x.v)) ? ' class="n"' : ''}>${esc(isH ? yrTxt(x.v, t.tahun) : x.v)}</${isH ? 'th' : 'td'}>` : '').join('')}</tr>`;
     return `<table><thead>${head.map((r) => tr(r, true)).join('')}</thead><tbody>${body.map((r) => tr(r, false)).join('')}</tbody></table>`;
   };
   EP.dsTableHtml = (t) => ({ html: tableHtml(t) });
@@ -420,7 +420,7 @@
       pn.querySelector('#dt-ttl').textContent = `${t.kode ? 'Tabel ' + t.kode : t.sheet} · Tahun ${t.tahun}`;
       pn.classList.toggle('dt-mode-ed', edMode);
       const ce = ed ? ' contenteditable="true"' : '';
-      const th = (row, i) => `<tr>${ed ? '<th class="x"></th>' : ''}${row.map((x, j) => x ? `<th${x.c > 1 ? ` colspan="${x.c}"` : ''}${x.r > 1 ? ` rowspan="${x.r}"` : ''}${edMode ? ` data-h="${i},${j}" contenteditable="true"` : ''}>${esc(x.v)}</th>` : '').join('')}${ed ? '<th class="x"></th>' : ''}</tr>`;
+      const th = (row, i) => `<tr>${ed ? '<th class="x"></th>' : ''}${row.map((x, j) => x ? `<th${x.c > 1 ? ` colspan="${x.c}"` : ''}${x.r > 1 ? ` rowspan="${x.r}"` : ''}${edMode ? ` data-h="${i},${j}" contenteditable="true"` : ''}>${esc(edMode ? x.v : yrTxt(x.v, t.tahun))}</th>` : '').join('')}${ed ? '<th class="x"></th>' : ''}</tr>`;
       pb.innerHTML = `<div class="dt-jdl">${(t.judul.length ? t.judul : edMode ? [''] : []).map((x) => `<div data-jl${edMode ? ' contenteditable="true"' : ''}>${esc(yrTxt(x, t.tahun))}</div>`).join('')}</div>
         ${edMode ? `<div class="muted" style="font-size:12px;margin:-4px 0 8px;text-align:center">Mode edit tabel: klik judul / kepala kolom / catatan untuk mengubah. Tekan Enter pada judul untuk menambah baris judul.</div>` : ''}
         <div style="overflow:auto"><table class="dt-t"><thead>${head.map(th).join('')}</thead><tbody>${body.map((row, i) => `<tr data-r="${i}"${ed ? ' draggable="true"' : ''}>${ed ? '<td class="x g" title="Seret untuk memindahkan baris">⋮⋮</td>' : ''}${row.map((x, j) => `<td data-j="${j}"${x.c > 1 ? ` colspan="${x.c}"` : ''}${isNumTxt(x.v) ? ' class="n"' : ''}${ce}>${esc(x.v)}</td>`).join('')}${ed ? `<td class="x"><button class="icon-btn danger" data-dr="${i}" title="Hapus baris">${EP.icon('trash')}</button></td>` : ''}</tr>`).join('')}</tbody></table></div>
