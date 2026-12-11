@@ -258,6 +258,7 @@
   .dt-kd{width:100%;border:1px solid transparent;background:transparent;border-radius:4px;padding:3px 6px;font:inherit;font-weight:700;color:var(--ink)}
   .dt-kd:hover{border-color:var(--line)}.dt-kd:focus{border-color:var(--primary);background:#fff;outline:none;box-shadow:0 0 0 1px var(--primary)}
   .dt-acts{display:flex;gap:4px;justify-content:flex-end}
+  .dt-fgk{margin-left:4px;white-space:nowrap;font-weight:700;color:var(--primary)}
   .dt-fgc{display:inline-block;margin-left:8px;padding:0 8px;border-radius:99px;background:#EEF4FF;color:#1D4ED8;font-size:11px;font-weight:600;line-height:18px;vertical-align:1px}
   .dt-kl{font-weight:700;color:var(--primary);text-decoration:none;cursor:pointer}.dt-kl:hover{text-decoration:underline}
   .dt-nm{border:1px solid transparent;border-radius:4px;padding:3px 6px;margin:-3px -6px;outline:none;cursor:text}
@@ -478,15 +479,15 @@
     if (D.list === null) { view.innerHTML = `<div class="card"><div class="card-h"><h3>Data</h3></div><div class="card-b"><p>Tabel data belum tersedia di database.</p><p class="muted">${esc(D.err)}</p></div></div>`; return; }
     const grups = [...new Set(D.list.map((x) => x.grup))].sort((a, b) => gi(a) - gi(b) || a.localeCompare(b));
     if (D.grup && !grups.includes(D.grup)) D.grup = '';
-    const L = D.list.filter((x) => !D.grup || x.grup === D.grup);
+    const L = D.list.filter((x) => (!D.grup || x.grup === D.grup) && !(x.fg && fgMembers(x).length > 1 && fgMembers(x)[0].id !== x.id));
     const nc = ed ? 4 : 3;
     view.innerHTML = CSS + `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Data Tahun ${esc(curY())}</h3><div class="spacer"></div>
         <select class="input" id="dt-fg" style="width:250px;height:32px;padding:0 8px" title="Filter bidang"><option value="">Semua Bidang (${D.list.length})</option>${grups.map((g) => `<option${g === D.grup ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>
         ${ed ? `<button class="btn sm" id="dt-imp" title="Isi tabel dari file Excel/Word data dukung">${EP.icon('upload')} Impor File</button><button class="btn sm primary" id="dt-add">${EP.icon('plus')} Tambah Data</button>` : ''}</div>
       <div class="tbl-wrap"><table class="tbl dt-tbl"><thead><tr>${ed ? '<th style="width:28px"></th>' : ''}<th style="width:130px">No. Tabel</th><th>Nama Data</th><th style="width:60px"></th></tr></thead><tbody id="dt-body">
       ${L.map((x, i) => `${!i || L[i - 1].grup !== x.grup ? `<tr class="grp" data-g="${esc(x.grup)}"><td colspan="${nc}">${esc(x.grup)}</td></tr>` : ''}<tr data-id="${x.id}"${ed ? ' draggable="true"' : ''}>${ed ? '<td class="dt-h" title="Seret untuk memindahkan">⋮⋮</td>' : ''}
-        <td>${ed ? `<a href="#" class="dt-kl" data-ef="${x.id}" title="Klik untuk mengedit No. Tabel, nama data, dan bidang">${esc(x.kode || '—')}</a>` : `<b>${esc(x.kode || '')}</b>`}</td>
-        <td>${esc(yrTxt(namaOf(x), y))}${x.fg && fgMembers(x).length > 1 ? `<span class="dt-fgc" title="Diisi dalam satu form bersama tabel lain">Form: ${esc(x.fg)}</span>` : ''}</td>
+        <td>${ed ? `<a href="#" class="dt-kl" data-ef="${x.id}" title="Klik untuk mengedit No. Tabel, nama data, dan bidang">${esc(x.kode || '—')}</a>` : `<b>${esc(x.kode || '')}</b>`}${fgMembers(x).length > 1 ? `<span class="dt-fgk">– ${esc(fgMembers(x).slice(-1)[0].kode || '')}</span>` : ''}</td>
+        <td>${fgMembers(x).length > 1 ? `${esc(x.fg)}<span class="dt-fgc" title="${esc(fgMembers(x).map((m) => (m.kode ? m.kode + ' ' : '') + yrTxt(namaOf(m), y)).join('\n'))}">${fgMembers(x).length} tabel · 1 sheet</span>` : esc(yrTxt(namaOf(x), y))}</td>
         <td><div class="dt-acts"><button class="icon-btn" data-in="${x.id}" title="${ed ? 'Input data' : 'Lihat data'}" style="color:var(--primary)">${EP.icon(ed ? 'edit' : 'table')}</button></div></td></tr>`).join('') || `<tr><td colspan="${nc}" class="muted" style="text-align:center;padding:24px">Belum ada data.</td></tr>`}
       </tbody></table></div></div>`;
     const tb = view.querySelector('#dt-body');
@@ -630,7 +631,7 @@
       body: `<div class="field"><label>No. Tabel</label><input class="input" id="ef-kd" value="${esc(x.kode || '')}" placeholder="mis. 10.3.1"></div>
         <div class="field"><label>Nama Data</label><textarea class="input" id="ef-nm" rows="3">${esc(yrTxt(namaOf(x), y))}</textarea></div>
         <div class="field"><label>Bidang</label><input class="input" id="ef-gr" list="ef-grl" value="${esc(x.grup || '')}"><datalist id="ef-grl">${grups.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist></div>
-        <div class="field"><label>Form gabungan <span class="muted" style="font-weight:400">(opsional)</span></label><input class="input" id="ef-fg" list="ef-fgl" value="${esc(x.fg || '')}" placeholder="mis. Indeks Kualitas Lahan"><datalist id="ef-fgl">${[...new Set(D.list.map((r) => r.fg).filter(Boolean))].map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist><div class="muted" style="font-size:11.5px;margin-top:4px">Tabel dengan nama form gabungan yang sama diisi dalam satu form. Kosongkan bila tabel diisi sendiri.</div></div><div class="err" id="ef-e"></div>`,
+        <div class="field"><label>Gabung satu sheet <span class="muted" style="font-weight:400">(opsional)</span></label><input class="input" id="ef-fg" list="ef-fgl" value="${esc(x.fg || '')}" placeholder="mis. Indeks Kualitas Lahan"><datalist id="ef-fgl">${[...new Set(D.list.map((r) => r.fg).filter(Boolean))].map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist><div class="muted" style="font-size:11.5px;margin-top:4px">Isi nama yang sama untuk tabel-tabel yang bertumpuk dalam satu sheet Excel; tabel itu tampil sebagai satu data dan diisi dalam satu form. Kosongkan bila tabel berdiri sendiri.</div></div><div class="err" id="ef-e"></div>`,
       foot: '<button class="btn" id="ef-del" style="color:#DC2626;margin-right:auto">' + EP.icon('trash') + ' Hapus</button><button class="btn" data-close>Batal</button><button class="btn primary" id="ef-ok">Simpan</button>',
       onMount: (m) => {
         const q = (s2) => m.el.querySelector(s2);
@@ -1118,7 +1119,7 @@
       return `<section class="dtg-sec" data-sec="${s.li.id}"><div class="dtf-sh"><div class="dtg-ttl"><b>${esc(t.kode ? 'Tabel ' + t.kode : t.sheet || '')}</b><span>${esc(titleOf(t))}</span></div>${tools}</div>${body}${foot.length ? `<div class="dtg-foot">${esc(foot.join('\n'))}</div>` : ''}</section>`;
     };
     const paint = () => {
-      pb.innerHTML = `<div class="dti-h">${esc(G)}</div><div class="dtg-sub">Tahun ${esc(y)} · ${S.length} tabel dalam satu form</div><hr class="dti-hr">`
+      pb.innerHTML = `<div class="dti-h">${esc(G)}</div><div class="dtg-sub">Tahun ${esc(y)} · ${S.length} tabel dalam satu sheet</div><hr class="dti-hr">`
         + S.map(secHtml).join('<hr class="dti-hr">') + (ed ? `<div class="dtg-bot"><button type="button" class="dtf-save" id="dt-sv2">Simpan</button></div>` : '');
     };
     paint();
