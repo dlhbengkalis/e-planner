@@ -213,7 +213,7 @@
       const o = r.data || {}, body = (o.grid || []).slice(o.head || 1), nd = Object.assign({}, o, { head: head.length, grid: head.concat(body) });
       FMT.forEach((f) => { if (t[f] != null) nd[f] = t[f]; else delete nd[f]; });
       if (o.blank) nd.blank = { rows: o.blank.rows, tpl: leafTpl(head, ncol) };
-      const { error: e2 } = await EP.sb.from(TB).update({ data: nd, ncol, kode: t.kode || null, grup: t.grup, judul: (t.judul || []).join(' · ').slice(0, 500) }).eq('id', r.id); if (e2) throw new Error(e2.message);
+      const { error: e2 } = await EP.sb.from(TB).update({ data: nd, ncol }).eq('id', r.id); if (e2) throw new Error(e2.message);
       D.cache.delete(r.id);
     }
   }
@@ -277,7 +277,7 @@
   .dt-pb{flex:1;overflow:auto;padding:12px 18px 18px}
   .dt-jdl{text-align:center;margin:2px 0 10px}.dt-jdl div{font-weight:700;font-size:14px;line-height:1.4;min-height:20px}.dt-jdl div+div{font-weight:600;font-size:13px}
   .dt-mode-ed .dt-foot{outline:1px dashed #F5C77E;outline-offset:2px;background:#FFFCF2}
-  .dt-jed div{border-radius:4px;outline:none;cursor:text}.dt-jed div:hover{background:#FFFCF2;box-shadow:0 0 0 1px #F5C77E}.dt-jed div:focus{background:#fff;box-shadow:0 0 0 2px var(--primary)}
+  .dt-jed [data-jl]{border-radius:4px;outline:none;cursor:text}.dt-jed [data-jl]:hover{background:#FFFCF2;box-shadow:0 0 0 1px #F5C77E}.dt-jed [data-jl]:focus{background:#fff;box-shadow:0 0 0 2px var(--primary)}
   table.dt-t{border-collapse:collapse;font-size:12.5px;min-width:100%}
   .dt-t th,.dt-t td{border:1px solid #CBD2DE;padding:5px 8px;vertical-align:top;white-space:pre-line}
   .dt-t td{min-width:56px;max-width:420px;height:30px;box-sizing:border-box}
@@ -533,17 +533,9 @@
             const kd = q('#ef-kd').value.trim().replace(/^tabel\s*/i, ''), nm = q('#ef-nm').value.replace(/\s+/g, ' ').trim(), gr = q('#ef-gr').value.trim() || x.grup;
             if (!nm) throw new Error('Nama data wajib diisi.');
             const upd = { kode: kd || null, grup: gr };
-            if (nm !== yrTxt(namaOf(x), y)) {
-              const t = await loadOne(id), keep = t.judul.filter((s2) => /^tabel[\s-]*[\d.a-z]+\.?$/i.test(s2.trim()));
-              const judul = keep.concat(nm.split(/\s+—\s+/).map((s2) => s2.trim()).filter(Boolean));
-              const { data: row, error: e1 } = await EP.sb.from(TB).select('data').eq('id', id).single(); if (e1) throw new Error(e1.message);
-              upd.judul = judul.join(' · ').slice(0, 500); upd.data = Object.assign({}, row.data, { judul });
-            }
-            for (const i of idsOf(x)) {
-              const u = Object.assign({}, upd);
-              if (upd.data) { const { data: rw, error: e3 } = await EP.sb.from(TB).select('data').eq('id', i).single(); if (e3) throw new Error(e3.message); u.data = Object.assign({}, rw.data, { judul: upd.data.judul }); }
-              const { error } = await EP.sb.from(TB).update(u).eq('id', i); if (error) throw new Error(error.message); D.cache.delete(i);
-            }
+            if (nm !== yrTxt(namaOf(x), y)) upd.judul = nm.slice(0, 500); // hanya nama di daftar; judul tabel pada form tidak berubah
+            const { error } = await EP.sb.from(TB).update(upd).in('id', idsOf(x)); if (error) throw new Error(error.message);
+            idsOf(x).forEach((i) => D.cache.delete(i));
             x.kode = upd.kode || ''; x.grup = gr; if (upd.judul) x.judul = upd.judul;
             m.close(); EP.toast('Data disimpan'); EP.views.data(view);
           } catch (er) { q('#ef-e').textContent = er.message; b.disabled = false; }
@@ -634,6 +626,9 @@
   .dti-h{text-align:center;margin:6px 0 4px;font-size:22px;font-weight:700;color:#334155;letter-spacing:-.01em}
   .dti-h em{font-style:normal;color:#94A3B8;font-weight:600}
   .dti .dt-jdl{margin:4px 0 0}.dti .dt-jdl div{font-size:13px;font-weight:600;color:#475569}.dti .dt-jdl div:first-child{font-size:13.5px;color:#1E293B}
+  .dt-jrow{position:relative;max-width:760px;margin:0 auto}.dt-jrow [data-jl]{padding:1px 34px;min-height:20px}.dt-jrow [data-jl]:empty::before{content:attr(data-ph);color:#A6AFBD;font-weight:500}
+  .dt-jb{position:absolute;right:0;top:50%;transform:translateY(-50%);display:none;gap:2px}.dt-jrow:hover .dt-jb,.dt-jrow:focus-within .dt-jb{display:flex}
+  .dt-jb button{width:22px;height:22px;border-radius:6px;border:1px solid #CBD5E1;background:#fff;color:#334155;font:600 14px/1 inherit;cursor:pointer;padding:0}.dt-jb button:hover{background:#EEF4FF;color:var(--primary);border-color:var(--primary)}.dt-jb button[data-jd]:hover{background:#FDECEC;color:#DC2626;border-color:#F5A3A3}
   .dti-hr{border:0;border-top:1px solid #E5E9F0;margin:20px 0}
   .dti-lbl{font-size:12px;font-weight:600;color:#334155;margin:0 0 8px}
   .dti-wrap{overflow-x:auto;margin:0 -6px}
@@ -726,7 +721,7 @@
     };
     const readBack = () => {
       pb.querySelectorAll('tbody tr[data-r]').forEach((tr) => { const r = body[+tr.dataset.r]; tr.querySelectorAll('td[data-j]').forEach((td) => { r[+td.dataset.j].v = td.innerText.replace(/\n+$/, '').trim(); }); });
-      if (ed) t.judul = jHide.concat([...pb.querySelectorAll('.dt-jdl [data-jl]')].map((d) => d.innerText.trim()).filter(Boolean));
+      if (ed) t.judul = jHide.concat([...pb.querySelectorAll('.dt-jdl [data-jl]')].map((d) => d.innerText.trim()));
       if (edMode) pb.querySelectorAll('thead th[data-h]').forEach((th) => { const [i, j] = th.dataset.h.split(',').map(Number); head[i][j].v = th.innerText.replace(/\n+$/, '').trim(); });
       const f = pb.querySelector('.dt-foot[contenteditable]'); if (f) { t.foot = f.innerText.split('\n').map((x) => x.trimEnd()).filter((x, i, a) => x || (i && a[i - 1])); t.footEdited = true; }
     };
@@ -744,7 +739,7 @@
       const isNo = (x) => /^tabel[\s-]*[\d.a-z]+\.?$/i.test(String(x).trim());
       jHide = t.kode ? t.judul.filter(isNo) : []; const jShow = t.judul.filter((x) => !jHide.includes(x));
       pb.innerHTML = `<div class="dti-h">Tabel <em>${esc(t.kode || t.sheet || '')}</em></div>
-        <div class="dt-jdl${ed ? ' dt-jed' : ''}" title="${ed ? 'Klik judul untuk mengubah' : ''}">${(jShow.length ? jShow : ed ? [''] : []).map((x) => `<div data-jl${ed ? ' contenteditable="true"' : ''}>${esc(yrTxt(x, t.tahun))}</div>`).join('')}</div>
+        <div class="dt-jdl${ed ? ' dt-jed' : ''}" title="${ed ? 'Klik judul untuk mengubah' : ''}">${(jShow.length ? jShow : ed ? [''] : []).map((x, i) => ed ? `<div class="dt-jrow"><div data-jl contenteditable="true" data-ph="Ketik judul…">${esc(yrTxt(x, t.tahun))}</div><span class="dt-jb"><button type="button" data-ja="${i}" title="Tambah baris judul di bawahnya">+</button><button type="button" data-jd="${i}" title="Hapus baris judul ini">−</button></span></div>` : `<div data-jl>${esc(yrTxt(x, t.tahun))}</div>`).join('')}</div>
         <hr class="dti-hr">
         ${edMode ? `<div class="muted" style="font-size:12px;margin:-6px 0 10px">Mode edit struktur: klik kepala kolom untuk mengubah teks, atau tambah/hapus kolom.</div>` : ''}
         <div class="dti-wrap"><table class="dt-t${cw ? ' fx' : ''}"${cw ? ` style="width:${cw.reduce((a, b) => a + b, 0) + (ed ? 26 + 34 : 0) + 6 * (t.ncol + (ed ? 3 : 1))}px"` : ''}>${cw ? `<colgroup>${ed ? '<col style="width:26px">' : ''}${cw.map((w) => `<col style="width:${w}px">`).join('')}${ed ? '<col style="width:34px">' : ''}</colgroup>` : ''}<thead>${head.map(th).join('')}</thead><tbody>${cw ? '' : `<tr class="dti-sz">${ed ? '<td class="x"></td>' : ''}${Array.from({ length: t.ncol }, (_, c) => `<td data-sz="${c}"></td>`).join('')}${ed ? '<td class="x"></td>' : ''}</tr>`}${body.map((row, i) => `<tr data-r="${i}"${ed ? ' draggable="true"' : ''}>${ed ? '<td class="x g" title="Seret untuk memindahkan baris">⋮⋮</td>' : ''}${row.map((x, j) => `<td data-j="${j}"${x.c > 1 ? ` colspan="${x.c}"` : ''}${isNumTxt(x.v) ? ' class="n"' : ''}${ed && row.length === tplL && ph[j] ? ` data-ph="${esc(ph[j])}"` : ''}${ce}>${esc(x.v)}</td>`).join('')}${ed ? `<td class="x"><button class="icon-btn" data-dr="${i}" title="Hapus baris">${EP.icon('trash')}</button></td>` : ''}</tr>`).join('')}</tbody></table></div>
@@ -787,6 +782,9 @@
     });
     pb.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && e.target.closest('td[data-j],th[data-h]')) { e.preventDefault(); const td = e.target.closest('td,th'), tr = td.parentElement, nx = tr.nextElementSibling; if (nx) { const k = [...tr.children].indexOf(td), t2 = nx.children[k]; if (t2 && t2.isContentEditable) t2.focus(); } } });
     pb.addEventListener('click', (e) => {
+      const ja = e.target.closest('[data-ja]'), jd = e.target.closest('[data-jd]');
+      if (ja) { readBack(); const i = +ja.dataset.ja; t.judul.splice(jHide.length + i + 1, 0, ''); mark(); paint(); const n2 = pb.querySelectorAll('[data-jl]')[i + 1]; if (n2) n2.focus(); return; }
+      if (jd) { readBack(); const i = +jd.dataset.jd; if (t.judul.length - jHide.length <= 1) t.judul[jHide.length] = ''; else t.judul.splice(jHide.length + i, 1); mark(); paint(); return; }
       const b = e.target.closest('[data-dr]');
       if (b) { readBack(); body.splice(+b.dataset.dr, 1); if (!body.length) body.push(tplOf()); mark(); paint(); return; }
       if (e.target.closest('#dt-addr')) { readBack(); body.push(tplOf()); mark(); paint(); const last = pb.querySelector('tbody tr:last-child td[contenteditable]'); if (last) last.focus(); return; }
@@ -850,15 +848,15 @@
       const b = pn.querySelector('#dt-sv'); b.disabled = true;
       const rows = body.filter((r) => r.some((x) => x.v !== ''));
       const grid = head.concat(rows.map((r) => r.map((x) => { const o = { v: x.v }; if (x.c > 1) o.c = x.c; if (isNumTxt(x.v)) o.n = 1; return o; })));
-      const data = { judul: t.judul, foot: t.foot, footEdited: true, head: head.length, grid };
+      t.judul = t.judul.filter((x) => String(x).trim()); const data = { judul: t.judul, foot: t.foot, footEdited: true, head: head.length, grid };
       if (Array.isArray(t.colW) && t.colW.length === t.ncol) data.colW = t.colW;
       ['orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY'].forEach((k) => { if (t[k]) data[k] = t[k]; });
       if (!rows.length) data.blank = { rows: Math.max(1, body.length), tpl: tplOf().map((x) => x.c || 1) };
-      const { error } = await EP.sb.from(TB).update({ data, nrow: rows.length, ncol: t.ncol, judul: t.judul.join(' · ').slice(0, 500), updated_at: new Date().toISOString() }).eq('id', t.id);
+      const { error } = await EP.sb.from(TB).update({ data, nrow: rows.length, ncol: t.ncol, updated_at: new Date().toISOString() }).eq('id', t.id);
       b.disabled = false;
       if (error) { EP.toast(error.message, true); return false; }
       D.cache.delete(t.id); dirty = false; const d = pn.querySelector('#dt-dirty'); d.textContent = 'Tersimpan'; d.classList.remove('dirty');
-      if (li.id) { li.judul = t.judul.join(' · '); li.ncol = t.ncol; }
+      if (li.id) li.ncol = t.ncol;
       try { await propagateFmt(t, head, t.ncol); } catch (er) { EP.toast('Isian tersimpan, tetapi format tahun lain gagal disamakan: ' + er.message, true); }
       t.nrow = rows.length; yrPaint(rows.length); EP.toast('Tersimpan (' + rows.length + ' baris)');
       return true;
