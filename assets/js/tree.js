@@ -5,7 +5,7 @@
   const FONT = '"SF Pro Display","SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif';
   const W = 280, PAD = 12, HGAP = 22, VGAP = 64, INDENT = 26, STACKGAP = 32, SINDENT = W / 2 + 26; // sub kegiatan bertumpuk bergeser ke kanan tengah induk agar garis tetap dari tengah kartu
   const T = {
-    st: { collapsed: new Set(), showInd: true, showPagu: true, showPj: false, hideZero: false, stack: true, depth: 10, rootId: '', q: '', initDone: false },
+    st: { collapsed: new Set(), showInd: true, showPagu: true, showPj: false, showRA: false, hideZero: false, stack: true, depth: 10, rootId: '', q: '', initDone: false },
     zoom: null, svg: null, layer: null, last: null
   };
   EP.tree = T;
@@ -409,10 +409,10 @@
   /* ---------- tampilan ---------- */
   EP.views.pohon = function (view) {
     const st = T.st;
-    st.depth = EP.LEVELS.length - 1; st.showPagu = true; // semua level & pagu selalu tampil (pilihan "s.d." dihapus)
+    st.depth = EP.LEVELS.indexOf('rencana_aksi') - (st.showRA ? 0 : 1); st.showPagu = true; // semua level s.d. sub kegiatan; rencana aksi hanya bila dicentang
     const roots = EP.flat((n) => !EP.isRenaksi(n.level) && n.children.length);
     if (!st.initDone) { // awal: bertumpuk, semua node (s.d. rencana aksi) terbuka, dipaskan ke layar
-      st.collapsed.clear(); st.stack = true;
+      st.collapsed.clear(); st.stack = true; st.showRA = false;
       st.initDone = true;
     }
     view.innerHTML = `
@@ -424,6 +424,7 @@
         </select>
         <label class="check"><input type="checkbox" id="tr-ind" ${st.showInd ? 'checked' : ''}> Indikator</label>
         <label class="check"><input type="checkbox" id="tr-pj" ${st.showPj ? 'checked' : ''}> Pejabat</label>
+        <label class="check" title="Tampilkan rencana aksi di bawah sub kegiatan"><input type="checkbox" id="tr-ra" ${st.showRA ? 'checked' : ''}> Rencana Aksi</label>
         <label class="check" title="Dicentang: program, kegiatan, dan sub kegiatan berpagu Rp 0 pada tahun terpilih ikut ditampilkan. Tidak dicentang: disembunyikan."><input type="checkbox" id="tr-zero" ${st.hideZero ? '' : 'checked'}> Pagu Rp.0</label>
         <label class="check" title="Sub kegiatan disusun bertumpuk di bawah kegiatan"><input type="checkbox" id="tr-stack" ${st.stack ? 'checked' : ''}> Bertumpuk</label>
         <div class="spacer"></div>
@@ -444,6 +445,7 @@
     EP.$('#tr-root').onchange = (e) => { st.rootId = e.target.value; render(true); };
     EP.$('#tr-ind').onchange = (e) => { st.showInd = e.target.checked; render(false); };
     EP.$('#tr-pj').onchange = (e) => { st.showPj = e.target.checked; render(false); };
+    EP.$('#tr-ra').onchange = (e) => { st.showRA = e.target.checked; st.depth = EP.LEVELS.indexOf('rencana_aksi') - (st.showRA ? 0 : 1); render(true); };
     EP.$('#tr-zero').onchange = (e) => { st.hideZero = !e.target.checked; render(true); };
     EP.$('#tr-stack').onchange = (e) => { st.stack = e.target.checked; render(true); };
     EP.$('#tr-exp').onclick = T.expandAll;
