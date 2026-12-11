@@ -9,8 +9,21 @@
   --radius:8px; --radius-sm:4px;
   --shadow:0 1px 2px rgba(0,0,0,.04);
   --font:"Figtree","Roboto",-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
-  --m-hover:#F5F6F8; --m-sel:#CCE5FF; --m-grp:#579BFC;
+  --m-hover:#F5F6F8;
 }
+/* warna aksen per menu: tombol, isian, dialog, sorotan navigasi & strip tabel mengikuti menu yang aktif */
+body{--primary-ink:color-mix(in srgb,var(--primary) 78%,#000);--primary-soft:color-mix(in srgb,var(--primary) 16%,#fff);--primary-tint:color-mix(in srgb,var(--primary) 8%,#fff);--m-sel:var(--primary-soft);--m-grp:var(--primary)}
+body:has(#nav a.active[data-path="pohon"]){--primary:#A25DDC}
+body:has(#nav a.active[data-path="matrik"]){--primary:#0086C0}
+body:has(#nav a.active[data-path="renja"]){--primary:#037F4C}
+body:has(#nav a.active[data-path="pk"]){--primary:#D97B00}
+body:has(#nav a.active[data-path="rka"]){--primary:#BB3354}
+body:has(#nav a.active[data-path="sakip"]){--primary:#E5532A}
+body:has(#nav a.active[data-path="master"]){--primary:#225091}
+body:has(#nav a.active[data-path="pegawai"]){--primary:#175A63}
+body:has(#nav a.active[data-path="pengaturan"]){--primary:#5C5E6E}
+body:has(#nav a.active[data-path="ekspor"]){--primary:#7E3B8A}
+body:has(#nav-bottom a.active[data-path="pengguna"]){--primary:#401694}
 body{font-family:var(--font);color:var(--ink);background:var(--bg);letter-spacing:0}
 h1,h2,h3{letter-spacing:0}
 a{color:var(--primary)}
@@ -52,7 +65,7 @@ a{color:var(--primary)}
 .btn:hover,.md-btn:hover{background:var(--m-hover)}
 .btn.primary,.md-btn.pri,.sp-primary{background:var(--primary);border-color:var(--primary);color:#fff;border-radius:4px;font-weight:500}
 .btn.primary:hover,.md-btn.pri:hover,.sp-primary:hover{background:var(--primary-ink);border-color:var(--primary-ink)}
-.md-btn.ol{border-color:var(--primary);color:var(--primary)}.md-btn.ol:hover{background:#E6F1FC}
+.md-btn.ol{border-color:var(--primary);color:var(--primary)}.md-btn.ol:hover{background:var(--primary-tint)}
 .btn.danger{color:var(--crit)}
 .btn.danger-solid,.btn.danger.solid{background:var(--crit);border-color:var(--crit);color:#fff}
 .sp-ab,.icon-btn{border-radius:4px}
@@ -76,7 +89,7 @@ a{color:var(--primary)}
 .tbl thead th:first-child,.sp-tbl thead tr:first-child th:first-child,.sk-tbl thead tr:first-child th:first-child{box-shadow:inset 6px 0 0 var(--m-grp);border-top-left-radius:8px}
 .tbl tfoot td,.sp-tbl tfoot td,.sk-tbl tfoot td{background:#fff;font-weight:600;border-top:1px solid var(--line)}
 .tbl tfoot td:first-child,.sp-tbl tfoot td:first-child,.sk-tbl tfoot td:first-child{box-shadow:none}
-.sp-tbl tr.sel td,.sp-tbl tr.hv td{background:#E6F1FC}
+.sp-tbl tr.sel td,.sp-tbl tr.hv td{background:var(--primary-tint)}
 .tbl-wrap,.sp-wrap,.sk-wrap{border-radius:8px}
 .sk-wrap{border-color:var(--line-2)}
 .re-empty{color:var(--muted)}
@@ -93,7 +106,12 @@ a{color:var(--primary)}
 .md-foot{color:var(--muted)}
 
 /* ---------- dialog ---------- */
-.modal{border-radius:8px;box-shadow:0 15px 50px rgba(0,0,0,.3)}
+.modal{border-radius:8px;box-shadow:0 15px 50px rgba(0,0,0,.3);border-top:5px solid var(--primary)}
+.modal-h{background:var(--primary-tint)}
+.modal-h h3{color:var(--primary-ink)}
+.modal .btn:not(.primary):not(.danger):not(.danger-solid){border-color:color-mix(in srgb,var(--primary) 35%,#fff);color:var(--primary-ink)}
+.modal .btn:not(.primary):not(.danger):not(.danger-solid):hover{background:var(--primary-tint)}
+.modal .input:focus,.modal .md-in:focus{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
 .modal-h{border-bottom:1px solid var(--line-2);padding:18px 24px}
 .modal-h h3{font-size:20px;font-weight:600}
 .modal-f{border-top:1px solid var(--line-2)}
@@ -104,10 +122,21 @@ a{color:var(--primary)}
 .per-add{border-radius:4px}
 
 /* ---------- menu Realisasi & RKA (warna biru lama → biru monday) ---------- */
-.sk-pick{border-color:#A9CFF7;background:#E6F1FC;color:var(--primary-ink);border-radius:4px}
+.sk-pick{border-color:color-mix(in srgb,var(--primary) 35%,#fff);background:var(--primary-tint);color:var(--primary-ink);border-radius:4px}
 .sk-nav,.sk-ed{border-radius:4px}
-.sk-ed{border-color:#A9CFF7;background:#E6F1FC;color:var(--primary)}
+.sk-ed{border-color:color-mix(in srgb,var(--primary) 35%,#fff);background:var(--primary-tint);color:var(--primary)}
 
 /* ---------- halaman masuk ---------- */
 .login-hero{background:linear-gradient(135deg,#6161FF 0%,#0073EA 55%,#00CA72 130%)}
 .login-hero .brand-mark{background:rgba(255,255,255,.2)}
+
+/* isian & tombol sekunder ikut warna menu */
+.input:focus,.md-in:focus,.sp-search input:focus,.rk-q:focus{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary);outline:none}
+.input,.md-in,.sp-search input,.rk-q{caret-color:var(--primary)}
+.field label{color:var(--primary-ink)}
+.btn:not(.primary):not(.danger):not(.danger-solid):not(.green):hover,.md-btn:not(.pri):hover{border-color:var(--primary);color:var(--primary-ink);background:var(--primary-tint)}
+.check input,input[type=checkbox],input[type=radio]{accent-color:var(--primary)}
+.sp-tg{border-color:var(--primary);color:var(--primary)}
+.top h1{color:var(--primary-ink)}
+.side-toggle:hover{background:var(--primary);border-color:var(--primary)}
+.sk-nav:hover:not(:disabled){border-color:var(--primary);color:var(--primary)}
