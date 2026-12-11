@@ -352,9 +352,7 @@
   function preview(t, onPrefs) {
     if (!EP.docViewer) { const w = window.open('', '_blank'); w.document.write(docHtml(t)); w.document.close(); return; }
     const ed = EP.canEdit(), sub = () => `Tahun ${t.tahun} · A4 ${orientOf(t) === 'landscape' ? 'mendatar' : 'tegak'}`;
-    const ctl = `<label>Kertas <select id="dvo-or"><option value="portrait">Tegak</option><option value="landscape">Mendatar</option></select></label>
-      ${ed ? `<button class="dv-pill" id="dvo-et" style="height:34px;padding:0 14px;font-size:13px" title="Ubah teks tanda tangan langsung di halaman">${EP.icon('edit')} Edit teks TTD</button>
-      <button class="dv-pill" id="dvo-rs" style="height:34px;padding:0 14px;font-size:13px;display:none" title="Kembalikan teks tanda tangan bawaan (dari data Pegawai)">Default</button>` : ''}`;
+    const ctl = `<label>Kertas <select id="dvo-or"><option value="portrait">Tegak</option><option value="landscape">Mendatar</option></select></label>`;
     let editing = false, typed = false, tmr = 0, api;
     const persist = async (patch) => {
       Object.assign(t, patch); Object.keys(patch).forEach((k) => { if (patch[k] == null) delete t[k]; });
@@ -366,7 +364,7 @@
     const svg = (p2) => `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${p2}</svg>`;
     const hook = () => {
       const d = api.el.querySelector('#dv-if').contentDocument, el = d && d.querySelector('.ttd'); if (!el || !ed) return;
-      el.classList.toggle('mv', !editing); el.title = editing ? '' : 'Seret untuk menggeser tanda tangan';
+      el.classList.toggle('mv', !editing); el.title = editing ? '' : 'Seret untuk menggeser · klik 2x untuk mengedit teks';
       if (editing) { el.contentEditable = 'true'; el.focus(); } else el.removeAttribute('contenteditable');
       if (el._mv) return; el._mv = 1;
       // bilah kecil di atas blok: pegangan geser + rata teks (tidak ikut tercetak / tersimpan)
@@ -375,9 +373,10 @@
         .ttd-tb b:hover{background:#EEF4FF;color:#1D4ED8}.ttd-tb b.on{background:#DBEAFE;color:#1D4ED8}.ttd-tb b.h{cursor:move;width:auto;padding:0 8px;gap:4px;display:flex;align-items:center}@media print{.ttd-tb{display:none!important}}`; d.head.appendChild(st); }
       const tb = d.createElement('span'); tb.className = 'ttd-tb'; tb.setAttribute('data-x', '1'); tb.contentEditable = 'false';
       const al = () => (TTD_AL.includes(t.ttdAlign) ? t.ttdAlign : 'center');
-      tb.innerHTML = `<b class="h" data-a="drag" title="Seret untuk menggeser">${svg('<path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/>')} Geser</b>` + ['left', 'center', 'right'].map((k) => `<b data-a="${k}" class="${al() === k ? 'on' : ''}" title="Rata ${{ left: 'kiri', center: 'tengah', right: 'kanan' }[k]}">${svg(AL_IC[k])}</b>`).join('');
+      tb.innerHTML = `<b class="h" data-a="drag" title="Seret untuk menggeser">${svg('<path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/>')} Geser</b>` + ['left', 'center', 'right'].map((k) => `<b data-a="${k}" class="${al() === k ? 'on' : ''}" title="Rata ${{ left: 'kiri', center: 'tengah', right: 'kanan' }[k]}">${svg(AL_IC[k])}</b>`).join('') + `<b class="h" data-a="reset" title="Kembalikan teks tanda tangan bawaan (dari data Pegawai)" style="cursor:pointer">Default</b>`;
       el.appendChild(tb);
       tb.addEventListener('mousedown', (e) => { const b = e.target.closest('b[data-a]'); if (!b || b.dataset.a === 'drag') return; e.preventDefault(); e.stopPropagation();
+        if (b.dataset.a === 'reset') { clearTimeout(tmr); typed = false; editing = false; persist({ ttd: null }); reload(); return; }
         el.style.textAlign = b.dataset.a; tb.querySelectorAll('b[data-a]').forEach((x) => x.classList.toggle('on', x === b)); const sel = api.el.querySelector('#dvo-al'); if (sel) sel.value = b.dataset.a; persist({ ttdAlign: b.dataset.a }); });
       // geser ke segala arah (posisi tersimpan dalam mm); saat mengedit teks, geser lewat pegangan "Geser"
       el.addEventListener('mousedown', (e) => {
@@ -396,6 +395,11 @@
         const up = () => { d.removeEventListener('mousemove', mv); d.removeEventListener('mouseup', up); el.classList.remove('drag'); if (X !== X0 || Y !== Y0) persist({ ttdX: Math.round(X * 10) / 10, ttdY: Math.round(Y * 10) / 10 }); };
         d.addEventListener('mousemove', mv); d.addEventListener('mouseup', up);
       });
+      // klik 2x = edit teks; klik di luar / Esc = selesai (tersimpan otomatis)
+      el.addEventListener('dblclick', (e) => { if (editing || e.target.closest('.ttd-tb')) return; editing = true; hook(); const r = d.caretRangeFromPoint && d.caretRangeFromPoint(e.clientX, e.clientY); if (r) { const sl = d.getSelection(); sl.removeAllRanges(); sl.addRange(r); } });
+      const finish = () => { if (!editing) return; if (typed) { clearTimeout(tmr); typed = false; const h = cleanTtd(el.innerHTML); if (h !== (t.ttd || '')) persist({ ttd: h }); } editing = false; hook(); };
+      el.addEventListener('focusout', (e) => { if (e.relatedTarget && el.contains(e.relatedTarget)) return; setTimeout(() => { if (d.activeElement !== el) finish(); }, 0); });
+      el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); el.blur(); finish(); } });
       el.addEventListener('input', () => { typed = true; clearTimeout(tmr); tmr = setTimeout(() => { const h = cleanTtd(el.innerHTML); if (h !== (t.ttd || '')) persist({ ttd: h }); }, 700); });
     };
     // lebar kolom di pratinjau: seret garis tepi kanan kepala kolom (lebar total tabel tetap selebar halaman)
@@ -433,14 +437,6 @@
         $('#dvo-or').value = orientOf(t);
         $('#dvo-or').onchange = (e) => { persist({ orient: e.target.value }); reload(); };
         if (!ed) return;
-        const eb = $('#dvo-et'), rs = $('#dvo-rs');
-        eb.onclick = () => {
-          const d = $('#dv-if').contentDocument, el = d && d.querySelector('.ttd');
-          if (editing && el && typed) { clearTimeout(tmr); typed = false; const h = cleanTtd(el.innerHTML); if (h !== (t.ttd || '')) persist({ ttd: h }); }
-          editing = !editing; eb.innerHTML = editing ? `${EP.icon('check')} Selesai` : `${EP.icon('edit')} Edit teks TTD`; rs.style.display = editing ? '' : 'none';
-          hook();
-        };
-        rs.onclick = () => { clearTimeout(tmr); persist({ ttd: null }); reload(); };
       } });
     return api;
   }
