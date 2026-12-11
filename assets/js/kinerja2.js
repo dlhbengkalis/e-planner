@@ -194,7 +194,7 @@
     const ikuVal = (k, v) => (v == null ? '' : k.satuan === '%' ? nf2(v) + '%' : nf2(v));
     IKU.forEach((k, i) => {
       const s = k.sasaran !== lastS; if (s) { sasNo++; lastS = k.sasaran; }
-      html += `<tr class="kb">${i ? L : `<td class="c b lc">2.10.</td><td class="lc">Lingkungan Hidup</td><td class="lc">${esc(opd)}</td>`}<td class="lc b">${s ? sasNo + '.' : ''}</td><td class="lc b">${s ? esc(k.sasaran) : ''}</td>
+      html += `<tr class="kb">${i ? L : `<td class="c b lc n">2.10.</td><td class="lc">Lingkungan Hidup</td><td class="lc">${esc(opd)}</td>`}<td class="lc b">${s ? sasNo + '.' : ''}</td><td class="lc b">${s ? esc(k.sasaran) : ''}</td>
         <td class="c b bx">${i + 1}.</td><td colspan="4" class="b bx nl">${esc(k.indikator)}</td><td colspan="5" class="c b bx">${ikuVal(k, K.tgt(k, y))}</td><td colspan="6" class="c b bx">${ikuVal(k, K.real(k, y))}</td><td class="lc"></td><td class="lc"></td></tr>`;
     });
     const subs = new Set(subsY(y).map((n) => n.id));
@@ -213,19 +213,19 @@
           const d = lp(y, n.id), i0 = (n.inds || [])[0], P1 = K.paguOf(n, y), R1 = K.reaRp(n, y) || 0; sbNo++;
           const out = d.out || (i0 ? i0.nama : ''), tk = d.tk || (i0 && (i0.targets || {})[y] != null ? `${i0.targets[y]} ${i0.satuan || ''}` : '');
           html += `<tr class="sb" data-g="p${pi}">${L}<td class="lc"></td><td class="lc"></td><td class="bl"></td><td class="c${j ? ' nt' : ''}">${j ? '' : kgNo + '.'}</td><td class="${j ? 'nt' : ''}">${j ? '' : esc(kegNm(kg.nomenklatur || ''))}</td><td class="c">${sbNo}.</td><td class="m">${esc(n.nomenklatur || '')}</td>
-            <td>${esc(out)}</td><td class="c">${esc(tk)}</td><td>${esc(d.hasil || '')}</td><td class="c">${p0(d.th)}</td><td class="r">${K.rp(P1)}</td>
-            <td class="c">${esc(d.rk || '')}</td><td class="c">${p0(d.pk)}</td><td class="c">${p0(d.rh)}</td><td class="c"${d.th ? ' data-f="IF({c-5}=0,0,{c-1}/{c-5})"' : ''}>${p0(d.ph)}</td><td class="r"${R1 ? '' : ' data-v="0" data-z="#,##0;-#,##0;&quot;-&quot;"'}>${rpx(R1)}</td><td class="c"${P1 ? ' data-f="IF({c-6}=0,0,{c-1}/{c-6})" data-z="0.00%"' : ''}>${P1 ? pc2((R1 / P1) * 100) : ''}</td>
+            <td>${esc(out)}</td><td class="c">${esc(tk)}</td><td>${esc(d.hasil || '')}</td><td class="c n">${p0(d.th)}</td><td class="r">${K.rp(P1)}</td>
+            <td class="c">${esc(d.rk || '')}</td><td class="c n">${p0(d.pk)}</td><td class="c n">${p0(d.rh)}</td><td class="c n"${d.th ? ' data-f="IF({c-5}=0,0,{c-1}/{c-5})"' : ''}>${p0(d.ph)}</td><td class="r"${R1 ? '' : ' data-v="0" data-z="#,##0;-#,##0;&quot;-&quot;"'}>${rpx(R1)}</td><td class="c n"${P1 ? ' data-f="IF({c-6}=0,0,{c-1}/{c-6})" data-z="0.00%"' : ''}>${P1 ? pc2((R1 / P1) * 100) : ''}</td>
             <td>${esc(d.masalah || '')}</td><td>${esc(d.solusi || '')}</td></tr>`;
         });
       });
     });
-    html += `<tr class="tt">${L}<td class="lc"></td><td class="lc"></td><td colspan="9" class="bx"></td><td class="r b bx" data-f="SUM({SUM:prog})">${K.rp(TP)}</td><td colspan="4" class="bx"></td><td class="r b bx" data-f="SUM({SUM:prog})">${K.rp(TR)}</td><td class="c b bx" data-f="IF({c-6}=0,0,{c-1}/{c-6})" data-z="0.00%">${TP ? pc2((TR / TP) * 100) : ''}</td><td class="lc"></td><td class="lc"></td></tr>`;
-    const W = [4, 7.5, 7.5, 2.6, 11.5, 3.2, 3, 17.5, 3.2, 18, 18, 7.7, 17.5, 6, 12.5, 7.7, 5, 6, 5.2, 12.5, 6.2, 22.5, 22.5], SW = W.reduce((a, b) => a + b, 0);
+    html += `<tr class="tt">${L}<td class="lc"></td><td class="lc"></td><td colspan="9" class="bx"></td><td class="r b bx" data-f="SUM({SUM:prog})">${K.rp(TP)}</td><td colspan="4" class="bx"></td><td class="r b bx" data-f="SUM({SUM:prog})">${K.rp(TR)}</td><td class="c b bx n" data-f="IF({c-6}=0,0,{c-1}/{c-6})" data-z="0.00%">${TP ? pc2((TR / TP) * 100) : ''}</td><td class="lc"></td><td class="lc"></td></tr>`;
+    const W = [8, 13, 13, 3.6, 16.5, 4.2, 3.8, 17, 4.2, 17.5, 16, 10, 16, 8, 19, 10, 8, 8, 8, 19, 8.5, 21, 21], SW = W.reduce((a, b) => a + b, 0);
     const cols = '<colgroup>' + W.map((w) => `<col style="width:${((w / SW) * 100).toFixed(2)}%">`).join('') + '</colgroup>';
     const titles = ['3.1.2 PELAKSANAAN URUSAN WAJIB YANG TIDAK BERKAITAN PELAYANAN DASAR', 'Tahun ' + y];
     const CSS = `@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Inter,Arial,Helvetica,sans-serif;font-size:5.6pt;color:#000;margin:0;line-height:1.25}
       h3{font-size:6.6pt;margin:0 0 8px;text-align:left}table.t{border-collapse:collapse;width:100%;table-layout:fixed}
-      table.t th,table.t td{border:.4pt solid #000;padding:1.5px 2px;vertical-align:top;overflow-wrap:anywhere}
+      table.t th,table.t td{border:.4pt solid #000;padding:1.5px 2px;vertical-align:top;overflow-wrap:break-word}td.n,td.r{white-space:nowrap}
       table.t thead th{background:#92D050;font-weight:700;text-align:center;vertical-align:middle}table.t thead tr.nr th{background:#fff;font-weight:400;padding:0}
       .c{text-align:center}.r{text-align:right;white-space:nowrap}.b{font-weight:700}.g{background:#E2EFDA;vertical-align:middle}td.c{overflow-wrap:normal;word-break:keep-all}
       td.lc{border-top:0!important;border-bottom:0!important}tr.kb td{vertical-align:middle;height:17pt}td.nl{border-left:0!important}
