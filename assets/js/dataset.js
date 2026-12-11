@@ -305,9 +305,10 @@
   };
   const ttdHtml = (y) => { const k = kadis(); return `Bengkalis, ................................ ${esc(y)}<br>${k.plt ? 'Plt. ' : ''}KEPALA DINAS LINGKUNGAN HIDUP<br>KABUPATEN BENGKALIS<br><br><br><br><b><u>${esc(k.nama || '....................................')}</u></b>${k.pangkat ? '<br>' + esc(k.pangkat) : ''}<br>NIP. ${esc(k.nip || '....................................')}`; };
 
+  const isNoRow = (row) => { const a = (row || []).filter((x) => x && String(x.v).trim()); return a.length >= 2 && a.every((x) => /^\(?\d{1,2}\)?$/.test(String(x.v).trim())); };
   const tableHtml = (t) => {
     const head = t.grid.slice(0, t.head), body = t.grid.slice(t.head);
-    const tr = (row, isH) => `<tr>${row.map((x, j) => x ? `<${isH ? 'th' : 'td'}${isH ? ` data-ce="${j + (x.c || 1) - 1}"` : ''}${x.c > 1 ? ` colspan="${x.c}"` : ''}${x.r > 1 ? ` rowspan="${x.r}"` : ''}${!isH && (x.n || isNumTxt(x.v)) ? ' class="n"' : ''}>${esc(isH ? yrTxt(x.v, t.tahun) : x.v)}</${isH ? 'th' : 'td'}>` : '').join('')}</tr>`;
+    const tr = (row, isH) => `<tr${isH && isNoRow(row) ? ' class="no"' : ''}>${row.map((x, j) => x ? `<${isH ? 'th' : 'td'}${isH ? ` data-ce="${j + (x.c || 1) - 1}"` : ''}${x.c > 1 ? ` colspan="${x.c}"` : ''}${x.r > 1 ? ` rowspan="${x.r}"` : ''}${!isH && (x.n || isNumTxt(x.v)) ? ' class="n"' : ''}>${esc(isH ? yrTxt(x.v, t.tahun) : x.v)}</${isH ? 'th' : 'td'}>` : '').join('')}</tr>`;
     const cw = Array.isArray(t.colW) && t.colW.length === t.ncol ? t.colW : null, tot = cw ? cw.reduce((a, b) => a + b, 0) : 0;
     return `<table${cw ? ' style="table-layout:fixed"' : ''}>${cw ? `<colgroup>${cw.map((w) => `<col style="width:${(w / tot * 100).toFixed(2)}%">`).join('')}</colgroup>` : ''}<thead>${head.map((r) => tr(r, true)).join('')}</thead><tbody>${body.map((r) => tr(r, false)).join('')}</tbody></table>`;
   };
@@ -335,7 +336,7 @@
     const land = orientOf(t) === 'landscape', pos = TTD_POS[t.ttdPos] || TTD_POS.kanan, fsJ = num(t.fsJ) || 11, fsT = num(t.fsT) || 9, fsS = num(t.fsS) || 10;
     return `<html><head><meta charset="utf-8"><title>${esc(namaFile(t))}</title><style>@page{size:A4 ${land ? 'landscape' : 'portrait'};margin:12mm 12mm 14mm}
       body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#000;margin:0}h4{text-align:center;margin:0 0 2px;font-size:${fsJ}pt}h4+h4{font-weight:bold;font-size:${fsJ - 0.5}pt}
-      table{border-collapse:collapse;width:100%;margin-top:10px;font-size:${fsT}pt}th,td{border:1px solid #000;padding:3px 5px;vertical-align:top;white-space:pre-line}th{background:#E8E8E8;text-align:center;vertical-align:middle;padding-top:.5em;padding-bottom:.5em;line-height:1.25}td.n{text-align:right}thead{display:table-header-group}tr{page-break-inside:avoid}
+      table{border-collapse:collapse;width:100%;margin-top:10px;font-size:${fsT}pt}th,td{border:1px solid #000;padding:3px 5px;vertical-align:top;white-space:pre-line}th{background:#E8E8E8;text-align:center;vertical-align:middle;padding-top:.5em;padding-bottom:.5em;line-height:1.25}tr.no th{padding-top:1px;padding-bottom:1px;line-height:1.1;font-size:.9em}td.n{text-align:right}thead{display:table-header-group}tr{page-break-inside:avoid}
       .kop{display:block;width:100%;height:auto;margin:0 0 14px}td:empty::after{content:"\\00a0"}.ft{margin-top:10px;white-space:pre-line;font-size:${fsT}pt}.ttd{font-size:${fsS}pt;margin:${pos};margin-top:calc(24px + ${num(t.ttdY)}mm);position:relative;left:${num(t.ttdX)}mm;width:max-content;min-width:62mm;max-width:100%;text-align:${TTD_AL.includes(t.ttdAlign) ? t.ttdAlign : 'center'};line-height:1.45;page-break-inside:avoid}
       @media screen{.ttd.mv{cursor:move;border-radius:4px}.ttd.mv:hover{outline:2px dashed #93C5FD;outline-offset:4px}.ttd.drag{outline:2px solid #2F80D8;outline-offset:4px;background:#F5F9FF;user-select:none}.ttd[contenteditable]{outline:2px dashed #2F80D8;outline-offset:4px;background:#F5F9FF;cursor:text}.ttd[contenteditable]:focus{outline-style:solid}}</style></head><body>
       ${land ? '' : `<img class="kop" src="${esc(new URL('assets/img/kop-dlh.png', location.href).href)}" alt="Kop Dinas Lingkungan Hidup Kabupaten Bengkalis">`}${t.judul.map((x) => `<h4>${esc(yrTxt(x, t.tahun))}</h4>`).join('')}${tableHtml(t)}${t.foot.length ? `<div class="ft">${t.foot.map(esc).join('\n')}</div>` : ''}<div class="ttd">${t.ttd ? cleanTtd(t.ttd).replace(/(\.{3,}\s*)20\d\d\b/, '$1' + t.tahun) : ttdHtml(t.tahun)}</div></body></html>`;
@@ -633,6 +634,7 @@
   .dti-h{text-align:center;margin:6px 0 4px;font-size:22px;font-weight:700;color:#334155;letter-spacing:-.01em}
   .dti-h em{font-style:normal;color:#94A3B8;font-weight:600}
   .dti .dt-jdl{margin:4px 0 0}.dti .dt-jdl div{font-size:13px;font-weight:600;color:#475569}.dti .dt-jdl div:first-child{font-size:13.5px;color:#1E293B}
+  .dti .dt-t tr.no th{padding-top:1px;padding-bottom:1px;line-height:1.1}
   .dt-jrow{position:relative;width:100%;margin:0}.dt-jrow [data-jl]{padding:1px 6px;min-height:20px}.dt-jrow [data-jl]:empty::before{content:attr(data-ph);color:#A6AFBD;font-weight:500}
   .dt-jb{position:absolute;right:0;top:-26px;display:none;gap:2px;z-index:4;background:#fff;border-radius:8px;padding:2px;box-shadow:0 2px 8px rgba(15,23,42,.15)}.dt-jrow:hover .dt-jb,.dt-jrow:focus-within .dt-jb{display:flex}
   .dt-jb button{width:22px;height:22px;border-radius:6px;border:1px solid #CBD5E1;background:#fff;color:#334155;font:600 14px/1 inherit;cursor:pointer;padding:0}.dt-jb button:hover{background:#EEF4FF;color:var(--primary);border-color:var(--primary)}.dt-jb button[data-jd]:hover{background:#FDECEC;color:#DC2626;border-color:#F5A3A3}
@@ -744,7 +746,7 @@
     const paint = () => {
       doc.classList.toggle('dti-mode', edMode);
       const ce = ed ? ' contenteditable="true"' : '', ph = phOf(), tplL = leafTpl(head, t.ncol).length;
-      const th = (row, i) => `<tr>${ed ? '<th class="x"></th>' : ''}${row.map((x, j) => x ? `<th${x.c > 1 ? ` colspan="${x.c}"` : ''}${x.r > 1 ? ` rowspan="${x.r}"` : ''}${edMode ? ` data-h="${i},${j}" contenteditable="true"` : ''}>${esc(edMode ? x.v : yrTxt(x.v, t.tahun))}${ed ? `<span class="dti-rz" contenteditable="false" data-rz="${j + (x.c || 1) - 1}" title="Seret untuk mengubah lebar kolom · klik ganda: lebar otomatis"></span>` : ''}</th>` : '').join('')}${ed ? '<th class="x"></th>' : ''}</tr>`;
+      const th = (row, i) => `<tr${isNoRow(row) ? ' class="no"' : ''}>${ed ? '<th class="x"></th>' : ''}${row.map((x, j) => x ? `<th${x.c > 1 ? ` colspan="${x.c}"` : ''}${x.r > 1 ? ` rowspan="${x.r}"` : ''}${edMode ? ` data-h="${i},${j}" contenteditable="true"` : ''}>${esc(edMode ? x.v : yrTxt(x.v, t.tahun))}${ed ? `<span class="dti-rz" contenteditable="false" data-rz="${j + (x.c || 1) - 1}" title="Seret untuk mengubah lebar kolom · klik ganda: lebar otomatis"></span>` : ''}</th>` : '').join('')}${ed ? '<th class="x"></th>' : ''}</tr>`;
       const footOn = t.foot.length || ed;
       let cw = Array.isArray(t.colW) && t.colW.length === t.ncol ? t.colW.slice() : null;
       // lebar tabel selalu memenuhi lebar form: kolom diperbesar proporsional bila masih ada ruang kosong (dan diperkecil bila lebih lebar dari form)
