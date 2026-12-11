@@ -190,7 +190,7 @@
     D.list = (r1.data || []).sort((a, b) => gi(a.grup) - gi(b.grup) || (a.urut || 0) - (b.urut || 0)); D.y = M; D.err = '';
     D.yrs = {}; (r2.data || []).forEach((r) => { ((D.yrs[keyOf(r)] = D.yrs[keyOf(r)] || {}))[String(r.tahun)] = { id: r.id, nrow: r.nrow || 0 }; });
   }
-  const FMT = ['judul', 'foot', 'footEdited', 'colW', 'orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY', 'fsJ', 'fsT', 'fsS'];
+  const FMT = ['judul', 'foot', 'footEdited', 'colW', 'orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY', 'fsJ', 'fsT', 'fsS', 'mode'];
   // id baris tabel untuk tahun y; bila belum ada, dibuat dari format tabel induk (isian kosong)
   async function rowFor(mid, y) {
     const m = (D.list || []).find((x) => x.id === mid); if (!m) throw new Error('Tabel tidak ditemukan.');
@@ -239,7 +239,7 @@
       const { data, error } = await EP.sb.from(TB).select('grup,file,sheet,kode,judul,urut,ncol,data').eq('tahun', ys[0].tahun).order('urut');
       if (error) throw new Error(error.message);
       src = (data || []).map((r) => { const d = r.data || {}, head = d.head || 1, body = (d.grid || []).slice(head); const tpl = d.blank ? d.blank : { rows: Math.max(5, Math.min(15, body.length)), tpl: body[0] ? body[0].filter((x) => x).map((x) => x.c || 1) : [] };
-        return Object.assign({}, r, { nrow: 0, data: { judul: d.judul, foot: d.foot, footEdited: d.footEdited, colW: d.colW, orient: d.orient, ttd: d.ttd, ttdPos: d.ttdPos, ttdAlign: d.ttdAlign, ttdX: d.ttdX, ttdY: d.ttdY, fsJ: d.fsJ, fsT: d.fsT, fsS: d.fsS, head, grid: (d.grid || []).slice(0, head), blank: tpl } }); });
+        return Object.assign({}, r, { nrow: 0, data: { judul: d.judul, foot: d.foot, footEdited: d.footEdited, colW: d.colW, orient: d.orient, ttd: d.ttd, ttdPos: d.ttdPos, ttdAlign: d.ttdAlign, ttdX: d.ttdX, ttdY: d.ttdY, fsJ: d.fsJ, fsT: d.fsT, fsS: d.fsS, mode: d.mode, head, grid: (d.grid || []).slice(0, head), blank: tpl } }); });
     } else src = await fetch('assets/data/data-format.json?v=3').then((r) => r.json());
     const rows = src.map((r, i) => Object.assign({}, r, { tahun: +y, urut: i + 1, nrow: 0 }));
     for (let i = 0; i < rows.length; i += 20) { const { error } = await EP.sb.from(TB).insert(rows.slice(i, i + 20)); if (error) throw new Error(error.message); }
@@ -744,6 +744,20 @@
   .dti-yr{cursor:pointer;padding-right:6px}.dti-yr select{border:0;background:transparent;font:inherit;font-weight:700;color:inherit;cursor:pointer;outline:none;padding:0 2px;height:28px}
   .dti-yr select option{color:#0f172a;font-weight:400}
   .dti-links{justify-content:flex-start;align-items:center}
+  .dtf{display:flex;flex-direction:column;gap:14px;margin:6px 0 4px}
+  .dtf-card{background:#F8FAFC;border:1px solid #E5E9F0;border-radius:14px;padding:18px 20px}
+  .dtf-ch{display:flex;align-items:center;justify-content:space-between;margin:-4px 0 10px;font-size:13px;color:#334155}
+  .dtf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}
+  @media (max-width:760px){.dtf-grid{grid-template-columns:1fr}}
+  .dtf-g{grid-column:1/-1;font-size:13px;font-weight:700;color:#1E293B;margin:6px 0 -4px;padding-top:8px;border-top:1px dashed #DCE1E9}
+  .dtf-sep{margin:2px 0 -8px;padding:0}
+  .dtf-g:first-child{border-top:0;padding-top:0;margin-top:0}
+  .dtf-f{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;color:#334155}
+  .dtf-f.w{grid-column:1/-1}
+  .dtf-f input,.dtf-f textarea{border:1px solid #E2E8F0;background:#fff;border-radius:10px;padding:10px 12px;font:inherit;font-weight:400;font-size:13.5px;color:#0F172A;outline:none;transition:border-color .12s,box-shadow .12s;resize:vertical}
+  .dtf-f input::placeholder,.dtf-f textarea::placeholder{color:#A6AFBD}
+  .dtf-f input:focus,.dtf-f textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(0,110,255,.12)}
+  .dtf-f [readonly]{background:#F1F5F9}
   .dti-links .sp{flex:1}.dti-links .cnt{font-size:12.5px;color:#64748B}.dti-links .dti-tg{gap:8px}
   .dti-meta span b{color:#0F172A}
   .dti-h{text-align:center;margin:6px 0 4px;font-size:22px;font-weight:700;color:#334155;letter-spacing:-.01em}
@@ -845,6 +859,7 @@
       fn(); return true;
     };
     const readBack = () => {
+      pb.querySelectorAll('[data-fj]').forEach((el) => { const r = body[+el.dataset.fr]; if (r && r[+el.dataset.fj]) r[+el.dataset.fj].v = el.value.trim(); });
       pb.querySelectorAll('tbody tr[data-r]').forEach((tr) => { const r = body[+tr.dataset.r]; tr.querySelectorAll('td[data-j]').forEach((td) => { r[+td.dataset.j].v = td.innerText.replace(/\n+$/, '').trim(); }); });
       if (ed) t.judul = jHide.concat([...pb.querySelectorAll('.dt-jdl [data-jl]')].map((d) => d.innerText.trim()));
       if (edMode) pb.querySelectorAll('thead th[data-h]').forEach((th) => { const [i, j] = th.dataset.h.split(',').map(Number); head[i][j].v = th.innerText.replace(/\n+$/, '').trim(); });
@@ -868,12 +883,30 @@
       curW = cw;
       const isNo = (x) => /^tabel[\s-]*[\d.a-z]+\.?$/i.test(String(x).trim());
       jHide = t.kode ? t.judul.filter(isNo) : []; const jShow = t.judul.filter((x) => !jHide.includes(x));
+      const fm = t.mode === 'form' && !edMode;
+      const tableWrap = () => `<div class="dti-wrap"><table class="dt-t${cw ? ' fx' : ''}"${cw ? ` style="width:${cw.reduce((a, b) => a + b, 0) + (ed ? 26 + 34 : 0) + 6 * (t.ncol + (ed ? 3 : 1))}px"` : ''}>${cw ? `<colgroup>${ed ? '<col style="width:26px">' : ''}${cw.map((w) => `<col style="width:${w}px">`).join('')}${ed ? '<col style="width:34px">' : ''}</colgroup>` : ''}<thead>${head.map(th).join('')}</thead><tbody>${cw ? '' : `<tr class="dti-sz">${ed ? '<td class="x"></td>' : ''}${Array.from({ length: t.ncol }, (_, c) => `<td data-sz="${c}"></td>`).join('')}${ed ? '<td class="x"></td>' : ''}</tr>`}${body.map((row, i) => `<tr data-r="${i}"${ed ? ' draggable="true"' : ''}>${ed ? '<td class="x g" title="Seret untuk memindahkan baris">⋮⋮</td>' : ''}${row.map((x, j) => `<td data-j="${j}"${x.c > 1 ? ` colspan="${x.c}"` : ''}${isNumTxt(x.v) ? ' class="n"' : ''}${ed && row.length === tplL && ph[j] ? ` data-ph="${esc(ph[j])}"` : ''}${ce}>${esc(x.v)}</td>`).join('')}${ed ? `<td class="x"><button class="icon-btn" data-dr="${i}" title="Hapus baris">${EP.icon('trash')}</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+      // ===== tampilan form (isian per kolom, bukan per baris) =====
+      const formHtml = () => {
+        const tpl = leafTpl(head, t.ncol), st = []; let c0 = 0; tpl.forEach((k) => { st.push(c0); c0 += k; });
+        const own = []; head.forEach((row, i) => row.forEach((x, j) => { if (x) for (let r = i; r < i + (x.r || 1); r++) for (let c = j; c < j + (x.c || 1); c++) (own[r] = own[r] || [])[c] = x; }));
+        const isNo = (v) => /^\(?\d{1,2}(\s*=.*)?\)?$/.test(String(v || '').trim());
+        const fl = st.map((c, k) => { const stk = []; for (let r = 0; r < head.length; r++) { const x = (own[r] || [])[c]; if (x && String(x.v).trim() && !isNo(x.v) && !stk.includes(x)) stk.push(x); } const lab = stk.length ? stk[stk.length - 1] : null; const grp = stk.length > 1 && (stk[0].c || 1) > tpl[k] ? stk[0] : null; return { lab: lab ? yrTxt(lab.v, t.tahun).replace(/\s*\n\s*/g, ' ') : 'Kolom ' + (k + 1), grp }; });
+        return `<div class="dtf">${body.map((row, ri) => {
+          let g = null;
+          return `<div class="dtf-card">${body.length > 1 ? `<div class="dtf-ch"><b>Data ${ri + 1}</b>${ed ? `<button class="icon-btn" data-dr="${ri}" title="Hapus data ini">${EP.icon('trash')}</button>` : ''}</div>` : ''}<div class="dtf-grid">${fl.map((f, k) => {
+            const gh = f.grp && f.grp !== g ? `<div class="dtf-g">${esc(yrTxt(f.grp.v, t.tahun).replace(/\s*\n\s*/g, ' '))}</div>` : (!f.grp && g ? '<div class="dtf-g dtf-sep"></div>' : ''); g = f.grp;
+            const v = (row[k] && row[k].v) || '', long = v.length > 60 || /keterangan|uraian|alamat|lokasi|catatan|permasalahan/i.test(f.lab);
+            return gh + `<label class="dtf-f${long ? ' w' : ''}"><span>${esc(f.lab)}</span>${long ? `<textarea rows="2" data-fr="${ri}" data-fj="${k}"${ed ? '' : ' readonly'} placeholder="${esc(f.lab)}">${esc(v)}</textarea>` : `<input data-fr="${ri}" data-fj="${k}" value="${esc(v)}"${ed ? '' : ' readonly'} placeholder="${esc(f.lab)}">`}</label>`;
+          }).join('')}</div></div>`; }).join('')}</div>`;
+      };
+      if (fm) { const tpl = leafTpl(head, t.ncol), st = []; let c0 = 0; tpl.forEach((k) => { st.push(c0); c0 += k; });
+        body = body.map((r) => { if (r.length === tpl.length && r.every((x, i) => (x.c || 1) === tpl[i])) return r; const out = tpl.map((k) => (k > 1 ? { v: '', c: k } : { v: '' })); let c = 0; r.forEach((x) => { let i = st.length - 1; while (i > 0 && st[i] > c) i--; if (x.v) out[i].v = out[i].v ? out[i].v + ' ' + x.v : x.v; c += x.c || 1; }); return out; }); }
       pb.innerHTML = `<div class="dti-h">Tabel <em>${esc(t.kode || t.sheet || '')}</em></div>
         <div class="dt-jdl${ed ? ' dt-jed' : ''}" title="${ed ? 'Klik judul untuk mengubah' : ''}">${(jShow.length ? jShow : ed ? [''] : []).map((x, i) => ed ? `<div class="dt-jrow"><div data-jl contenteditable="true" data-ph="Ketik judul…">${esc(yrTxt(x, t.tahun))}</div><span class="dt-jb"><button type="button" data-ja="${i}" title="Tambah baris judul di bawahnya">+</button><button type="button" data-jd="${i}" title="Hapus baris judul ini">−</button></span></div>` : `<div data-jl>${esc(yrTxt(x, t.tahun))}</div>`).join('')}</div>
         <hr class="dti-hr">
         ${edMode ? `<div class="muted" style="font-size:12px;margin:-6px 0 10px">Mode edit struktur: klik kepala kolom untuk mengubah teks, atau tambah/hapus kolom.</div>` : ''}
-        <div class="dti-wrap"><table class="dt-t${cw ? ' fx' : ''}"${cw ? ` style="width:${cw.reduce((a, b) => a + b, 0) + (ed ? 26 + 34 : 0) + 6 * (t.ncol + (ed ? 3 : 1))}px"` : ''}>${cw ? `<colgroup>${ed ? '<col style="width:26px">' : ''}${cw.map((w) => `<col style="width:${w}px">`).join('')}${ed ? '<col style="width:34px">' : ''}</colgroup>` : ''}<thead>${head.map(th).join('')}</thead><tbody>${cw ? '' : `<tr class="dti-sz">${ed ? '<td class="x"></td>' : ''}${Array.from({ length: t.ncol }, (_, c) => `<td data-sz="${c}"></td>`).join('')}${ed ? '<td class="x"></td>' : ''}</tr>`}${body.map((row, i) => `<tr data-r="${i}"${ed ? ' draggable="true"' : ''}>${ed ? '<td class="x g" title="Seret untuk memindahkan baris">⋮⋮</td>' : ''}${row.map((x, j) => `<td data-j="${j}"${x.c > 1 ? ` colspan="${x.c}"` : ''}${isNumTxt(x.v) ? ' class="n"' : ''}${ed && row.length === tplL && ph[j] ? ` data-ph="${esc(ph[j])}"` : ''}${ce}>${esc(x.v)}</td>`).join('')}${ed ? `<td class="x"><button class="icon-btn" data-dr="${i}" title="Hapus baris">${EP.icon('trash')}</button></td>` : ''}</tr>`).join('')}</tbody></table></div>
-        <div class="dti-links">${ed ? `<button class="dti-link" id="dt-addr">${EP.icon('plus')} Tambah baris</button>${edMode ? `<button class="dti-link" id="dt-addc">${EP.icon('plus')} Tambah kolom</button><button class="dti-link danger" id="dt-delc" title="Hapus kolom tempat kursor berada">${EP.icon('trash')} Hapus kolom</button>` : ''}` : ''}<span class="sp"></span><span class="cnt">${body.length} baris</span>${ed ? `<label class="dti-tg" title="Ubah kepala kolom, catatan, tambah/hapus kolom"><span>Edit struktur tabel</span><input type="checkbox" id="dt-edt"${edMode ? ' checked' : ''}><i></i></label>` : ''}</div>
+        ${fm ? formHtml() : tableWrap()}
+        <div class="dti-links">${ed ? `<button class="dti-link" id="dt-addr">${EP.icon('plus')} ${fm ? 'Tambah data' : 'Tambah baris'}</button>${edMode ? `<button class="dti-link" id="dt-addc">${EP.icon('plus')} Tambah kolom</button><button class="dti-link danger" id="dt-delc" title="Hapus kolom tempat kursor berada">${EP.icon('trash')} Hapus kolom</button>` : ''}` : ''}<span class="sp"></span><span class="cnt">${body.length} ${fm ? 'data' : 'baris'}</span>${ed && !edMode ? `<label class="dti-tg" title="Isian per kolom (bentuk formulir), cocok untuk tabel yang bukan daftar baris"><span>Tampilan form</span><input type="checkbox" id="dt-fm"${t.mode === 'form' ? ' checked' : ''}><i></i></label>` : ''}${ed ? `<label class="dti-tg" title="Ubah kepala kolom, catatan, tambah/hapus kolom"><span>Edit struktur tabel</span><input type="checkbox" id="dt-edt"${edMode ? ' checked' : ''}><i></i></label>` : ''}</div>
         ${footOn ? `<hr class="dti-hr"><div class="dti-lbl">Catatan</div><div class="dt-foot"${ed ? ' contenteditable="true"' : ''}>${esc(t.foot.join('\n'))}</div>` : ''}`;
       if (!cw) { const m = [...pb.querySelectorAll('.dti-sz td[data-sz]')].map((x) => Math.max(40, Math.round(x.getBoundingClientRect().width))); if (m.length === t.ncol && m.every((w) => w > 0)) { t.colW = m; return paint(); } }
       let top = 0; pb.querySelectorAll('.dti-wrap thead tr').forEach((tr) => { tr.querySelectorAll('th').forEach((x) => (x.style.top = top + 'px')); top += tr.getBoundingClientRect().height + 6; });
@@ -966,7 +999,7 @@
     });
     pb.addEventListener('dblclick', (e) => { if (!e.target.closest('.dti-rz')) return; e.preventDefault(); readBack(); t.colW = null; mark(); paint(); });
     pb.addEventListener('click', (e) => { if (e.target.closest('.dti-rz')) e.stopPropagation(); }, true);
-    pb.addEventListener('change', (e) => { if (e.target.id !== 'dt-edt') return; readBack(); edMode = e.target.checked; paint(); });
+    pb.addEventListener('change', (e) => { if (e.target.id === 'dt-fm') { readBack(); if (e.target.checked) t.mode = 'form'; else delete t.mode; mark(); paint(); return; } if (e.target.id !== 'dt-edt') return; readBack(); edMode = e.target.checked; paint(); });
     async function save() {
       readBack();
       const b = pn.querySelector('#dt-sv'); b.disabled = true;
@@ -974,7 +1007,7 @@
       const grid = head.concat(rows.map((r) => r.map((x) => { const o = { v: x.v }; if (x.c > 1) o.c = x.c; if (isNumTxt(x.v)) o.n = 1; return o; })));
       t.judul = t.judul.filter((x) => String(x).trim()); const data = { judul: t.judul, foot: t.foot, footEdited: true, head: head.length, grid };
       if (Array.isArray(t.colW) && t.colW.length === t.ncol) data.colW = t.colW;
-      ['orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY', 'fsJ', 'fsT', 'fsS'].forEach((k) => { if (t[k]) data[k] = t[k]; });
+      ['orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY', 'fsJ', 'fsT', 'fsS', 'mode'].forEach((k) => { if (t[k]) data[k] = t[k]; });
       if (!rows.length) data.blank = { rows: Math.max(1, body.length), tpl: tplOf().map((x) => x.c || 1) };
       const { error } = await EP.sb.from(TB).update({ data, nrow: rows.length, ncol: t.ncol, updated_at: new Date().toISOString() }).eq('id', t.id);
       b.disabled = false;
