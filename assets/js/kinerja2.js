@@ -89,8 +89,8 @@
     const form = (d) => `<div class="grid2"><div class="field"><label>Indikator keluaran</label><textarea class="input" id="lp-out" rows="2">${esc(d.out || '')}</textarea></div><div class="field"><label>Hasil (outcome sub kegiatan)</label><textarea class="input" id="lp-hasil" rows="2">${esc(d.hasil || '')}</textarea></div></div>
       <div class="grid3"><div class="field"><label>Target keluaran</label><input class="input" id="lp-tk" value="${esc(d.tk || '')}" placeholder="mis. 8 Dokumen"></div><div class="field"><label>Target hasil (%)</label><input class="input" id="lp-th" value="${pctIn(d.th)}" inputmode="decimal"></div><div></div></div>
       <div class="grid3"><div class="field"><label>Capaian keluaran</label><input class="input" id="lp-rk" value="${esc(d.rk || '')}"></div><div class="field"><label>Capaian keluaran (%)</label><input class="input" id="lp-pk" value="${pctIn(d.pk)}" inputmode="decimal"></div><div class="field"><label>Capaian hasil (%)</label><input class="input" id="lp-rh" value="${pctIn(d.rh)}" inputmode="decimal"></div></div>
-      <div class="field"><label>Permasalahan</label><textarea class="input" id="lp-ms" rows="3">${esc(d.masalah || '')}</textarea></div>
-      <div class="field"><label>Solusi</label><textarea class="input" id="lp-so" rows="3">${esc(d.solusi || '')}</textarea></div>
+      <div class="field"><label>Penyebab keberhasilan / kegagalan (Permasalahan)</label><textarea class="input" id="lp-ms" rows="3">${esc(d.masalah || '')}</textarea></div>
+      <div class="field"><label>Alternatif solusi / upaya tindak lanjut</label><textarea class="input" id="lp-so" rows="3">${esc(d.solusi || '')}</textarea></div>
       <p class="muted" style="font-size:12px;margin:0">Anggaran &amp; realisasi (Rp) diambil otomatis dari Renja${K.pPer(y) ? '-P' : ''} dan menu Realisasi.</p>`;
     EP.modal({
       title: 'Data LPPD Tabel 3.1 · ' + y, size: 'lg',
