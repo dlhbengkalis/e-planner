@@ -630,8 +630,7 @@
       title: 'Edit Data' + (x.kode ? ' · Tabel ' + x.kode : ''), size: 'sm',
       body: `<div class="field"><label>No. Tabel</label><input class="input" id="ef-kd" value="${esc(x.kode || '')}" placeholder="mis. 10.3.1"></div>
         <div class="field"><label>Nama Data</label><textarea class="input" id="ef-nm" rows="3">${esc(yrTxt(namaOf(x), y))}</textarea></div>
-        <div class="field"><label>Bidang</label><input class="input" id="ef-gr" list="ef-grl" value="${esc(x.grup || '')}"><datalist id="ef-grl">${grups.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist></div>
-        <div class="field"><label>Gabung satu sheet <span class="muted" style="font-weight:400">(opsional)</span></label><input class="input" id="ef-fg" list="ef-fgl" value="${esc(x.fg || '')}" placeholder="mis. Indeks Kualitas Lahan"><datalist id="ef-fgl">${[...new Set(D.list.map((r) => r.fg).filter(Boolean))].map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist><div class="muted" style="font-size:11.5px;margin-top:4px">Isi nama yang sama untuk tabel-tabel yang bertumpuk dalam satu sheet Excel; tabel itu tampil sebagai satu data dan diisi dalam satu form. Kosongkan bila tabel berdiri sendiri.</div></div><div class="err" id="ef-e"></div>`,
+        <div class="field"><label>Bidang</label><input class="input" id="ef-gr" list="ef-grl" value="${esc(x.grup || '')}"><datalist id="ef-grl">${grups.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist></div><div class="err" id="ef-e"></div>`,
       foot: '<button class="btn" id="ef-del" style="color:#DC2626;margin-right:auto">' + EP.icon('trash') + ' Hapus</button><button class="btn" data-close>Batal</button><button class="btn primary" id="ef-ok">Simpan</button>',
       onMount: (m) => {
         const q = (s2) => m.el.querySelector(s2);
@@ -661,12 +660,6 @@
             const upd = { kode: kd || null, grup: gr };
             if (nm !== yrTxt(namaOf(x), y)) upd.judul = nm.slice(0, 500); // hanya nama di daftar; judul tabel pada form tidak berubah
             const { error } = await EP.sb.from(TB).update(upd).in('id', idsOf(x)); if (error) throw new Error(error.message);
-            const fg = q('#ef-fg').value.replace(/\s+/g, ' ').trim();
-            if (fg !== (x.fg || '')) {
-              const { data: rws, error: e3 } = await EP.sb.from(TB).select('id,data').in('id', idsOf(x)); if (e3) throw new Error(e3.message);
-              for (const r of rws || []) { const d = Object.assign({}, r.data || {}); if (fg) d.fgrp = fg; else delete d.fgrp; const { error: e4 } = await EP.sb.from(TB).update({ data: d }).eq('id', r.id); if (e4) throw new Error(e4.message); }
-              x.fg = fg || null;
-            }
             idsOf(x).forEach((i) => D.cache.delete(i));
             x.kode = upd.kode || ''; x.grup = gr; if (upd.judul) x.judul = upd.judul;
             m.close(); EP.toast('Data disimpan'); EP.views.data(view);
