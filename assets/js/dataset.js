@@ -545,7 +545,7 @@
 
   // ===== halaman input data (lembar dokumen + panel aksi di kanan) =====
   const CSS_IN = `<style>
-  .dti{background:#EEF1F6;border-radius:20px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}
+  .dti{background:none;border-radius:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}
   @media (max-width:1100px){.dti{grid-template-columns:1fr}.dti-side{position:static!important;order:-1}}
   .dti-top{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
   .dti-top .btn{height:34px;border-radius:8px;font-weight:600}
