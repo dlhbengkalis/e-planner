@@ -5,7 +5,7 @@
   const FONT = '"SF Pro Display","SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif';
   const W = 280, PAD = 12, HGAP = 22, VGAP = 64, INDENT = 26, STACKGAP = 32, SINDENT = W / 2 + 26; // sub kegiatan bertumpuk bergeser ke kanan tengah induk agar garis tetap dari tengah kartu
   const T = {
-    st: { collapsed: new Set(), showInd: true, showPagu: true, showPj: false, hideZero: false, stack: false, depth: 10, rootId: '', q: '', initDone: false },
+    st: { collapsed: new Set(), showInd: true, showPagu: true, showPj: false, hideZero: false, stack: true, depth: 10, rootId: '', q: '', initDone: false },
     zoom: null, svg: null, layer: null, last: null
   };
   EP.tree = T;
@@ -411,8 +411,8 @@
     const st = T.st;
     st.depth = EP.LEVELS.length - 1; st.showPagu = true; // semua level & pagu selalu tampil (pilihan "s.d." dihapus)
     const roots = EP.flat((n) => !EP.isRenaksi(n.level) && n.children.length);
-    if (!st.initDone) { // awal: rencana aksi tersembunyi, klik ⊕ pada sub kegiatan untuk membuka
-      EP.flat((n) => n.level === 'subkegiatan' && n.children.length).forEach((n) => st.collapsed.add(n.id));
+    if (!st.initDone) { // awal: bertumpuk, semua node (s.d. rencana aksi) terbuka, dipaskan ke layar
+      st.collapsed.clear(); st.stack = true;
       st.initDone = true;
     }
     view.innerHTML = `
