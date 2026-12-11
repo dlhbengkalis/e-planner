@@ -237,7 +237,7 @@
     if (m) m.remove();
     m = document.createElement('div'); m.id = 'ep-drop'; m._btn = btn; m.className = 'user-menu';
     const r = btn.getBoundingClientRect();
-    m.style.cssText = `position:fixed;top:${r.bottom + 4}px;right:${Math.max(8, window.innerWidth - r.right)}px;left:auto;min-width:${Math.max(180, r.width)}px;z-index:70`;
+    m.style.cssText = `position:fixed;top:${r.bottom + 4}px;${r.left < window.innerWidth / 2 ? `left:${Math.max(8, r.left)}px;right:auto` : `right:${Math.max(8, window.innerWidth - r.right)}px;left:auto`};min-width:${Math.max(180, r.width)}px;z-index:70`;
     m.innerHTML = items.map((it, i) => `<button data-i="${i}">${it.label}</button>`).join('');
     m.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; m.remove(); items[+b.dataset.i].fn(); });
     document.body.appendChild(m);

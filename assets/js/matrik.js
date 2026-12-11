@@ -182,11 +182,11 @@ const lines = (d, more, own, kind) => {
       <div class="md-stack" id="re-main">
         <div class="md-card">
           <div class="md-filter" style="padding-bottom:16px">
+            ${canEdit ? `<button class="md-btn pri" id="re-addprog">${EP.icon('plus')} Program ▾</button>` : ''}
             <div class="md-f grow"><input class="md-in" id="re-q" aria-label="Cari" placeholder="Cari Kode/Uraian/Indikator/Penanggung Jawab" value="${esc(R.q)}" autocomplete="off" list="re-dl">${EP.searchList('re-dl', TSCOPE)}</div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <button class="md-btn ol" id="re-xls" title="Unduh Tabel 4.2 (format cetak)">${EP.icon('download')} Ekspor</button>
               <button class="md-btn ol" id="re-prt" title="Cetak Tabel 4.2 (format cetak)">${EP.icon('print')} Cetak</button>
-              ${canEdit ? `<button class="md-btn pri" id="re-addprog">${EP.icon('plus')} Program ▾</button>` : ''}
             </div>
           </div>
         </div>
