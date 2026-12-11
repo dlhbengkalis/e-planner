@@ -32,6 +32,10 @@
     layers: SVG('<path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>'),
     calendar: SVG('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="M8 14h2"/><path d="M14 14h2"/><path d="M8 18h2"/>'),
     grid: SVG('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>'),
+    'g-plan': SVG('<path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M16 5h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="M8 12h.01M11 12h5M8 16h.01M11 16h5"/>'),
+    'g-budget': SVG('<ellipse cx="9" cy="6" rx="6" ry="2.5"/><path d="M3 6v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6"/><path d="M3 10v4c0 1.4 2.7 2.5 6 2.5"/><circle cx="17" cy="16" r="4.5"/><path d="M17 14v4M15.5 15.2h2.2a.9.9 0 0 1 0 1.8h-1.4a.9.9 0 0 0 0 1.8h2.2"/>'),
+    'g-eval': SVG('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/><path d="m7.8 10.6 2 2 3.6-3.8"/>'),
+    'g-report': SVG('<path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h5"/><path d="M9 17v-3M12 17v-5M15 17v-2"/>'),
     wallet: SVG('<rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 3h12"/><circle cx="17" cy="15" r="1.2"/>'),
     idcard: SVG('<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2.5"/><path d="M5 17c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4"/><path d="M14 10h5"/><path d="M14 14h4"/>')
   };
@@ -48,10 +52,10 @@
 
   // Navigasi bertingkat: klik judul kelompok untuk membuka/menutup daftar menunya
   const NAV_GROUPS = [
-    { k: 'Perencanaan', icon: 'tree', items: ['pohon', 'matrik', 'renja', 'pk'] },
-    { k: 'Penganggaran', icon: 'wallet', items: ['rka'] },
-    { k: 'Evaluasi', icon: 'chart', items: ['sakip'] },
-    { k: 'Pelaporan', icon: 'print', items: ['kinerja', 'data', 'ekspor'] },
+    { k: 'Perencanaan', icon: 'g-plan', items: ['pohon', 'matrik', 'renja', 'pk'] },
+    { k: 'Penganggaran', icon: 'g-budget', items: ['rka'] },
+    { k: 'Evaluasi', icon: 'g-eval', items: ['sakip'] },
+    { k: 'Pelaporan', icon: 'g-report', items: ['kinerja', 'data', 'ekspor'] },
     { k: 'Master', icon: 'db', items: ['master', 'iku', 'pegawai', 'pengaturan'] }
   ];
   const navOpen = () => { try { return new Set(JSON.parse(localStorage.getItem('ep_nav_open') || '[]')); } catch (_) { return new Set(); } };
