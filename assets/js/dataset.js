@@ -184,13 +184,13 @@
   async function loadList() {
     const M = masterY();
     const [r1, r2] = await Promise.all([
-      EP.sb.from(TB).select('id,grup,file,sheet,kode,judul,urut,nrow,ncol,tahun').eq('tahun', +M).order('urut'),
+      EP.sb.from(TB).select('id,grup,file,sheet,kode,judul,urut,nrow,ncol,tahun,fg:data->>fgrp').eq('tahun', +M).order('urut'),
       EP.sb.from(TB).select('id,tahun,file,sheet,nrow')]);
     if (r1.error) { D.list = null; D.err = r1.error.message; return; }
     D.list = (r1.data || []).sort((a, b) => gi(a.grup) - gi(b.grup) || (a.urut || 0) - (b.urut || 0)); D.y = M; D.err = '';
     D.yrs = {}; (r2.data || []).forEach((r) => { ((D.yrs[keyOf(r)] = D.yrs[keyOf(r)] || {}))[String(r.tahun)] = { id: r.id, nrow: r.nrow || 0 }; });
   }
-  const FMT = ['judul', 'foot', 'footEdited', 'colW', 'orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY', 'fsJ', 'fsT', 'fsS', 'mode'];
+  const FMT = ['judul', 'foot', 'footEdited', 'colW', 'orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY', 'fsJ', 'fsT', 'fsS', 'mode', 'fgrp'];
   // id baris tabel untuk tahun y; bila belum ada, dibuat dari format tabel induk (isian kosong)
   async function rowFor(mid, y) {
     const m = (D.list || []).find((x) => x.id === mid); if (!m) throw new Error('Tabel tidak ditemukan.');
@@ -258,6 +258,7 @@
   .dt-kd{width:100%;border:1px solid transparent;background:transparent;border-radius:4px;padding:3px 6px;font:inherit;font-weight:700;color:var(--ink)}
   .dt-kd:hover{border-color:var(--line)}.dt-kd:focus{border-color:var(--primary);background:#fff;outline:none;box-shadow:0 0 0 1px var(--primary)}
   .dt-acts{display:flex;gap:4px;justify-content:flex-end}
+  .dt-fgc{display:inline-block;margin-left:8px;padding:0 8px;border-radius:99px;background:#EEF4FF;color:#1D4ED8;font-size:11px;font-weight:600;line-height:18px;vertical-align:1px}
   .dt-kl{font-weight:700;color:var(--primary);text-decoration:none;cursor:pointer}.dt-kl:hover{text-decoration:underline}
   .dt-nm{border:1px solid transparent;border-radius:4px;padding:3px 6px;margin:-3px -6px;outline:none;cursor:text}
   .dt-nm:hover{border-color:var(--line)}.dt-nm:focus{border-color:var(--primary);background:#fff;box-shadow:0 0 0 1px var(--primary)}
@@ -485,7 +486,7 @@
       <div class="tbl-wrap"><table class="tbl dt-tbl"><thead><tr>${ed ? '<th style="width:28px"></th>' : ''}<th style="width:130px">No. Tabel</th><th>Nama Data</th><th style="width:60px"></th></tr></thead><tbody id="dt-body">
       ${L.map((x, i) => `${!i || L[i - 1].grup !== x.grup ? `<tr class="grp" data-g="${esc(x.grup)}"><td colspan="${nc}">${esc(x.grup)}</td></tr>` : ''}<tr data-id="${x.id}"${ed ? ' draggable="true"' : ''}>${ed ? '<td class="dt-h" title="Seret untuk memindahkan">⋮⋮</td>' : ''}
         <td>${ed ? `<a href="#" class="dt-kl" data-ef="${x.id}" title="Klik untuk mengedit No. Tabel, nama data, dan bidang">${esc(x.kode || '—')}</a>` : `<b>${esc(x.kode || '')}</b>`}</td>
-        <td>${esc(yrTxt(namaOf(x), y))}</td>
+        <td>${esc(yrTxt(namaOf(x), y))}${x.fg && fgMembers(x).length > 1 ? `<span class="dt-fgc" title="Diisi dalam satu form bersama tabel lain">Form: ${esc(x.fg)}</span>` : ''}</td>
         <td><div class="dt-acts"><button class="icon-btn" data-in="${x.id}" title="${ed ? 'Input data' : 'Lihat data'}" style="color:var(--primary)">${EP.icon(ed ? 'edit' : 'table')}</button></div></td></tr>`).join('') || `<tr><td colspan="${nc}" class="muted" style="text-align:center;padding:24px">Belum ada data.</td></tr>`}
       </tbody></table></div></div>`;
     const tb = view.querySelector('#dt-body');
@@ -498,7 +499,7 @@
     tb.addEventListener('click', async (e) => {
       const pv = e.target.closest('[data-pv]'), inb = e.target.closest('[data-in]'), del = e.target.closest('[data-del]');
       if (pv) { try { preview(await loadOne(+pv.dataset.pv)); } catch (er) { EP.toast(er.message, true); } }
-      if (inb) openInput(+inb.dataset.in, view, curY());
+      if (inb) openAny(+inb.dataset.in, view, curY());
       if (del) {
         const x = D.list.find((r) => r.id === +del.dataset.del);
         if (!x || !(await dtAsk({ kind: 'danger', title: 'Hapus data?', msg: `"${(x.kode ? 'Tabel ' + x.kode + ' ' : '') + namaOf(x)}" tahun ${y} akan dihapus dan tidak dapat dibatalkan.`, buttons: [{ v: 1, label: 'Hapus', cls: 'red' }] }))) return;
@@ -628,7 +629,8 @@
       title: 'Edit Data' + (x.kode ? ' · Tabel ' + x.kode : ''), size: 'sm',
       body: `<div class="field"><label>No. Tabel</label><input class="input" id="ef-kd" value="${esc(x.kode || '')}" placeholder="mis. 10.3.1"></div>
         <div class="field"><label>Nama Data</label><textarea class="input" id="ef-nm" rows="3">${esc(yrTxt(namaOf(x), y))}</textarea></div>
-        <div class="field"><label>Bidang</label><input class="input" id="ef-gr" list="ef-grl" value="${esc(x.grup || '')}"><datalist id="ef-grl">${grups.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist></div><div class="err" id="ef-e"></div>`,
+        <div class="field"><label>Bidang</label><input class="input" id="ef-gr" list="ef-grl" value="${esc(x.grup || '')}"><datalist id="ef-grl">${grups.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist></div>
+        <div class="field"><label>Form gabungan <span class="muted" style="font-weight:400">(opsional)</span></label><input class="input" id="ef-fg" list="ef-fgl" value="${esc(x.fg || '')}" placeholder="mis. Indeks Kualitas Lahan"><datalist id="ef-fgl">${[...new Set(D.list.map((r) => r.fg).filter(Boolean))].map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist><div class="muted" style="font-size:11.5px;margin-top:4px">Tabel dengan nama form gabungan yang sama diisi dalam satu form. Kosongkan bila tabel diisi sendiri.</div></div><div class="err" id="ef-e"></div>`,
       foot: '<button class="btn" id="ef-del" style="color:#DC2626;margin-right:auto">' + EP.icon('trash') + ' Hapus</button><button class="btn" data-close>Batal</button><button class="btn primary" id="ef-ok">Simpan</button>',
       onMount: (m) => {
         const q = (s2) => m.el.querySelector(s2);
@@ -658,6 +660,12 @@
             const upd = { kode: kd || null, grup: gr };
             if (nm !== yrTxt(namaOf(x), y)) upd.judul = nm.slice(0, 500); // hanya nama di daftar; judul tabel pada form tidak berubah
             const { error } = await EP.sb.from(TB).update(upd).in('id', idsOf(x)); if (error) throw new Error(error.message);
+            const fg = q('#ef-fg').value.replace(/\s+/g, ' ').trim();
+            if (fg !== (x.fg || '')) {
+              const { data: rws, error: e3 } = await EP.sb.from(TB).select('id,data').in('id', idsOf(x)); if (e3) throw new Error(e3.message);
+              for (const r of rws || []) { const d = Object.assign({}, r.data || {}); if (fg) d.fgrp = fg; else delete d.fgrp; const { error: e4 } = await EP.sb.from(TB).update({ data: d }).eq('id', r.id); if (e4) throw new Error(e4.message); }
+              x.fg = fg || null;
+            }
             idsOf(x).forEach((i) => D.cache.delete(i));
             x.kode = upd.kode || ''; x.grup = gr; if (upd.judul) x.judul = upd.judul;
             m.close(); EP.toast('Data disimpan'); EP.views.data(view);
@@ -838,7 +846,7 @@
     for (let i = 1; i < pts.length; i++) tpl.push(pts[i] - pts[i - 1]);
     return tpl.length ? tpl : [ncol];
   };
-  async function openInput(mid, view, y) {
+  async function openInput(mid, view, y, solo) {
     const ed = EP.canEdit(); y = String(y || curY()); D.lastId = mid;
     const li = (D.list || []).find((x) => x.id === mid) || {}, key = keyOf(li);
     let id, t;
@@ -954,7 +962,7 @@
     // tahun diganti (dari pilihan di form atau pilihan tahun di bagian atas aplikasi): tetap di form ini
     const switchYear = async (ny) => {
       if (ny === String(t.tahun)) return true;
-      const ok = await leave(() => { EP.state.year = ny; if (EP.buildModel) EP.buildModel(); const ys = document.getElementById('year-sel'); if (ys && [...ys.options].some((o) => o.value === ny)) ys.value = ny; openInput(mid, view, ny); });
+      const ok = await leave(() => { EP.state.year = ny; if (EP.buildModel) EP.buildModel(); const ys = document.getElementById('year-sel'); if (ys && [...ys.options].some((o) => o.value === ny)) ys.value = ny; openInput(mid, view, ny, solo); });
       if (!ok) { const ys = document.getElementById('year-sel'); if (ys) ys.value = String(t.tahun); }
       return true;
     };
@@ -1034,7 +1042,7 @@
       const grid = head.concat(rows.map((r) => r.map((x) => { const o = { v: x.v }; if (x.c > 1) o.c = x.c; if (isNumTxt(x.v)) o.n = 1; return o; })));
       t.judul = t.judul.filter((x) => String(x).trim()); const data = { judul: t.judul, foot: t.foot, footEdited: true, head: head.length, grid };
       if (Array.isArray(t.colW) && t.colW.length === t.ncol) data.colW = t.colW;
-      ['orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY', 'fsJ', 'fsT', 'fsS', 'mode'].forEach((k) => { if (t[k]) data[k] = t[k]; });
+      ['orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY', 'fsJ', 'fsT', 'fsS', 'mode', 'fgrp'].forEach((k) => { if (t[k]) data[k] = t[k]; });
       if (!rows.length) data.blank = { rows: Math.max(1, body.length), tpl: tplOf().map((x) => x.c || 1) };
       const { error } = await EP.sb.from(TB).update({ data, nrow: rows.length, ncol: t.ncol, updated_at: new Date().toISOString() }).eq('id', t.id);
       b.disabled = false;
@@ -1047,4 +1055,141 @@
     }
     pn.querySelector('#dt-sv').onclick = () => save();
   }
+  // ===== FORM GABUNGAN: beberapa tabel dalam satu form (gaya formulir) =====
+  // tabel dengan kunci data.fgrp yang sama ditampilkan sebagai bagian-bagian dari satu form
+  const fgMembers = (x) => (x && x.fg ? (D.list || []).filter((r) => r.fg === x.fg) : []);
+  function openAny(mid, view, y) { const x = (D.list || []).find((r) => r.id === mid); return fgMembers(x).length > 1 ? openGroup(mid, view, y) : openInput(mid, view, y); }
+  // label isian per kolom terbawah (beserta judul kelompok kolom bertingkat)
+  function fieldMeta(head, ncol, tahun) {
+    const tpl = leafTpl(head, ncol), st = []; let c0 = 0; tpl.forEach((k) => { st.push(c0); c0 += k; });
+    const own = []; head.forEach((row, i) => row.forEach((x, j) => { if (x) for (let r = i; r < i + (x.r || 1); r++) for (let c = j; c < j + (x.c || 1); c++) (own[r] = own[r] || [])[c] = x; }));
+    const isNo = (v) => /^\(?\d{1,2}(\s*=.*)?\)?$/.test(String(v || '').trim());
+    const clean = (v) => yrTxt(v, tahun).replace(/\s*\n\s*/g, ' ');
+    const fl = st.map((c, k) => { const stk = []; for (let r = 0; r < head.length; r++) { const x = (own[r] || [])[c]; if (x && String(x.v).trim() && !isNo(x.v) && !stk.includes(x)) stk.push(x); } const lab = stk.length ? stk[stk.length - 1] : null; const grp = stk.length > 1 && (stk[0].c || 1) > tpl[k] ? stk[0] : null; return { lab: lab ? clean(lab.v) : 'Kolom ' + (k + 1), grp: grp ? clean(grp.v) : null }; });
+    return { tpl, st, fl };
+  }
+  // baris isian disusun ulang mengikuti kolom terbawah
+  const fitRow = (r, tpl, st) => { if (r.length === tpl.length && r.every((x, i) => (x.c || 1) === tpl[i])) return r; const out = tpl.map((k) => (k > 1 ? { v: '', c: k } : { v: '' })); let c = 0; r.forEach((x) => { let i = st.length - 1; while (i > 0 && st[i] > c) i--; if (x && x.v) out[i].v = out[i].v ? out[i].v + ' ' + x.v : x.v; c += (x && x.c) || 1; }); return out; };
+  const isLongF = (lab, v) => String(v || '').length > 60 || /keterangan|uraian|alamat|lokasi|catatan|permasalahan|deskripsi/i.test(lab);
+
+  async function openGroup(mid, view, y) {
+    const ed = EP.canEdit(); y = String(y || curY()); D.lastId = mid;
+    const li0 = (D.list || []).find((x) => x.id === mid) || {}, G = li0.fg, members = fgMembers(li0);
+    let S;
+    try {
+      S = await Promise.all(members.map(async (li) => {
+        const key = keyOf(li); let id;
+        if (ed) id = await rowFor(li.id, y); else { const h = (D.yrs[key] || {})[y]; id = h ? h.id : li.id; }
+        let t = await loadOne(id);
+        if (!ed && String(t.tahun) !== y) t = Object.assign({}, t, { tahun: +y, grid: t.grid.slice(0, t.head) });
+        t = JSON.parse(JSON.stringify(t));
+        const head = t.grid.slice(0, t.head), m = fieldMeta(head, t.ncol, y);
+        const noCol = /^no\.?$/i.test(m.fl[0] && m.fl[0].lab.trim()) && m.fl.length > 1 ? 0 : -1;
+        const rows = flatBody(t).filter((r) => r.some((x) => x && String(x.v || '').trim())).map((r) => fitRow(r, m.tpl, m.st));
+        const single = t.mode === 'form' && rows.length <= 1;
+        return { li, t, head, m, noCol, rows: single && !rows.length ? [m.tpl.map((k) => (k > 1 ? { v: '', c: k } : { v: '' }))] : rows, single, dirty: false };
+      }));
+    } catch (e) { return EP.toast(e.message, true); }
+    let fe = null; // {s, r, snap}
+    const blankOf = (s) => s.m.tpl.map((k) => (k > 1 ? { v: '', c: k } : { v: '' }));
+    const titleOf = (t) => (t.judul || []).filter((x) => !/^tabel[\s-]*[\d.a-z]+\.?$/i.test(String(x).trim())).map((x) => yrTxt(x, y)).join(' ');
+    const pn = document.createElement('div');
+    pn.innerHTML = CSS + CSS_IN + CSS_G + `<div class="dti-top"><button class="btn sm" id="dt-x" title="Kembali ke daftar data">← Kembali</button><span class="crumb">Data › ${esc(li0.grup || '')}</span><div class="spacer" style="flex:1"></div>
+        <span class="dti-st" id="dt-dirty"></span>${ed ? `<button class="btn sm" id="dt-sv">${EP.icon('check')} Simpan</button>` : ''}</div>
+      <div class="dti"><div class="dti-doc dtg"><div class="dti-badge">${EP.icon('table')}</div><div id="dt-pb"></div></div></div>`;
+    view.innerHTML = ''; view.appendChild(pn); window.scrollTo(0, 0);
+    const pb = pn.querySelector('#dt-pb');
+    const readBack = () => pb.querySelectorAll('[data-gs]').forEach((el) => { const s = S[+el.dataset.gs], r = s && s.rows[+el.dataset.fr]; if (r && r[+el.dataset.fj]) { const v = el.value.trim(); if (r[+el.dataset.fj].v !== v) { r[+el.dataset.fj].v = v; s.dirty = true; } } });
+    const fields = (s, si, row, ri, cls) => { let g = null; return `<div class="${cls}">${s.m.fl.map((f, k) => {
+      if (k === s.noCol) return '';
+      const gh = f.grp && f.grp !== g ? `<div class="dtf-g">${esc(f.grp)}</div>` : (!f.grp && g ? '<div class="dtf-g dtf-sep"></div>' : ''); g = f.grp;
+      const v = (row[k] && row[k].v) || '', long = isLongF(f.lab, v), ro = ed ? '' : ' readonly', at = `data-gs="${si}" data-fr="${ri}" data-fj="${k}"`;
+      return gh + `<label class="dtf-f${long ? ' w' : ''}"><span>${esc(f.lab)}</span>${long ? `<textarea rows="3" ${at}${ro} placeholder="Ketik di sini…">${esc(v)}</textarea>` : `<input ${at} value="${esc(v)}"${ro} placeholder="Isi ${esc(f.lab.toLowerCase())}">`}</label>`;
+    }).join('')}</div>`; };
+    const secHtml = (s, si) => {
+      const t = s.t, open = fe && fe.s === si;
+      const tools = `<span class="dtg-tools">${ed && !s.single ? `<button type="button" class="dtf-add" data-gadd="${si}">+ Tambah data</button>` : ''}<button type="button" class="icon-btn" data-gpv="${si}" title="Pratinjau / cetak tabel ini">${EP.icon('eye')}</button><button type="button" class="icon-btn" data-gx="${si}" title="Ekspor Excel tabel ini">${EP.icon('download')}</button>${ed ? `<button type="button" class="icon-btn" data-gt="${si}" title="Buka sebagai tabel (ubah kolom, judul, catatan)">${EP.icon('table')}</button>` : ''}</span>`;
+      let body;
+      if (s.single) body = fields(s, si, s.rows[0], 0, 'dtf-grid');
+      else body = (s.rows.length ? '' : `<div class="dtg-empty">Belum ada data${ed ? ' — klik <b>+ Tambah data</b>' : ''}.</div>`) + s.rows.map((row, ri) => open && fe.r === ri
+        ? `<div class="dtf-edit">${fields(s, si, row, ri, 'dtf-grid dtf-g3')}<div class="dtf-act"><button type="button" class="dtf-cancel" data-gcancel>Batal</button><button type="button" class="dtf-save" data-gok>Simpan</button></div></div>`
+        : `<div class="dtf-row"><div class="dtf-sum">${s.m.fl.map((f, k) => k === s.noCol ? '' : `<div${isLongF(f.lab, row[k] && row[k].v) ? ' class="w"' : ''}><small>${esc(f.lab)}</small><b>${esc((row[k] && row[k].v) || '—')}</b></div>`).join('')}</div>${ed ? `<div class="dtf-ic"><button type="button" class="icon-btn" data-gedit="${si},${ri}" title="Ubah">${EP.icon('edit')}</button><button type="button" class="icon-btn" data-gdel="${si},${ri}" title="Hapus">${EP.icon('trash')}</button></div>` : ''}</div>`).join('');
+      const foot = (t.foot || []).filter((x) => String(x).trim());
+      return `<section class="dtg-sec" data-sec="${s.li.id}"><div class="dtf-sh"><div class="dtg-ttl"><b>${esc(t.kode ? 'Tabel ' + t.kode : t.sheet || '')}</b><span>${esc(titleOf(t))}</span></div>${tools}</div>${body}${foot.length ? `<div class="dtg-foot">${esc(foot.join('\n'))}</div>` : ''}</section>`;
+    };
+    const paint = () => {
+      pb.innerHTML = `<div class="dti-h">${esc(G)}</div><div class="dtg-sub">Tahun ${esc(y)} · ${S.length} tabel dalam satu form</div><hr class="dti-hr">`
+        + S.map(secHtml).join('<hr class="dti-hr">') + (ed ? `<div class="dtg-bot"><button type="button" class="dtf-save" id="dt-sv2">Simpan</button></div>` : '');
+    };
+    paint();
+    const sec0 = pb.querySelector(`[data-sec="${mid}"]`); if (sec0 && S[0].li.id !== mid) requestAnimationFrame(() => sec0.scrollIntoView({ block: 'start' }));
+    const anyDirty = () => S.some((s) => s.dirty);
+    const mark = () => { const d = pn.querySelector('#dt-dirty'); d.textContent = '● Perubahan belum disimpan'; d.classList.add('dirty'); };
+    const leave = async (fn) => {
+      readBack();
+      if (anyDirty()) {
+        const a = await dtAsk({ title: 'Perubahan belum disimpan', msg: 'Isian form ini belum disimpan. Simpan dulu sebelum keluar?', buttons: [{ v: 'drop', label: 'Keluar tanpa simpan' }].concat(ed ? [{ v: 'save', label: 'Simpan & keluar', cls: 'primary' }] : []) });
+        if (!a) return false;
+        if (a === 'save' && !(await save())) return false;
+      }
+      fn(); return true;
+    };
+    pn.querySelector('#dt-x').onclick = () => leave(() => EP.views.data(view));
+    EP.dtOnYear = (ny) => {
+      if (!pn.isConnected) return false; ny = String(ny); if (ny === y) return true;
+      leave(() => { EP.state.year = ny; if (EP.buildModel) EP.buildModel(); openGroup(mid, view, ny); }).then((ok) => { if (!ok) { const ys = document.getElementById('year-sel'); if (ys) ys.value = y; } });
+      return true;
+    };
+    const snapOf = (s) => { readBack(); return Object.assign({}, s.t, { grid: s.head.concat(s.rows.map((r) => r.map((x) => ({ v: x.v, c: x.c })))) }); };
+    pb.addEventListener('click', (e) => {
+      const q = (a) => e.target.closest('[' + a + ']');
+      let b;
+      if ((b = q('data-gpv'))) { const s = S[+b.dataset.gpv]; return preview(snapOf(s), (patch) => { Object.assign(s.t, patch); Object.keys(patch).forEach((k) => { if (patch[k] == null) delete s.t[k]; }); }); }
+      if ((b = q('data-gx'))) return exportXlsx(snapOf(S[+b.dataset.gx]));
+      if (!ed) return;
+      if ((b = q('data-gt'))) { const s = S[+b.dataset.gt]; return leave(() => openInput(s.li.id, view, y, true)); }
+      const close = () => { if (fe) { const s = S[fe.s]; if (!fe.snap && s.rows[fe.r] && s.rows[fe.r].every((x) => !x.v)) s.rows.splice(fe.r, 1); } fe = null; };
+      if ((b = q('data-gadd'))) { readBack(); close(); const si = +b.dataset.gadd, s = S[si]; s.rows.push(blankOf(s)); fe = { s: si, r: s.rows.length - 1, snap: null }; paint(); const f = pb.querySelector('.dtf-edit [data-fj]'); if (f) f.focus(); return; }
+      if ((b = q('data-gedit'))) { readBack(); close(); const [si, ri] = b.dataset.gedit.split(',').map(Number); fe = { s: si, r: ri, snap: JSON.parse(JSON.stringify(S[si].rows[ri])) }; paint(); const f = pb.querySelector('.dtf-edit [data-fj]'); if (f) f.focus(); return; }
+      if (q('data-gok')) { readBack(); close(); paint(); return; }
+      if (q('data-gcancel')) { readBack(); const s = S[fe.s]; if (fe.snap) { s.rows[fe.r] = fe.snap; } else s.rows.splice(fe.r, 1); fe = null; paint(); return; }
+      if ((b = q('data-gdel'))) { readBack(); const [si, ri] = b.dataset.gdel.split(',').map(Number); fe = null; S[si].rows.splice(ri, 1); S[si].dirty = true; mark(); paint(); return; }
+      if (e.target.closest('#dt-sv2')) save();
+    });
+    if (!ed) return;
+    pb.addEventListener('input', () => { mark(); });
+    async function save() {
+      readBack();
+      const bs = [pn.querySelector('#dt-sv'), pb.querySelector('#dt-sv2')].filter(Boolean); bs.forEach((x) => (x.disabled = true));
+      let n = 0, err = '';
+      for (const s of S) {
+        if (!s.dirty) continue;
+        const t = s.t, rows = s.rows.filter((r) => r.some((x, k) => k !== s.noCol && String(x.v || '').trim()));
+        if (s.noCol >= 0) { const dot = s.rows.some((r) => /\.$/.test(String((r[s.noCol] || {}).v || ''))); rows.forEach((r, i) => { r[s.noCol].v = (i + 1) + (dot ? '.' : ''); }); }
+        const grid = s.head.concat(rows.map((r) => r.map((x) => { const o = { v: x.v }; if (x.c > 1) o.c = x.c; if (isNumTxt(x.v)) o.n = 1; return o; })));
+        const data = { judul: (t.judul || []).filter((x) => String(x).trim()), foot: t.foot || [], footEdited: true, head: s.head.length, grid };
+        if (Array.isArray(t.colW) && t.colW.length === t.ncol) data.colW = t.colW;
+        FMT.forEach((k) => { if (!(k in data) && t[k] != null && t[k] !== '') data[k] = t[k]; });
+        if (!rows.length) data.blank = { rows: 5, tpl: s.m.tpl };
+        const { error } = await EP.sb.from(TB).update({ data, nrow: rows.length, ncol: t.ncol, updated_at: new Date().toISOString() }).eq('id', t.id);
+        if (error) { err = error.message; break; }
+        D.cache.delete(t.id); s.dirty = false; n++; s.rows = rows.length || !s.single ? rows : [blankOf(s)];
+        const h = (D.yrs[keyOf(s.li)] || {})[y]; if (h) h.nrow = rows.length;
+      }
+      bs.forEach((x) => (x.disabled = false));
+      if (err) { EP.toast(err, true); return false; }
+      fe = null; paint(); const d = pn.querySelector('#dt-dirty'); d.textContent = 'Tersimpan'; d.classList.remove('dirty');
+      EP.toast(n ? `Tersimpan (${n} tabel)` : 'Tidak ada perubahan'); return true;
+    }
+    pn.querySelector('#dt-sv').onclick = () => save();
+  }
+  const CSS_G = `<style>
+  .dtg .dti-h{margin-top:4px}.dtg-sub{text-align:center;font-size:12.5px;color:#64748B;margin-top:2px}
+  .dtg-sec{scroll-margin-top:80px}
+  .dtg-ttl{display:flex;flex-direction:column;gap:2px;min-width:0}.dtg-ttl b{font-size:15px;color:#0F172A}.dtg-ttl span{font-size:12.5px;color:#64748B}
+  .dtg-tools{display:flex;align-items:center;gap:4px;flex:none}.dtg-tools .dtf-add{margin-right:8px}.dtg-tools .icon-btn{color:#94A3B8}.dtg-tools .icon-btn:hover{color:var(--primary)}
+  .dtg-empty{background:#F8FAFC;border:1px dashed #D5DCE6;border-radius:14px;padding:16px;text-align:center;font-size:12.5px;color:#94A3B8}
+  .dtg-foot{margin-top:12px;font-size:11.5px;color:#94A3B8;white-space:pre-line;padding-left:6px}
+  .dtg-bot{display:flex;justify-content:center;margin-top:26px}.dtg-bot .dtf-save{padding:11px 44px;font-size:13.5px}
+  </style>`;
 })();
