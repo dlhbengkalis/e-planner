@@ -186,7 +186,9 @@
     if (D.cache.has(id)) return D.cache.get(id);
     const { data, error } = await EP.sb.from(TB).select('*').eq('id', id).single();
     if (error) throw new Error(error.message);
-    const t = Object.assign({}, data, data.data || {}); delete t.data; // kolom "data" berisi {judul, foot, head, grid}
+    const t = Object.assign({}, data, data.data || {}); delete t.data; // kolom "data" berisi {judul, foot, head, grid[, blank]}
+    // format kosong: kepala tabel saja + sejumlah baris isian kosong sesuai pola kolom
+    if (t.blank && t.blank.rows) { const tpl = t.blank.tpl && t.blank.tpl.length ? t.blank.tpl : Array(t.ncol || 1).fill(1); for (let i = 0; i < t.blank.rows; i++) t.grid.push(tpl.map((c) => (c > 1 ? { v: '', c } : { v: '' }))); }
     D.cache.set(id, t); return t;
   }
 
