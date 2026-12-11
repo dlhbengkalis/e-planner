@@ -3,7 +3,7 @@
   'use strict';
   const EP = window.EP, esc = EP.esc;
   const LVL = { program: 'Program', kegiatan: 'Kegiatan', subkegiatan: 'Sub Kegiatan' };
-  const M = { tab: 'program', q: '', limit: 200 };
+  const M = { tab: '', q: '', limit: Infinity };
   const levelOfKode = (k) => { const n = String(k).split('.').length; return n === 3 ? 'program' : n === 5 ? 'kegiatan' : n === 6 ? 'subkegiatan' : null; };
   const cmpKode = (a, b) => String(a.kode).localeCompare(String(b.kode), 'id', { numeric: true });
   const JENIS = { impact: 'Dampak', outcome: 'Outcome', output: 'Output' };
@@ -90,8 +90,8 @@
       const b = e.target.closest('[data-e]'); if (!b) return;
       form(list.find((x) => x.id === +b.dataset.e));
     });
-    view.querySelector('#ms-lvf').addEventListener('change', (e) => { M.tab = e.target.value; M.limit = 200; draw(); });
-    let tm; view.querySelector('#ms-q').oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => { M.q = e.target.value; M.limit = 200; draw(); }, 200); };
+    view.querySelector('#ms-lvf').addEventListener('change', (e) => { M.tab = e.target.value; M.limit = Infinity; draw(); });
+    let tm; view.querySelector('#ms-q').oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => { M.q = e.target.value; M.limit = Infinity; draw(); }, 200); };
     const add = view.querySelector('#ms-add'); if (add) add.onclick = () => form(null);
     const HEAD = ['Kode', 'Nomenklatur', 'Level (opsional)', 'Penanggung Jawab', 'Indikator', 'Satuan', 'Jenis (Dampak/Outcome/Output)', 'Formula / Cara Ukur'];
     const tplB = view.querySelector('#ms-tpl'); if (tplB) tplB.onclick = () => {
