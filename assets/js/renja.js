@@ -273,7 +273,7 @@ const lines = (d, more, own, kind) => {
     let qt; view.querySelector('#rj-q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(apply, 180); });
     view.querySelector('#rj-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') apply(); });
     view.querySelector('#rj-xls').onclick = () => exportXlsx(y);
-    view.querySelector('#rj-prt').onclick = () => (EP.cetakPreview ? EP.cetakMenu(['renja01', 'renja02', 'renjatc', 'renaksi', 'monev'], P, { title: 'Cetak — Renja' }) : printIt(y));
+    view.querySelector('#rj-prt').onclick = () => (EP.cetakPreview ? EP.cetakMenu(['renja01', 'renjap', 'renja02', 'renjatc', 'renaksi', 'monev'], P, { title: 'Cetak — Renja' }) : printIt(y));
     const cp = view.querySelector('#rj-copy');
     if (cp) cp.onclick = async () => {
       const subs = EP.flat((n) => EP.isLeaf(n) && SCOPE.includes(n.level)), yrs = [y].concat(y2 ? [y2] : []);
