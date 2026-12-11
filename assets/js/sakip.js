@@ -104,9 +104,10 @@
     const TABS = [['kin', 'Kinerja (Indikator)'], ['ang', 'Anggaran (Sub Kegiatan)'], ['rea', 'Realisasi (per Kegiatan)']];
     const filt = V.tab === 'rea' ? '' : `<div class="sk-top">${V.tab === 'kin' ? `<select class="input sm12" id="sk-lv" style="width:140px">${LVOPT.map(([v, t]) => `<option value="${v}"${V.lv === v ? ' selected' : ''}>${t}</option>`).join('')}</select>` : ''}<input class="input sm12" id="sk-q" style="width:300px" value="${esc(V.q)}" placeholder="Cari Kode/Uraian/Indikator" autocomplete="off"></div>`;
     view.innerHTML = `${SK_CSS}<div class="card">
-      <div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Realisasi ${EP.per() ? 'Perubahan ' : ''}Tahun ${esc(y)}</h3><div class="spacer"></div></div>
+      <div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Realisasi ${EP.per() ? 'Perubahan ' : ''}Tahun ${esc(y)}</h3><div class="spacer"></div><button class="btn sm" id="sk-prt" title="Pratinjau & cetak dokumen sesuai tab">${EP.icon('print')} Cetak</button></div>
       <div class="card-b" style="padding-top:12px">${filt}<div id="sk-body"></div></div></div>`;
     const body = view.querySelector('#sk-body');
+    view.querySelector('#sk-prt').onclick = () => { if (!EP.cetakPreview) return; const key = V.tab === 'kin' ? 'sk_ukur' : V.tab === 'ang' ? 'sk_cang' : 'sk_lk'; EP.cetakPreview(key, false, { side: true, ex: { tw: V.tw } }); };
     const inp = (kind, id, f, tw, v, cls) => `<input class="input sk-in ${cls || ''}" data-kind="${kind}" data-id="${id}" data-f="${f}" data-tw="${tw}" value="${esc(v)}"${dis}>`;
     const hit = (n) => { const s = V.q.trim().toLowerCase(); return !s || [n.kode, nm(n), ...n.inds.map((i) => i.nama)].some((x) => x && String(x).toLowerCase().includes(s)); };
     const fmtV = (v) => (v === '' ? '' : fmt(+v));

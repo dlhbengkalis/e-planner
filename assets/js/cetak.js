@@ -173,13 +173,15 @@
   };
   EP.cetakFileName = (key, st) => (DOCS[key] ? fileNameOf(key, DOCS[key], st || { y: EP.state.year, ex: {} }) : key);
 
-  EP.cetakPreview = function (key, P0) {
+  EP.cetakPreview = function (key, P0, opt) {
+    opt = opt || {};
     const D = DOCS[key]; if (!D) return;
     if (D.renja && EP.renjaReady && !EP.renjaReady()) return EP.toast('Kolom Renja belum tersedia di database.', true);
     if (D.sakip && EP.sakipReady && !EP.sakipReady()) return EP.toast('Data SAKIP belum termuat. Muat ulang halaman.', true);
     const ys = EP.years(), st = { y: ys.includes(EP.state.year) ? EP.state.year : ys[0], P: !!P0, ex: {} };
     const EXD = typeof D.ex === 'function' ? D.ex() : (D.ex || []);
     EXD.forEach((f) => { st.ex[f.id] = f.def; });
+    Object.keys(opt.ex || {}).forEach((k) => { if (k in st.ex) st.ex[k] = String(opt.ex[k]); });
     if (D.special === 'pohon') {
       return EP.modal({
         title: 'Pratinjau — ' + D.label, size: 'sm',
@@ -205,7 +207,7 @@
       ${EXD.map((f) => `<label>${esc(f.label)} <select data-ex="${f.id}">${f.opts.map(([v, t]) => `<option value="${v}"${st.ex[f.id] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}`;
     let cur = null;
     EP.docViewer({
-      title: D.label, controls: ctl, fileName: () => fileNameOf(key, D, st),
+      title: D.label, controls: ctl, side: !!opt.side, fileName: () => fileNameOf(key, D, st),
       onXls: (doc, raw, name) => (EP.htmlToXlsx ? EP.htmlToXlsx(raw || (cur && cur.html), name) : tableToXlsx(doc, cur.titles, name)),
       onMount: (v) => {
         const $ = (s) => v.el.querySelector(s);

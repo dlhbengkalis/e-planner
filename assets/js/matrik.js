@@ -184,7 +184,6 @@ const lines = (d, more, own, kind) => {
           <div class="md-filter" style="padding-bottom:16px">
             <div class="md-f grow"><input class="md-in" id="re-q" aria-label="Cari" placeholder="Cari Kode/Uraian/Indikator/Penanggung Jawab" value="${esc(R.q)}" autocomplete="off" list="re-dl">${EP.searchList('re-dl', TSCOPE)}</div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              <button class="md-btn ol" id="re-reset" title="Kosongkan pencarian dan kembali ke tampilan semula">Reset</button>
               <button class="md-btn ol" id="re-xls" title="Unduh Tabel 4.2 (format cetak)">${EP.icon('download')} Ekspor</button>
               <button class="md-btn ol" id="re-prt" title="Cetak Tabel 4.2 (format cetak)">${EP.icon('print')} Cetak</button>
               ${canEdit ? `<button class="md-btn pri" id="re-addprog">${EP.icon('plus')} Program ▾</button>` : ''}
@@ -310,10 +309,9 @@ const lines = (d, more, own, kind) => {
     R.lvl = ''; R.tj = false;
     const apply = () => { R.q = view.querySelector('#re-q').value; R.page = 1; R.scroll = 0; draw(); };
     let qt; view.querySelector('#re-q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(apply, 180); });
-    view.querySelector('#re-reset').onclick = () => { view.querySelector('#re-q').value = ''; apply(); };
     view.querySelector('#re-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') apply(); });
     view.querySelector('#re-xls').onclick = exportXlsx;
-    view.querySelector('#re-prt').onclick = () => (EP.cetakPreview ? EP.cetakPreview('renstra') : printIt());
+    view.querySelector('#re-prt').onclick = () => (EP.cetakPreview ? EP.cetakPreview('renstra', false, { side: true }) : printIt());
     const ap = view.querySelector('#re-addprog');
     if (ap) ap.onclick = (e) => {
       e.stopPropagation();

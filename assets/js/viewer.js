@@ -28,6 +28,10 @@
   .dv-find{position:absolute;top:12px;right:22px;background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.15);padding:8px;display:flex;gap:6px;align-items:center}
   .dv-find input{height:34px;border:1px solid #DADCE0;border-radius:8px;padding:0 10px;font:inherit;font-size:13px;width:240px}
   .dv-find.hidden{display:none}
+  .dv.dv-side{left:auto;width:min(1040px,64vw);z-index:60;border-left:1px solid #DADCE0;box-shadow:-12px 0 32px rgba(15,23,42,.22)}
+  .dv.dv-side .dv-top{height:auto;min-height:68px;flex-wrap:wrap;padding:10px 14px;gap:8px}
+  .dv.dv-side .dv-tt{flex:1 1 220px}
+  @media (max-width:900px){.dv.dv-side{width:100vw}}
   </style>`;
   const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const I = {
@@ -51,7 +55,8 @@
 
   EP.docViewer = function (o) {
     if (!document.getElementById('dv-css')) document.head.insertAdjacentHTML('beforeend', CSS);
-    const el = document.createElement('div'); el.className = 'dv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    if (o.side) document.querySelectorAll('.dv.dv-side').forEach((x) => (x._close ? x._close() : x.remove()));
+    const el = document.createElement('div'); el.className = 'dv' + (o.side ? ' dv-side' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', o.side ? 'false' : 'true');
     el.innerHTML = `<div class="dv-top"><div class="dv-av">${I.doc}</div><div class="dv-tt"><div class="t">${esc(o.fileName ? (typeof o.fileName === 'function' ? o.fileName() : o.fileName) : (o.title || 'Pratinjau'))}</div><div class="s" id="dv-sub">${esc(o.sub || stamp())}</div></div>
         <div class="dv-ctl">${o.controls || ''}</div>
         <button class="dv-pill" id="dv-prt" title="Cetak">${I.print} Cetak</button>
@@ -145,6 +150,7 @@
     const load = (html) => { raw = String(html); pg = pageOf(html); if (!fitted) { fitted = true; fit(); } else fit(); fr.onload = decorate; fr.srcdoc = String(html).replace(/<script>\s*window\.onload[\s\S]*?<\/script>/i, ''); };
     const fname = () => o.fileName ? (typeof o.fileName === 'function' ? o.fileName() : o.fileName) : (o.title || 'Dokumen');
     const api = { el, set: load, html: () => raw, fileName: fname, sub: (t) => { $('#dv-sub').textContent = t; }, close: () => { el.remove(); document.removeEventListener('keydown', esc2); window.removeEventListener('resize', onRs); } };
+    el._close = api.close;
     const esc2 = (e) => { if (e.key === 'Escape') api.close(); };
     document.addEventListener('keydown', esc2);
     $('#dv-x').onclick = api.close;

@@ -249,7 +249,7 @@
           <tbody>${rows || '<tr><td colspan="9" class="re-empty">Belum ada IKU. Klik “+ IKU”.</td></tr>'}</tbody></table></div>
         <p class="muted" style="font-size:12px;margin:-6px 20px 16px">Capaian = realisasi ÷ target × 100% (indikator “makin kecil makin baik”: target ÷ realisasi). Target kosong diambil dari indikator Cascading yang terhubung; anggaran dari Renja${pPer(y) ? '-P' : ''} dan realisasi dari menu Realisasi.</p></div><div id="kn-ikk"></div>`;
       if (EP.kinIkk) EP.kinIkk(main.querySelector('#kn-ikk'), y, ed, () => { draw(); if (V.sel) drawPanel(); }, (id) => { V.sel = id; drawPanel(); });
-      main.querySelector('#kn-prt').onclick = () => EP.cetakPreview ? EP.cetakPreview('pengukuran') : null;
+      main.querySelector('#kn-prt').onclick = () => EP.cetakPreview ? EP.cetakPreview('pengukuran', false, { side: true }) : null;
       const add = main.querySelector('#kn-add'); if (add) add.onclick = () => editIku(null);
       main.querySelector('tbody').addEventListener('click', (e) => { const a = e.target.closest('[data-an]'), b = e.target.closest('[data-ed]'); if (a) { V.sel = +a.dataset.an; drawPanel(); } if (b) editIku(K.rows.find((k) => k.id === +b.dataset.ed)); });
     };

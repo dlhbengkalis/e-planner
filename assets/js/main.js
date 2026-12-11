@@ -184,6 +184,7 @@
   ['#nav', '#nav-bottom'].forEach((sel) => $(sel).addEventListener('click', (e) => {
     const a = e.target.closest('a[data-path]'); if (!a) return;
     navReset();
+    document.querySelectorAll('.dv').forEach((x) => (x._close ? x._close() : x.remove()));
     if (a.getAttribute('href') === location.hash) { e.preventDefault(); route(); }
   }));
   $('#side .brand').style.cursor = 'pointer';
