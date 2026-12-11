@@ -456,7 +456,9 @@
   const CSS_IN = `<style>
   .dti{background:#EEF1F6;border-radius:20px;padding:22px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}
   @media (max-width:1100px){.dti{grid-template-columns:1fr}.dti-side{position:static!important;order:-1}}
-  .dti-top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .dti-top{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .dti-top .btn{height:34px;border-radius:8px;font-weight:600}
+  .dti-top .dti-yr{margin-left:6px}
   .dti-top .crumb{font-size:12.5px;color:var(--ink-3,#64748B)}
   .dti-doc{position:relative;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.06);padding:44px 34px 30px;margin-top:22px;min-width:0}
   .dti-badge{position:absolute;top:-24px;left:50%;transform:translateX(-50%);width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(15,23,42,.12);display:grid;place-items:center;color:#94A3B8}
@@ -536,17 +538,16 @@
     // baris kosong yang susunannya tidak sejajar dengan kepala tabel disusun ulang
     body = body.map((r) => (r.every((x) => !x.v) ? tplOf() : r));
     if (!body.length) body = [tplOf()];
-    let edMode = false, dirty = false, jHide = [];
+    let edMode = false, dirty = false, jHide = [], curW = null;
     const li = (D.list || []).find((x) => x.id === id) || {};
     const pn = document.createElement('div');
-    pn.innerHTML = CSS + CSS_IN + `<div class="dti-top"><button class="btn sm" id="dt-x" title="Kembali ke daftar data">← Kembali</button><span class="crumb">Data › ${esc(li.grup || t.grup || '')}</span></div>
-      <div class="dti">
-        <div class="dti-doc" id="dt-doc"><div class="dti-badge">${EP.icon('table')}</div>
-          <div class="dti-bar"><span class="dti-yr" id="dt-yr"></span><div class="spacer" style="flex:1"></div>
-            <span class="dti-st" id="dt-dirty"></span><span class="grp">${esc(li.grup || t.grup || '')}</span>
+    pn.innerHTML = CSS + CSS_IN + `<div class="dti-top"><button class="btn sm" id="dt-x" title="Kembali ke daftar data">← Kembali</button><span class="crumb">Data › ${esc(li.grup || t.grup || '')}</span><span class="dti-yr" id="dt-yr"></span><div class="spacer" style="flex:1"></div>
+            <span class="dti-st" id="dt-dirty"></span>
             ${ed ? `<button class="btn primary sm" id="dt-sv">${EP.icon('check')} Simpan</button>` : ''}
             <button class="btn sm" id="dt-pv">${EP.icon('eye')} Pratinjau</button><button class="btn sm" id="dt-xls">${EP.icon('download')} Ekspor</button>
             ${ed ? `<button class="btn sm danger" id="dt-del" style="color:#DC2626">${EP.icon('trash')} Hapus</button>` : ''}</div>
+      <div class="dti">
+        <div class="dti-doc" id="dt-doc"><div class="dti-badge">${EP.icon('table')}</div>
           <div id="dt-pb"></div></div>
       </div>`;
     view.innerHTML = ''; view.appendChild(pn); window.scrollTo(0, 0);
@@ -573,7 +574,10 @@
       const ce = ed ? ' contenteditable="true"' : '', ph = phOf(), tplL = leafTpl(head, t.ncol).length;
       const th = (row, i) => `<tr>${ed ? '<th class="x"></th>' : ''}${row.map((x, j) => x ? `<th${x.c > 1 ? ` colspan="${x.c}"` : ''}${x.r > 1 ? ` rowspan="${x.r}"` : ''}${edMode ? ` data-h="${i},${j}" contenteditable="true"` : ''}>${esc(edMode ? x.v : yrTxt(x.v, t.tahun))}${ed ? `<span class="dti-rz" contenteditable="false" data-rz="${j + (x.c || 1) - 1}" title="Seret untuk mengubah lebar kolom · klik ganda: lebar otomatis"></span>` : ''}</th>` : '').join('')}${ed ? '<th class="x"></th>' : ''}</tr>`;
       const footOn = t.foot.length || ed;
-      const cw = Array.isArray(t.colW) && t.colW.length === t.ncol ? t.colW : null;
+      let cw = Array.isArray(t.colW) && t.colW.length === t.ncol ? t.colW.slice() : null;
+      // lebar tabel selalu memenuhi lebar form: kolom diperbesar proporsional bila masih ada ruang kosong (dan diperkecil bila lebih lebar dari form)
+      if (cw) { const avail = pb.clientWidth + 12, ext = (ed ? 60 : 0) + 6 * (t.ncol + (ed ? 3 : 1)), sum = cw.reduce((a, b) => a + b, 0), f = (avail - ext) / sum; if (Math.abs(f - 1) > 0.002) { cw = cw.map((w) => Math.max(40, Math.floor(w * f))); cw[cw.length - 1] = Math.max(40, cw[cw.length - 1] + Math.floor(avail - ext - cw.reduce((a, b) => a + b, 0))); } }
+      curW = cw;
       const isNo = (x) => /^tabel[\s-]*[\d.a-z]+\.?$/i.test(String(x).trim());
       jHide = t.kode ? t.judul.filter(isNo) : []; const jShow = t.judul.filter((x) => !jHide.includes(x));
       pb.innerHTML = `<div class="dti-h">Tabel <em>${esc(t.kode || t.sheet || '')}</em></div>
@@ -587,6 +591,8 @@
       let top = 0; pb.querySelectorAll('.dti-wrap thead tr').forEach((tr) => { tr.querySelectorAll('th').forEach((x) => (x.style.top = top + 'px')); top += tr.getBoundingClientRect().height + 6; });
     };
     paint();
+    let rzT = 0; const onRs = () => { if (!pn.isConnected) return window.removeEventListener('resize', onRs); clearTimeout(rzT); rzT = setTimeout(() => { if (t.colW && !pb.contains(document.activeElement)) { readBack(); paint(); } }, 150); };
+    window.addEventListener('resize', onRs);
     const mark = () => { dirty = true; const d = pn.querySelector('#dt-dirty'); d.textContent = '● Perubahan belum disimpan'; d.classList.add('dirty'); };
     pn.querySelector('#dt-x').onclick = () => leave(() => EP.views.data(view));
     // tombol tahun: hijau bila tabel tahun ini sudah berisi data tersimpan
@@ -630,10 +636,10 @@
     // ubah lebar kolom: seret pegangan di tepi kanan kepala kolom; klik ganda = lebar otomatis
     pb.addEventListener('mousedown', (e) => {
       const h = e.target.closest('.dti-rz'); if (!h || !t.colW) return; e.preventDefault(); e.stopPropagation();
-      const k = +h.dataset.rz, x0 = e.clientX, w0 = t.colW[k], tbl = pb.querySelector('table.dt-t'), col = tbl.querySelectorAll('col')[k + 1], tw0 = tbl.getBoundingClientRect().width;
+      const k = +h.dataset.rz, x0 = e.clientX, W = (curW || t.colW).slice(), w0 = W[k], tbl = pb.querySelector('table.dt-t'), col = tbl.querySelectorAll('col')[k + 1], tw0 = tbl.getBoundingClientRect().width;
       h.classList.add('on'); document.body.classList.add('dti-rzing');
-      const mv = (ev) => { const w = Math.max(40, Math.round(w0 + ev.clientX - x0)); t.colW[k] = w; if (col) col.style.width = w + 'px'; tbl.style.width = (tw0 + w - w0) + 'px'; };
-      const up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); h.classList.remove('on'); document.body.classList.remove('dti-rzing'); if (t.colW[k] !== w0) { readBack(); mark(); paint(); } };
+      const mv = (ev) => { const w = Math.max(40, Math.round(w0 + ev.clientX - x0)); W[k] = w; if (col) col.style.width = w + 'px'; tbl.style.width = (tw0 + w - w0) + 'px'; };
+      const up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); h.classList.remove('on'); document.body.classList.remove('dti-rzing'); if (W[k] !== w0) { t.colW = W; readBack(); mark(); paint(); } };
       document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
     });
     pb.addEventListener('dblclick', (e) => { if (!e.target.closest('.dti-rz')) return; e.preventDefault(); readBack(); t.colW = null; mark(); paint(); });
