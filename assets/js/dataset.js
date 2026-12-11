@@ -159,12 +159,12 @@
   const grupOf = (n) => {
     const s = n.toUpperCase();
     if (/TALING|TATA LINGKUNGAN/.test(s)) return 'Bidang Tata Lingkungan';
-    if (/PPKLH/.test(s)) return 'Bidang PPKLH';
-    if (/PSLB3/.test(s)) return 'Bidang PSLB3';
-    if (/TPKLH/.test(s)) return 'Bidang TPKLH';
-    if (/^IKK/.test(s)) return 'IKK (LPPD)';
+    if (/PPKLH/.test(s)) return 'Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup';
+    if (/PSLB3/.test(s)) return 'Bidang Pengelolaan Sampah dan Limbah B3';
+    if (/TPKLH/.test(s)) return 'Bidang Penaatan dan Peningkatan Kapasitas Lingkungan Hidup';
+    if (/^IKK/.test(s)) return 'DATA IKK';
     if (/STATISTIK SEKTORAL|DSSD/.test(s)) return 'Statistik Sektoral';
-    if (/^TABEL/.test(s)) return 'Tabel Renstra (Gambaran Pelayanan)';
+    if (/^TABEL/.test(s)) return 'DATA UMUM';
     return 'Lainnya';
   };
   EP.dsParseFile = async function (file) {
@@ -175,7 +175,7 @@
   };
 
   /* ===================== DATA ===================== */
-  const GO = ['Bidang Tata Lingkungan', 'Bidang PPKLH', 'Bidang PSLB3', 'Bidang TPKLH', 'IKK (LPPD)', 'Tabel Renstra (Gambaran Pelayanan)', 'Statistik Sektoral', 'Lainnya'];
+  const GO = ['DATA IKK', 'DATA UMUM', 'Bidang Tata Lingkungan', 'Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup', 'Bidang Pengelolaan Sampah dan Limbah B3', 'Bidang Penaatan dan Peningkatan Kapasitas Lingkungan Hidup', 'Statistik Sektoral', 'Lainnya'];
   const gi = (g) => { const i = GO.indexOf(g); return i < 0 ? 50 : i; };
   const curY = () => String(EP.state.year || new Date().getFullYear());
   // Tabel sama untuk semua tahun: daftar & format diambil dari tahun induk; isian disimpan per tahun (kunci = file|sheet)
@@ -187,7 +187,7 @@
       EP.sb.from(TB).select('id,grup,file,sheet,kode,judul,urut,nrow,ncol,tahun').eq('tahun', +M).order('urut'),
       EP.sb.from(TB).select('id,tahun,file,sheet,nrow')]);
     if (r1.error) { D.list = null; D.err = r1.error.message; return; }
-    D.list = (r1.data || []).sort((a, b) => (a.urut || 0) - (b.urut || 0) || gi(a.grup) - gi(b.grup)); D.y = M; D.err = '';
+    D.list = (r1.data || []).sort((a, b) => gi(a.grup) - gi(b.grup) || (a.urut || 0) - (b.urut || 0)); D.y = M; D.err = '';
     D.yrs = {}; (r2.data || []).forEach((r) => { ((D.yrs[keyOf(r)] = D.yrs[keyOf(r)] || {}))[String(r.tahun)] = { id: r.id, nrow: r.nrow || 0 }; });
   }
   const FMT = ['judul', 'foot', 'footEdited', 'colW', 'orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY', 'fsJ', 'fsT'];
@@ -240,7 +240,7 @@
       if (error) throw new Error(error.message);
       src = (data || []).map((r) => { const d = r.data || {}, head = d.head || 1, body = (d.grid || []).slice(head); const tpl = d.blank ? d.blank : { rows: Math.max(5, Math.min(15, body.length)), tpl: body[0] ? body[0].filter((x) => x).map((x) => x.c || 1) : [] };
         return Object.assign({}, r, { nrow: 0, data: { judul: d.judul, foot: d.foot, footEdited: d.footEdited, colW: d.colW, orient: d.orient, ttd: d.ttd, ttdPos: d.ttdPos, ttdAlign: d.ttdAlign, ttdX: d.ttdX, ttdY: d.ttdY, fsJ: d.fsJ, fsT: d.fsT, head, grid: (d.grid || []).slice(0, head), blank: tpl } }); });
-    } else src = await fetch('assets/data/data-format.json?v=2').then((r) => r.json());
+    } else src = await fetch('assets/data/data-format.json?v=3').then((r) => r.json());
     const rows = src.map((r, i) => Object.assign({}, r, { tahun: +y, urut: i + 1, nrow: 0 }));
     for (let i = 0; i < rows.length; i += 20) { const { error } = await EP.sb.from(TB).insert(rows.slice(i, i + 20)); if (error) throw new Error(error.message); }
     return rows.length;
