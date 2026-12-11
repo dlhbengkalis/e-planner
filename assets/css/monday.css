@@ -159,3 +159,8 @@ a{color:var(--primary)}
 #rkp-sv::before{content:"";width:15px;height:15px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat}
 /* tombol "+ Master kode rekening" disembunyikan di panel Edit Rekening */
 #rkp-f #rk-am{display:none}
+
+/* ---------- Edit Renja (panel sub kegiatan): Kembali hijau seukuran Simpan, Simpan biru ---------- */
+#rjp-x{width:auto!important;height:auto!important;padding:6px 10px!important;font-size:12px}
+#rjp-sv,#rjp-sv:hover{background:#0073EA!important;border-color:#0073EA!important;color:#fff!important}
+#rjp-sv:hover{background:#0060B9!important;border-color:#0060B9!important}
