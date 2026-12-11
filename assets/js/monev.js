@@ -162,7 +162,7 @@
       tr.sm td{background:#F2F2F2;font-weight:700;text-align:center;vertical-align:middle}tr.op td{background:#FCE4D6;font-weight:700;text-align:center;vertical-align:middle}
       td.lb{text-align:right!important}td.pk{font-size:5pt;font-weight:700;line-height:1.05;padding:1pt}
       tr.nr td{padding:3pt 4pt}
-      .note{font-size:5.6pt;margin-top:3pt}.sigs{display:flex;justify-content:flex-end;gap:120pt;margin-top:4pt;page-break-inside:avoid}.sig{width:190pt;font-size:5.8pt;line-height:1.35}
+      .note{font-size:5.6pt;margin-top:3pt}.sigs{display:flex;justify-content:flex-end;gap:120pt;margin-top:4pt;page-break-inside:avoid}.sig{width:190pt;font-size:5.8pt;line-height:1.15}
       @media screen{body{padding:14px;background:#fff}}`;
     const logo = new URL('assets/img/lambang-bengkalis.png', location.href).href;
     const titles = ['EVALUASI TERHADAP HASIL RENJA ORGANISASI PERANGKAT DAERAH (OPD)', 'PEMERINTAH KABUPATEN BENGKALIS', 'PERIODE PELAKSANAAN TAHUN ANGGARAN ' + y, inst.toUpperCase(), 'TRIWULAN ' + TWN[tw - 1]];

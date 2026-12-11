@@ -255,7 +255,7 @@
   const U = () => EP.cetakUtil;
   const st = () => EP.state.settings || {};
   const inst = () => String(st().nama_instansi || '');
-  const ttd = (y) => { const s = st(); return `<div style="margin:22px 0 0 62%;text-align:center;line-height:1.5;font-size:10px;page-break-inside:avoid">Bengkalis, ................................ ${esc(y)}<br>KEPALA ${esc(inst().toUpperCase())}<br><br><br><br><b><u>${esc(s.kepala_nama || '')}</u></b><br>${s.kepala_nip ? 'NIP. ' + esc(s.kepala_nip) : ''}</div>`; };
+  const ttd = (y) => { const s = st(); return `<div style="margin:22px 0 0 62%;text-align:center;line-height:1.15;font-size:10px;page-break-inside:avoid">Bengkalis, ................................ ${esc(y)}<br>KEPALA ${esc(inst().toUpperCase())}<br><br><br><br><b><u>${esc(s.kepala_nama || '')}</u></b><br>${s.kepala_nip ? 'NIP. ' + esc(s.kepala_nip) : ''}</div>`; };
   const doc = (title, titles, th, body, auto, y, size) => ({ titles, html: U().wrap(title, U().CSS(size || 'A3'), titles.map((t) => `<h4>${esc(t)}</h4>`).join(''), `<table>${th}<tbody>${body || '<tr><td colspan="30" class="c">Belum ada data.</td></tr>'}</tbody></table>${y ? ttd(y) : ''}`, auto) });
   const L = (a) => a.map((x) => esc(x == null ? '' : x)).join('<br>');
   const JJ = { 2: 'ESELON II', 3: 'ESELON III', 4: 'ESELON IV / FUNGSIONAL' };

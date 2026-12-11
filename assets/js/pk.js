@@ -61,7 +61,7 @@
     .c1 p{margin:0 0 6pt;line-height:18.1pt;text-align:justify;word-spacing:-.7pt}.c1 p.in{text-indent:36pt}
     .id{border-collapse:collapse;margin:0 0 6pt;font-size:10pt}.id td{padding:0;line-height:18.1pt;vertical-align:top}
     .id td.a{width:106.4pt}.id td.b{width:14.1pt}.id td.c{width:326.1pt}
-    .sg{width:446.6pt;border-collapse:collapse;font-size:10pt}.sg td{padding:0;line-height:18.1pt;text-align:center;vertical-align:top}
+    .sg{width:446.6pt;border-collapse:collapse;font-size:10pt}.sg td{padding:0;line-height:13pt;text-align:center;vertical-align:top}
     .sg td.l{width:198.6pt}.sg td.m{width:21.2pt}.sg td.r{width:226.8pt}.sg .nm{font-weight:700;text-decoration:underline}
     .t2{position:absolute;left:78pt;width:446.6pt;top:92.2pt;font-size:12pt;line-height:14.5pt;font-weight:700;text-align:center}
     .c2{position:absolute;left:63.5pt;top:160pt;width:468pt;font-size:9pt}

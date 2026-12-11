@@ -77,7 +77,7 @@
       h4{margin:0;text-align:center;font-size:12px;line-height:1.5}table{border-collapse:collapse;width:100%;margin-top:10px}
       th,td{border:1px solid #000;padding:3px 4px;vertical-align:top}th{background:#f2f2f2;text-align:center;vertical-align:middle}
       .c{text-align:center}.r{text-align:right;white-space:nowrap}.rj-program td{font-weight:700;background:#e5e5e5}.rj-kegiatan td{font-weight:700;background:#f2f2f2}
-      tr{page-break-inside:avoid}.ttd{margin:24px 0 0 70%;text-align:center;line-height:1.5}</style></head><body>
+      tr{page-break-inside:avoid}.ttd{margin:24px 0 0 70%;text-align:center;line-height:1.15}</style></head><body>
       ${judul(y).map((t) => `<h4>${esc(t)}</h4>`).join('')}
       <table><thead><tr><th rowspan="3">Kode</th><th rowspan="3">Program / Kegiatan / Sub Kegiatan</th><th rowspan="3">Indikator Kinerja Program / Kegiatan / Sub Kegiatan</th><th rowspan="3">Lokasi</th><th colspan="3">Rencana Tahun ${y}</th>${y2 ? `<th colspan="2">Prakiraan Maju Tahun ${y2}</th>` : ''}</tr>
       <tr><th rowspan="2">Target Capaian Kinerja</th><th rowspan="2">Kebutuhan Dana / Pagu Indikatif (Rp)</th><th rowspan="2">Sumber Dana</th>${y2 ? '<th rowspan="2">Target Capaian Kinerja</th><th rowspan="2">Kebutuhan Dana / Pagu Indikatif (Rp)</th>' : ''}</tr><tr></tr></thead>

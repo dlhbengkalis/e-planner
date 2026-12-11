@@ -168,7 +168,7 @@
       .c{text-align:center}.b{font-weight:700}.i{font-style:italic}.x{font-size:6.8pt;white-space:nowrap}.hd td.sh{background:#EDEDED}.hd .nb-l,.hd .nb-r{background:#EDEDED}
       .nb-r{border-right:0!important}.nb-l{border-left:0!important}
       table.fr{border-collapse:collapse;width:100%}table.fr td{border:0;padding:1px 2px;text-align:center}table.fr td.nu{border-bottom:.6pt solid #000}
-      .ttd{margin:26px 0 0 60%;line-height:1.45;font-size:8pt;page-break-inside:avoid;white-space:pre}`;
+      .ttd{margin:26px 0 0 60%;line-height:1.15;font-size:8pt;page-break-inside:avoid;white-space:pre}`;
     const ttd = `<div class="ttd">      Bengkalis,   ............... ${+y + 1}\n${ka.plt ? 'Plt. ' : ''}${esc(ka.jab)}\n      ${esc(ka.kab)}\n\n\n\n\n      ${esc(ka.nama)}\n      ${esc(ka.pangkat)}\n      NIP. ${esc(ka.nip)}</div>`;
     const titles = ['INDIKATOR KINERJA KUNCI OUTCOME DAN OUTPUT LAPORAN PENYELENGGARAAN PEMERINTAHAN DAERAH', 'KABUPATEN BENGKALIS TAHUN ANGGARAN ' + y];
     const html = `<!doctype html><html><head><meta charset="utf-8"><title>IKK Outcome dan Output ${esc(y)}</title><style>${CSS}</style></head><body>
@@ -230,7 +230,7 @@
       td.lc{border-top:0!important;border-bottom:0!important}tr.kb td{vertical-align:middle;height:17pt}td.nl{border-left:0!important}
       td.bl{border-top:0!important;border-bottom:0!important}td.nt{border-top:0!important}.lt{color:#555;font-weight:300}.m{font-weight:500}
       tr.tt td{height:12pt;vertical-align:middle}tbody tr:last-child td.lc{border-bottom:.4pt solid #000!important}
-      .ttd{margin:14px 0 0 66%;line-height:1.5;font-size:6.4pt;page-break-inside:avoid}.ttd .pl{display:inline-block;width:22px}`;
+      .ttd{margin:14px 0 0 66%;line-height:1.15;font-size:6.4pt;page-break-inside:avoid}.ttd .pl{display:inline-block;width:22px}`;
     const doc = `<!doctype html><html><head><meta charset="utf-8"><title>Tabel 3.1 ${esc(y)}</title><style>${CSS}</style></head><body>
       <h3>${esc(titles[0])}</h3>
       <table class="t">${cols}<thead><tr><th rowspan="2">No.</th><th rowspan="2">Urusan Pemerintahan</th><th rowspan="2">Organisasi Perangkat Daerah</th><th rowspan="2" colspan="2">Kebijakan</th><th rowspan="2" colspan="3">Urusan Program / Kegiatan</th><th rowspan="2" colspan="2">Sub Kegiatan</th><th colspan="5">Target</th><th colspan="6">Capaian</th><th rowspan="2">Permasalahan</th><th rowspan="2">Solusi</th></tr>
