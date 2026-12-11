@@ -190,7 +190,7 @@
     D.list = (r1.data || []).sort((a, b) => gi(a.grup) - gi(b.grup) || (a.urut || 0) - (b.urut || 0)); D.y = M; D.err = '';
     D.yrs = {}; (r2.data || []).forEach((r) => { ((D.yrs[keyOf(r)] = D.yrs[keyOf(r)] || {}))[String(r.tahun)] = { id: r.id, nrow: r.nrow || 0 }; });
   }
-  const FMT = ['judul', 'foot', 'footEdited', 'colW', 'orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY', 'fsJ', 'fsT', 'fsS', 'mode', 'fgrp'];
+  const FMT = ['judul', 'foot', 'footEdited', 'colW', 'orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY', 'fsJ', 'fsT', 'fsS', 'mode', 'fgrp', 'rowH'];
   // id baris tabel untuk tahun y; bila belum ada, dibuat dari format tabel induk (isian kosong)
   async function rowFor(mid, y) {
     const m = (D.list || []).find((x) => x.id === mid); if (!m) throw new Error('Tabel tidak ditemukan.');
@@ -239,7 +239,7 @@
       const { data, error } = await EP.sb.from(TB).select('grup,file,sheet,kode,judul,urut,ncol,data').eq('tahun', ys[0].tahun).order('urut');
       if (error) throw new Error(error.message);
       src = (data || []).map((r) => { const d = r.data || {}, head = d.head || 1, body = (d.grid || []).slice(head); const tpl = d.blank ? d.blank : { rows: Math.max(5, Math.min(15, body.length)), tpl: body[0] ? body[0].filter((x) => x).map((x) => x.c || 1) : [] };
-        return Object.assign({}, r, { nrow: 0, data: { judul: d.judul, foot: d.foot, footEdited: d.footEdited, colW: d.colW, orient: d.orient, ttd: d.ttd, ttdPos: d.ttdPos, ttdAlign: d.ttdAlign, ttdX: d.ttdX, ttdY: d.ttdY, fsJ: d.fsJ, fsT: d.fsT, fsS: d.fsS, mode: d.mode, head, grid: (d.grid || []).slice(0, head), blank: tpl } }); });
+        return Object.assign({}, r, { nrow: 0, data: { judul: d.judul, foot: d.foot, footEdited: d.footEdited, colW: d.colW, orient: d.orient, ttd: d.ttd, ttdPos: d.ttdPos, ttdAlign: d.ttdAlign, ttdX: d.ttdX, ttdY: d.ttdY, fsJ: d.fsJ, fsT: d.fsT, fsS: d.fsS, mode: d.mode, fgrp: d.fgrp, rowH: d.rowH, head, grid: (d.grid || []).slice(0, head), blank: tpl } }); });
     } else src = await fetch('assets/data/data-format.json?v=3').then((r) => r.json());
     const rows = src.map((r, i) => Object.assign({}, r, { tahun: +y, urut: i + 1, nrow: 0 }));
     for (let i = 0; i < rows.length; i += 20) { const { error } = await EP.sb.from(TB).insert(rows.slice(i, i + 20)); if (error) throw new Error(error.message); }
@@ -340,7 +340,7 @@
     return `<html><head><meta charset="utf-8"><title>${esc(namaFile(t))}</title><style>@page{size:A4 ${land ? 'landscape' : 'portrait'};margin:12mm 12mm 14mm}
       body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#000;margin:0}h4{text-align:center;margin:0 0 2px;font-size:${fsJ}pt}h4+h4{font-weight:bold;font-size:${fsJ - 0.5}pt}
       table{border-collapse:collapse;width:100%;margin-top:10px;font-size:${fsT}pt}th,td{border:1px solid #000;padding:3px 5px;vertical-align:top;white-space:pre-line}th{background:#E8E8E8;text-align:center;vertical-align:middle;padding-top:.5em;padding-bottom:.5em;line-height:1.25}tr.no th{padding-top:1px;padding-bottom:1px;line-height:1.1;font-size:.9em}td.n{text-align:right}thead{display:table-header-group}tr{page-break-inside:avoid}
-      .sp{height:22px}tr,h4{page-break-after:auto}h4{page-break-after:avoid}.kop{display:block;width:100%;height:auto;margin:0 0 14px}td:empty::after{content:"\\00a0"}.ft{margin-top:10px;white-space:pre-line;font-size:${fsT}pt}.ttd{font-size:${fsS}pt;margin:${pos};margin-top:calc(24px + ${num(t.ttdY)}mm);position:relative;left:${num(t.ttdX)}mm;width:max-content;min-width:62mm;max-width:100%;text-align:${TTD_AL.includes(t.ttdAlign) ? t.ttdAlign : 'center'};line-height:1.45;page-break-inside:avoid}
+      .sp{height:22px}${num(t.rowH) ? `tbody td{height:${num(t.rowH)}mm;vertical-align:middle}` : ''}@media screen{tbody td.rh{cursor:row-resize}body.rh-on{cursor:row-resize;user-select:none}}tr,h4{page-break-after:auto}h4{page-break-after:avoid}.kop{display:block;width:100%;height:auto;margin:0 0 14px}td:empty::after{content:"\\00a0"}.ft{margin-top:10px;white-space:pre-line;font-size:${fsT}pt}.ttd{font-size:${fsS}pt;margin:${pos};margin-top:calc(24px + ${num(t.ttdY)}mm);position:relative;left:${num(t.ttdX)}mm;width:max-content;min-width:62mm;max-width:100%;text-align:${TTD_AL.includes(t.ttdAlign) ? t.ttdAlign : 'center'};line-height:1.45;page-break-inside:avoid}
       @media screen{.ttd.mv{cursor:move;border-radius:4px}.ttd.mv:hover{outline:2px dashed #93C5FD;outline-offset:4px}.ttd.drag{outline:2px solid #2F80D8;outline-offset:4px;background:#F5F9FF;user-select:none}.ttd[contenteditable]{outline:2px dashed #2F80D8;outline-offset:4px;background:#F5F9FF;cursor:text}.ttd[contenteditable]:focus{outline-style:solid}}</style></head><body>
       ${land ? '' : `<img class="kop" src="${esc(new URL('assets/img/kop-dlh.png', location.href).href)}" alt="Kop Dinas Lingkungan Hidup Kabupaten Bengkalis">`}${(t.parts || [t]).map((p, i) => `${i ? '<div class="sp"></div>' : ''}${(p.judul || []).map((x) => `<h4>${esc(yrTxt(x, p.tahun))}</h4>`).join('')}${tableHtml(p)}${(p.foot || []).length ? `<div class="ft">${p.foot.map(esc).join('\n')}</div>` : ''}`).join('')}<div class="ttd">${t.ttd ? cleanTtd(t.ttd).replace(/(\.{3,}\s*)20\d\d\b/, '$1' + t.tahun) : ttdHtml(t.tahun)}</div></body></html>`;
   };
@@ -360,6 +360,7 @@
     const ed = EP.canEdit(), sub = () => `Tahun ${t.tahun} · A4 ${orientOf(t) === 'landscape' ? 'mendatar' : 'tegak'}`;
     const ctl = `<label>Kertas <select id="dvo-or"><option value="portrait">Tegak</option><option value="landscape">Mendatar</option></select></label>
       <label>Teks judul <select id="dvo-fj">${[9, 10, 11, 12, 13, 14, 16, 18].map((v) => `<option value="${v}">${v} pt</option>`).join('')}</select></label>
+      <label>Tinggi baris <select id="dvo-rh"><option value="0">Otomatis</option>${[5, 6, 7, 8, 9, 10, 12, 14, 16, 20].map((v) => `<option value="${v}">${v} mm</option>`).join('')}</select></label>
       <label>Teks tabel <select id="dvo-ft">${[6, 7, 7.5, 8, 8.5, 9, 9.5, 10, 11, 12].map((v) => `<option value="${v}">${v} pt</option>`).join('')}</select></label>`;
     let editing = false, typed = false, tmr = 0, api;
     const persist = async (patch) => {
@@ -439,16 +440,34 @@
         d.addEventListener('mousemove', mv); d.addEventListener('mouseup', up);
       }, true);
     };
+    // tinggi baris data: seret garis bawah baris di pratinjau (berlaku untuk semua baris data)
+    const rowHook = () => {
+      const d = api.el.querySelector('#dv-if').contentDocument; if (!d || !ed || d._rh) return; d._rh = 1;
+      const mm = 96 / 25.4, near = (e, td) => { const r = td.getBoundingClientRect(); return r.bottom - e.clientY <= 4 * (parseFloat(d.body.style.zoom) || 1); };
+      d.addEventListener('mousemove', (e) => { if (d.body.classList.contains('rh-on')) return; const td = e.target.closest && e.target.closest('tbody td'); d.querySelectorAll('td.rh').forEach((x) => x !== td && x.classList.remove('rh')); if (td) td.classList.toggle('rh', near(e, td)); });
+      d.addEventListener('mousedown', (e) => {
+        const td = e.target.closest && e.target.closest('tbody td'); if (!td || e.button !== 0 || !near(e, td)) return; e.preventDefault(); e.stopPropagation();
+        const zm = parseFloat(d.body.style.zoom) || 1, y0 = e.clientY, h0 = td.parentElement.getBoundingClientRect().height / zm / mm;
+        let H = h0; d.body.classList.add('rh-on');
+        let st = d.getElementById('rh-live'); if (!st) { st = d.createElement('style'); st.id = 'rh-live'; d.head.appendChild(st); }
+        const mv = (ev) => { H = Math.max(4, Math.min(40, Math.round((h0 + (ev.clientY - y0) / zm / mm) * 2) / 2)); st.textContent = `tbody td{height:${H}mm;vertical-align:middle}`; };
+        const up = () => { d.removeEventListener('mousemove', mv); d.removeEventListener('mouseup', up); d.body.classList.remove('rh-on'); if (Math.abs(H - h0) >= 0.5) { persist({ rowH: H }); if (api._rhSel) api._rhSel(); } };
+        d.addEventListener('mousemove', mv); d.addEventListener('mouseup', up);
+      }, true);
+    };
     const reload = () => { api.set(docHtml(t)); api.sub(sub()); };
     api = EP.docViewer({ title: t.parts ? t.fname : (t.kode ? 'Tabel ' + t.kode : t.sheet) + ' · ' + namaOf({ judul: t.judul.join(' · '), sheet: t.sheet }).slice(0, 80), sub: sub(), controls: ctl, render: () => docHtml(t), fileName: () => namaFile(t), onXls: () => exportXlsx(t),
       onMount: (a) => {
         const $ = (q) => a.el.querySelector(q);
-        a.el.querySelector('#dv-if').addEventListener('load', () => { hook(); colHook(); });
+        a.el.querySelector('#dv-if').addEventListener('load', () => { hook(); colHook(); rowHook(); });
         $('#dvo-or').value = orientOf(t);
         $('#dvo-or').onchange = (e) => { persist({ orient: e.target.value }); reload(); };
         $('#dvo-fj').value = String(num(t.fsJ) || 11); $('#dvo-ft').value = String(num(t.fsT) || 9);
         $('#dvo-fj').onchange = (e) => { persist({ fsJ: +e.target.value }); reload(); };
         $('#dvo-ft').onchange = (e) => { persist({ fsT: +e.target.value }); reload(); };
+        const rhSel = () => { const v = num(t.rowH), o = $('#dvo-rh'); if (v && ![...o.options].some((x) => +x.value === v)) o.insertAdjacentHTML('beforeend', `<option value="${v}">${v} mm</option>`); o.value = String(v || 0); };
+        rhSel(); a._rhSel = rhSel;
+        $('#dvo-rh').onchange = (e) => { persist({ rowH: +e.target.value || null }); reload(); };
         if (!ed) return;
       } });
     return api;
@@ -1036,7 +1055,7 @@
       const grid = head.concat(rows.map((r) => r.map((x) => { const o = { v: x.v }; if (x.c > 1) o.c = x.c; if (isNumTxt(x.v)) o.n = 1; return o; })));
       t.judul = t.judul.filter((x) => String(x).trim()); const data = { judul: t.judul, foot: t.foot, footEdited: true, head: head.length, grid };
       if (Array.isArray(t.colW) && t.colW.length === t.ncol) data.colW = t.colW;
-      ['orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY', 'fsJ', 'fsT', 'fsS', 'mode', 'fgrp'].forEach((k) => { if (t[k]) data[k] = t[k]; });
+      ['orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY', 'fsJ', 'fsT', 'fsS', 'mode', 'fgrp', 'rowH'].forEach((k) => { if (t[k]) data[k] = t[k]; });
       if (!rows.length) data.blank = { rows: Math.max(1, body.length), tpl: tplOf().map((x) => x.c || 1) };
       const { error } = await EP.sb.from(TB).update({ data, nrow: rows.length, ncol: t.ncol, updated_at: new Date().toISOString() }).eq('id', t.id);
       b.disabled = false;
