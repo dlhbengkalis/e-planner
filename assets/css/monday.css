@@ -1,0 +1,113 @@
+/* e-planner — tema bergaya monday.com (dimuat setelah app.css).
+   Ciri: font Figtree, latar abu-abu muda, navigasi putih, papan putih bersudut, tabel berkisi tipis
+   dengan strip warna grup di kiri, label status berwarna penuh, tombol biru #0073EA bersudut 4px. */
+:root{
+  --primary:#0073EA; --primary-2:#579BFC; --primary-ink:#0060B9; --primary-soft:#CCE5FF;
+  --bg:#F6F7FB; --surface:#FFFFFF; --ink:#323338; --ink-2:#4B4D57; --muted:#676879; --line:#D0D4E4; --line-2:#E6E9EF;
+  --ok:#00C875; --warn:#FDAB3D; --crit:#E2445C; --info:#579BFC;
+  --lv-sasaran_rpjmd:#676879; --lv-tujuan:#401694; --lv-sasaran:#0073EA; --lv-program:#00C875; --lv-kegiatan:#FDAB3D; --lv-subkegiatan:#A25DDC;
+  --radius:8px; --radius-sm:4px;
+  --shadow:0 1px 2px rgba(0,0,0,.04);
+  --font:"Figtree","Roboto",-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --m-hover:#F5F6F8; --m-sel:#CCE5FF; --m-grp:#579BFC;
+}
+body{font-family:var(--font);color:var(--ink);background:var(--bg);letter-spacing:0}
+h1,h2,h3{letter-spacing:0}
+a{color:var(--primary)}
+
+/* ---------- navigasi kiri: putih seperti monday ---------- */
+.side{background:#fff;color:var(--ink);border-right:1px solid var(--line-2);padding:16px 10px}
+.side .brand{color:var(--ink);font-weight:700}
+.side .brand-mark{background:conic-gradient(from 200deg,#FF3D57,#FFCB00,#00CA72,#0073EA,#A25DDC,#FF3D57);border-radius:8px}
+.nav-sec{color:#676879;font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:none;padding:16px 12px 6px}
+.nav a{color:var(--ink);font-weight:400;border-radius:4px;padding:8px 12px}
+.nav a svg{opacity:.75;color:#676879}
+.nav a:hover{background:#DCDFEC;color:var(--ink)}
+.nav a.active{background:var(--m-sel);color:var(--ink);font-weight:600}
+.nav a.active svg{color:var(--primary);opacity:1}
+.side .foot{color:#9699A6}
+.side-mini .nav-sec{border-top-color:var(--line-2)}
+.side-toggle{border-color:var(--line);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.side-toggle:hover{background:var(--primary);border-color:var(--primary)}
+
+/* ---------- bilah atas & area kerja ---------- */
+.top{background:#fff;border-bottom:1px solid var(--line-2);backdrop-filter:none;height:64px}
+.top h1{font-size:24px;font-weight:600;color:var(--ink)}
+.top .instansi{color:var(--muted)}
+.content{padding:20px 28px 40px}
+.avatar{background:#FDAB3D;color:#fff}
+.user-btn:hover,.icon-btn:hover{background:var(--m-hover)}
+.user-menu,.dd-menu{border-radius:8px;border-color:var(--line-2);box-shadow:0 6px 20px rgba(0,0,0,.15)}
+.user-menu button{border-radius:4px}
+.user-menu button:hover{background:var(--m-hover)}
+
+/* ---------- kartu = papan ---------- */
+.card,.md-card{border:1px solid var(--line-2);border-radius:8px;box-shadow:var(--shadow)}
+.card-h{border-bottom:1px solid var(--line-2);padding:14px 20px}
+.card-h h3{font-size:18px;font-weight:600;color:var(--ink)}
+.banner{border-radius:8px}
+
+/* ---------- tombol ---------- */
+.btn,.md-btn{border-radius:4px;font-weight:500;border-color:var(--line);color:var(--ink)}
+.btn:hover,.md-btn:hover{background:var(--m-hover)}
+.btn.primary,.md-btn.pri,.sp-primary{background:var(--primary);border-color:var(--primary);color:#fff;border-radius:4px;font-weight:500}
+.btn.primary:hover,.md-btn.pri:hover,.sp-primary:hover{background:var(--primary-ink);border-color:var(--primary-ink)}
+.md-btn.ol{border-color:var(--primary);color:var(--primary)}.md-btn.ol:hover{background:#E6F1FC}
+.btn.danger{color:var(--crit)}
+.btn.danger-solid,.btn.danger.solid{background:var(--crit);border-color:var(--crit);color:#fff}
+.sp-ab,.icon-btn{border-radius:4px}
+.sp-ab{border-color:var(--line-2);color:#676879}
+.sp-ab:hover{background:var(--m-hover);color:var(--primary)}
+.sp-ab.del:hover{color:var(--crit)}
+
+/* ---------- isian ---------- */
+.input,select.input,textarea.input,.md-in,.sp-search input{border:1px solid #C3C6D4;border-radius:4px}
+.input:hover,.md-in:hover{border-color:var(--ink)}
+.input:focus,.md-in:focus,.sp-search input:focus{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.field label{color:var(--ink);font-weight:500}
+
+/* ---------- tabel: kisi tipis + strip warna grup di kiri ---------- */
+.tbl,.sp-tbl,.sk-tbl{border-collapse:separate;border-spacing:0}
+.tbl th,.sp-tbl th,.sk-tbl th{background:#fff;color:var(--muted);font-weight:400;font-size:13px;text-transform:none;letter-spacing:0;border-bottom:1px solid var(--line-2);border-right:1px solid var(--line-2)}
+.tbl th:last-child,.sp-tbl th:last-child,.tbl td:last-child,.sp-tbl td:last-child{border-right:0}
+.tbl td,.sp-tbl td,.sk-tbl td{border-bottom:1px solid var(--line-2);border-right:1px solid var(--line-2);color:var(--ink)}
+.tbl tbody tr:hover td,.sp-tbl tbody tr:hover td,.sk-tbl tbody tr:hover td{background:var(--m-hover)}
+.tbl tbody tr td:first-child,.sp-tbl tbody tr td:first-child,.sk-tbl tbody tr td:first-child{box-shadow:inset 6px 0 0 var(--m-grp)}
+.tbl thead th:first-child,.sp-tbl thead tr:first-child th:first-child,.sk-tbl thead tr:first-child th:first-child{box-shadow:inset 6px 0 0 var(--m-grp);border-top-left-radius:8px}
+.tbl tfoot td,.sp-tbl tfoot td,.sk-tbl tfoot td{background:#fff;font-weight:600;border-top:1px solid var(--line)}
+.tbl tfoot td:first-child,.sp-tbl tfoot td:first-child,.sk-tbl tfoot td:first-child{box-shadow:none}
+.sp-tbl tr.sel td,.sp-tbl tr.hv td{background:#E6F1FC}
+.tbl-wrap,.sp-wrap,.sk-wrap{border-radius:8px}
+.sk-wrap{border-color:var(--line-2)}
+.re-empty{color:var(--muted)}
+
+/* level/status: label berwarna penuh ala kolom Status monday */
+.md-pill{background:var(--c);color:#fff;border-radius:4px;text-transform:none;letter-spacing:0;font-weight:500}
+.sp-mx .md-pill{font-size:10.5px;padding:1px 8px;line-height:1.5}
+.pill,.badge,.tag{border-radius:4px}
+
+/* ---------- pencarian & bilah alat ---------- */
+.sp-bar{padding:16px 20px 12px}
+.sp-search input{height:36px}
+.md-filter{gap:10px}
+.md-foot{color:var(--muted)}
+
+/* ---------- dialog ---------- */
+.modal{border-radius:8px;box-shadow:0 15px 50px rgba(0,0,0,.3)}
+.modal-h{border-bottom:1px solid var(--line-2);padding:18px 24px}
+.modal-h h3{font-size:20px;font-weight:600}
+.modal-f{border-top:1px solid var(--line-2)}
+
+/* ---------- pilihan tahun: tetap label hijau, dibuat lebih tipis ---------- */
+.yr-chip{border-radius:4px;border-color:#00C875;background:#E5F9F0;color:#037F4C}
+.yr-chip select{color:#037F4C}
+.per-add{border-radius:4px}
+
+/* ---------- menu Realisasi & RKA (warna biru lama → biru monday) ---------- */
+.sk-pick{border-color:#A9CFF7;background:#E6F1FC;color:var(--primary-ink);border-radius:4px}
+.sk-nav,.sk-ed{border-radius:4px}
+.sk-ed{border-color:#A9CFF7;background:#E6F1FC;color:var(--primary)}
+
+/* ---------- halaman masuk ---------- */
+.login-hero{background:linear-gradient(135deg,#6161FF 0%,#0073EA 55%,#00CA72 130%)}
+.login-hero .brand-mark{background:rgba(255,255,255,.2)}
