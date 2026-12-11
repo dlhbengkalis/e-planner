@@ -515,13 +515,13 @@
 
   // ===== halaman input data (lembar dokumen + panel aksi di kanan) =====
   const CSS_IN = `<style>
-  .dti{background:#EEF1F6;border-radius:20px;padding:22px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}
+  .dti{background:#EEF1F6;border-radius:20px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}
   @media (max-width:1100px){.dti{grid-template-columns:1fr}.dti-side{position:static!important;order:-1}}
   .dti-top{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
   .dti-top .btn{height:34px;border-radius:8px;font-weight:600}
   .dti-top .dti-yr{margin-left:6px}
   .dti-top .crumb{font-size:12.5px;color:var(--ink-3,#64748B)}
-  .dti-doc{position:relative;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.06);padding:44px 34px 30px;margin-top:22px;min-width:0}
+  .dti-doc{position:relative;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.06);padding:40px 22px 26px;margin-top:22px;min-width:0}
   .dti-badge{position:absolute;top:-24px;left:50%;transform:translateX(-50%);width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(15,23,42,.12);display:grid;place-items:center;color:#94A3B8}
   .dti-badge svg{width:20px;height:20px}
   .dti-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
@@ -539,7 +539,7 @@
   .dti .dt-jdl{margin:4px 0 0}.dti .dt-jdl div{font-size:13px;font-weight:600;color:#475569}.dti .dt-jdl div:first-child{font-size:13.5px;color:#1E293B}
   .dti-hr{border:0;border-top:1px solid #E5E9F0;margin:20px 0}
   .dti-lbl{font-size:12px;font-weight:600;color:#334155;margin:0 0 8px}
-  .dti-wrap{overflow:auto;max-height:calc(100vh - 300px);margin:0 -6px}
+  .dti-wrap{overflow-x:auto;margin:0 -6px}
   .dti table.dt-t{border-collapse:separate;border-spacing:6px;font-size:12.5px;min-width:100%}
   .dti .dt-t th,.dti .dt-t td{border:0!important}
   .dti .dt-t th{background:#fff;color:#475569;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;position:sticky;z-index:2;box-shadow:0 1px 0 #E5E9F0}
