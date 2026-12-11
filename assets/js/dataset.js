@@ -317,9 +317,7 @@
     if (!EP.docViewer) { const w = window.open('', '_blank'); w.document.write(docHtml(t)); w.document.close(); return; }
     const ed = EP.canEdit(), sub = () => `Tahun ${t.tahun} · A4 ${orientOf(t) === 'landscape' ? 'mendatar' : 'tegak'}`;
     const ctl = `<label>Kertas <select id="dvo-or"><option value="portrait">Tegak</option><option value="landscape">Mendatar</option></select></label>
-      ${ed ? `<label>Tanda tangan <select id="dvo-tp"><option value="kiri">Kiri</option><option value="tengah">Tengah</option><option value="kanan">Kanan</option></select></label>
-      <label>Rata teks <select id="dvo-al"><option value="left">Kiri</option><option value="center">Tengah</option><option value="right">Kanan</option></select></label>
-      <button class="dv-pill" id="dvo-et" style="height:34px;padding:0 14px;font-size:13px" title="Ubah teks tanda tangan langsung di halaman">${EP.icon('edit')} Edit teks TTD</button>
+      ${ed ? `<button class="dv-pill" id="dvo-et" style="height:34px;padding:0 14px;font-size:13px" title="Ubah teks tanda tangan langsung di halaman">${EP.icon('edit')} Edit teks TTD</button>
       <button class="dv-pill" id="dvo-rs" style="height:34px;padding:0 14px;font-size:13px;display:none" title="Kembalikan teks tanda tangan bawaan (dari data Pegawai)">Default</button>` : ''}`;
     let editing = false, typed = false, tmr = 0, api;
     const persist = async (patch) => {
@@ -372,10 +370,6 @@
         $('#dvo-or').value = orientOf(t);
         $('#dvo-or').onchange = (e) => { persist({ orient: e.target.value }); reload(); };
         if (!ed) return;
-        $('#dvo-tp').value = TTD_POS[t.ttdPos] ? t.ttdPos : 'kanan';
-        $('#dvo-tp').onchange = (e) => { persist({ ttdPos: e.target.value, ttdX: null, ttdY: null }); reload(); };
-        $('#dvo-al').value = TTD_AL.includes(t.ttdAlign) ? t.ttdAlign : 'center';
-        $('#dvo-al').onchange = (e) => { persist({ ttdAlign: e.target.value }); reload(); };
         const eb = $('#dvo-et'), rs = $('#dvo-rs');
         eb.onclick = () => {
           const d = $('#dv-if').contentDocument, el = d && d.querySelector('.ttd');
