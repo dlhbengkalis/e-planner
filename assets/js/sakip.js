@@ -173,6 +173,7 @@
       const st = `<style>.rf td,.rf th{padding:5px 8px;border-bottom:1px solid var(--line-2)}.rf th{background:#F8FAFC;font-size:12.5px;color:#475569;text-align:right;font-weight:600}.rf th:first-child{text-align:left}.rf td{text-align:right}.rf td:first-child{text-align:left}
         .rf input{width:100%;text-align:right;height:34px}.rf tr.cur td{background:#FEF3C7;color:#92400E}.rf tr.cur input{border-color:#F59E0B}
         .rf tr.a td{background:#EFF6FF;color:#1D4ED8;font-weight:700}.rf tr.re td{background:#F0FDF4;color:#15803D;font-weight:700}.rf tr.si td{background:#FEF2F2;color:#B91C1C;font-weight:700}</style>`;
+      const lp0 = EP.kin && EP.kin.K.lppd ? EP.kin.K.lppd.find((x) => +x.tahun === +y && +x.node_id === s.id) : null, an0 = (lp0 && lp0.d) || {};
       const m = EP.modal({
         title: 'Realisasi Fisik dan Keuangan', size: 'lg',
         body: `${st}<div style="margin-bottom:10px;font-size:13px"><b>${esc(nm(s))}</b> <span class="muted">${esc(s.kode || '')}</span></div>
@@ -182,6 +183,8 @@
           <tr class="re"><td>Realisasi</td><td id="rf-rf"></td><td id="rf-rk"></td><td id="rf-pf"></td><td id="rf-pk"></td></tr>
           <tr class="si"><td>Sisa</td><td id="rf-sf"></td><td id="rf-sk"></td><td></td><td></td></tr></tbody></table>
           <p class="muted" style="font-size:12.5px;margin:8px 0 0">Isi realisasi masing-masing triwulan (bukan kumulatif); persentase dihitung kumulatif. ${i ? '' : 'Sub kegiatan ini belum memiliki indikator, sehingga realisasi fisik tidak dapat diisi.'}</p>
+          <div class="grid2" style="margin-top:12px"><div class="field"><label>Penyebab keberhasilan / kegagalan</label><textarea class="input" id="ra-sb" rows="4"${dis}>${esc(an0.masalah || '')}</textarea></div>
+            <div class="field"><label>Alternatif solusi / upaya tindak lanjut</label><textarea class="input" id="ra-so" rows="4"${dis}>${esc(an0.solusi || '')}</textarea></div></div>
           <div class="err" id="ra-e"></div>`,
         foot: '',
         onMount: (mm) => {
@@ -212,6 +215,13 @@
                 const k = TW[x];
                 if (Kk[x] == null) await saveCell(y, 'n', s.id, 'r', k, ''); else { ck += Kk[x]; await saveCell(y, 'n', s.id, 'r', k, String(Math.round(ck))); }
                 if (i) { if (F[x] == null) await saveCell(y, 'i', i.id, 'r', k, ''); else { cf += F[x]; await saveCell(y, 'i', i.id, 'r', k, String(Math.round(cf * 100) / 100).replace('.', ',')); } }
+              }
+              const sb = $('#ra-sb').value.trim(), so = $('#ra-so').value.trim();
+              if (sb !== (an0.masalah || '') || so !== (an0.solusi || '')) {
+                const { data: ex } = await EP.sb.from('ep_lppd').select('d').eq('tahun', +y).eq('node_id', s.id).maybeSingle();
+                const d = Object.assign({}, (ex && ex.d) || an0, { masalah: sb, solusi: so });
+                const { error: le } = await EP.sb.from('ep_lppd').upsert({ tahun: +y, node_id: s.id, d, updated_at: new Date().toISOString() }); if (le) throw new Error(le.message);
+                if (EP.kin && EP.kin.K.lppd) { const L = EP.kin.K.lppd, j = L.findIndex((x) => +x.tahun === +y && +x.node_id === s.id); if (j >= 0) L[j].d = d; else L.push({ tahun: +y, node_id: s.id, d }); }
               }
               mm.close(); EP.toast('Realisasi tersimpan'); drawRea();
             } catch (err) { $('#ra-e').textContent = err.message; ok.disabled = false; }
