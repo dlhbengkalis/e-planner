@@ -237,10 +237,6 @@ body:has(#nav a.active[data-path="rka"]) .sk-ed:hover{background:#DDD6FE!importa
 .lh-dep{left:8%;top:66%;width:30%;padding:14px 16px}.lh-dep svg{display:block;width:100%;margin-top:12px;background:#F8F7FC;border-radius:10px}
 @media (max-width:980px){.login{grid-template-columns:1fr}.login-hero{display:none}.login-card{min-height:auto}}
 
-/* Halaman masuk: panel kanan biru dengan ilustrasi aplikasi (pengganti kartu-kartu ungu) */
-.login-hero{background:#0B4A8E!important;display:flex!important;align-items:center;justify-content:center}
-.login-hero::before,.login-hero::after{content:"";display:block!important;position:absolute;border-radius:120px 120px 0 0;background:rgba(255,255,255,.05);pointer-events:none;width:140px;height:72%;bottom:0}
-.login-hero::before{left:-30px}.login-hero::after{right:-30px}
 .lh-art{position:relative;width:min(520px,100%);height:300px;z-index:1}
 .la-main{position:absolute;left:54%;top:46px;transform:translateX(-50%);width:76%;background:#fff;border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.28);padding:0 0 10px;overflow:hidden}
 .la-bar{display:flex;align-items:center;gap:5px;padding:8px 10px;background:#F1F4F9;border-bottom:1px solid #E3E8F0;font-size:10px;color:#5B6B82;text-align:left}
@@ -251,5 +247,14 @@ body:has(#nav a.active[data-path="rka"]) .sk-ed:hover{background:#DDD6FE!importa
 .la-c1{left:-4%;top:-6px}.la-v{font-size:13px;font-weight:700;margin-top:5px}.la-v em{color:#16A34A;font-style:normal;font-size:10px}
 .la-c2{right:0;bottom:0;width:170px}.la-bars{display:flex;align-items:flex-end;gap:5px;height:46px;margin-top:6px}.la-bars i{flex:1;background:linear-gradient(#0B4A8E 0 55%,#F2A33A 55%);border-radius:2px 2px 0 0}
 .la-c3{left:4%;bottom:14px}.la-lines i{display:block;height:5px;border-radius:3px;background:#DCE4EF;margin-top:6px}
-
-.login-hero .lh-art{transform-origin:center}@media (min-width:1300px){.login-hero .lh-art{transform:scale(1.15)}}@media (min-width:1700px){.login-hero .lh-art{transform:scale(1.35)}}
+/* Halaman masuk: kartu ilustrasi biru (Pohon Kinerja + Capaian, PK, Renja & RKA) di panel ungu */
+.lh-photo.lh-blue{left:3%;top:15%;width:56%;aspect-ratio:520/340;padding:10px;box-sizing:border-box}
+.lh-blue .lh-art{position:absolute;inset:10px;width:auto;height:auto;background:#0B4A8E;border-radius:16px;overflow:hidden}
+.lh-blue .la-main{top:20%;width:58%;left:50%}
+.lh-blue .la-card{transform:scale(.7)}
+.lh-blue .la-c1{left:2%;top:4%;transform-origin:left top}
+.lh-blue .la-c2{right:2%;bottom:6%;transform-origin:right bottom}
+.lh-blue .la-c3{left:3%;bottom:6%;transform-origin:left bottom}
+.lh-ask{left:62%!important;top:7%!important;width:30%!important}
+.lh-plan{top:50%!important;left:44%!important}
+.lh-dep{top:66%!important}
