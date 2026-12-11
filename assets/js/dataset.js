@@ -799,7 +799,15 @@
       e.title = n > 0 ? 'Data tahun ' + t.tahun + ' sudah diinput — klik untuk memilih tahun lain' : 'Data tahun ' + t.tahun + ' belum diinput — klik untuk memilih tahun lain';
     };
     yrPaint(t.nrow || 0);
-    pn.querySelector('#dt-ys').onchange = async (e) => { const ny = e.target.value; if (!(await leave(() => { EP.state.year = ny; const ys = document.getElementById('year-sel'); if (ys && [...ys.options].some((o) => o.value === ny)) ys.value = ny; openInput(mid, view, ny); }))) e.target.value = String(t.tahun); };
+    // tahun diganti (dari pilihan di form atau pilihan tahun di bagian atas aplikasi): tetap di form ini
+    const switchYear = async (ny) => {
+      if (ny === String(t.tahun)) return true;
+      const ok = await leave(() => { EP.state.year = ny; if (EP.buildModel) EP.buildModel(); const ys = document.getElementById('year-sel'); if (ys && [...ys.options].some((o) => o.value === ny)) ys.value = ny; openInput(mid, view, ny); });
+      if (!ok) { pn.querySelector('#dt-ys').value = String(t.tahun); const ys = document.getElementById('year-sel'); if (ys) ys.value = String(t.tahun); }
+      return true;
+    };
+    EP.dtOnYear = (ny) => (pn.isConnected ? switchYear(String(ny)) : false);
+    pn.querySelector('#dt-ys').onchange = async (e) => { await switchYear(e.target.value); };
     const snap = () => { readBack(); return Object.assign({}, t, { grid: head.concat(body.map((r) => r.map((x) => ({ v: x.v, c: x.c })))) }); };
     pn.querySelector('#dt-pv').onclick = () => preview(snap(), (patch) => { readBack(); Object.assign(t, patch); Object.keys(patch).forEach((k) => { if (patch[k] == null) delete t[k]; }); if (patch.colW) paint(); });
     pn.querySelector('#dt-xls').onclick = () => exportXlsx(snap());

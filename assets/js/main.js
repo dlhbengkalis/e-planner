@@ -211,7 +211,10 @@
     if (act === 'pwd') EP.views.password();
   });
   document.addEventListener('click', () => akunMenu.classList.add('hidden'));
-  $('#year-sel').addEventListener('change', (e) => { const v = e.target.value, p = /-P$/.test(v); EP.state.year = p ? v.slice(0, -2) : v; EP.state.per = p ? 'P' : ''; EP.buildModel(); route(); });
+  $('#year-sel').addEventListener('change', async (e) => { const v = e.target.value, p = /-P$/.test(v);
+    // form input Data terbuka: ganti tahun di dalam form, tidak keluar ke daftar
+    if (!p && EP.state.route === 'data' && EP.dtOnYear && (await EP.dtOnYear(v))) return;
+    EP.state.year = p ? v.slice(0, -2) : v; EP.state.per = p ? 'P' : ''; EP.buildModel(); route(); });
   $('#per-add').addEventListener('click', (e) => { e.preventDefault(); perDialog(); });
   $('#user-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#user-menu').classList.toggle('hidden'); });
   document.addEventListener('click', () => $('#user-menu').classList.add('hidden'));
