@@ -83,15 +83,15 @@
       const t = i && num((i.targets || {})[y]), r = i && indReal(i, y), c = t && r != null ? (r / t) * 100 : null;
       return `<tr class="kp-${lv}">${ix === 0 ? `<td rowspan="${inds.length}" class="kp-u">${EP.pill(lv)} <span class="muted" style="font-size:11px">${esc(n.kode || '')}</span><div>${esc(n.nomenklatur || n.kinerja || '')}</div></td>` : ''}
         <td>${i ? esc(i.nama) : '<span class="muted">—</span>'}</td><td>${i ? esc(i.satuan || '') : ''}</td><td class="r">${nf(t)}</td>
-        <td class="r">${i && ed ? `<input class="kn-rin" data-ind="${i.id}" value="${r == null ? '' : String(r).replace('.', ',')}" inputmode="decimal" title="Realisasi akhir tahun (TW IV)">` : nf(r)}</td><td class="r">${pf(c)}${i ? bar(c) : ''}</td>
-        ${ix === 0 ? `<td rowspan="${inds.length}" class="r">${rp(m.p)}</td><td rowspan="${inds.length}" class="r">${rp(m.r)}</td><td rowspan="${inds.length}" class="r">${pf(m.ser)}</td>` : ''}</tr>`;
+        <td class="r">${nf(r)}</td><td class="r">${pf(c)}${i ? bar(c) : ''}</td>
+        ${ix === 0 ? `<td rowspan="${inds.length}" class="r">${rp(m.p)}</td><td rowspan="${inds.length}" class="r">${rp(m.r)}</td><td rowspan="${inds.length}" class="r">${pf(m.ser)}</td>` : ''}${ed ? `<td class="c">${i ? `<button class="sp-ab" data-ei="${i.id}" title="Edit target & realisasi indikator">${EP.icon('edit')}</button>` : ''}</td>` : ''}</tr>`;
     }).join('');
   };
   const progTable = (k, y, ed, deep) => {
     const T = progTree(k, y);
     if (!T.length) return '<p class="muted" style="font-size:12.5px">Belum ada sub kegiatan pendukung — pilih lewat Edit IKU.</p>';
     const body = T.map((pe) => indRows(pe.n, y, 'program', pe.m, ed) + pe.kegs.map((ke) => (ke.n ? indRows(ke.n, y, 'kegiatan', ke.m, ed) : '') + (deep ? ke.subs.map((n) => indRows(n, y, 'subkegiatan', { p: paguOf(n, y), r: reaRp(n, y) || 0, ser: paguOf(n, y) ? ((reaRp(n, y) || 0) / paguOf(n, y)) * 100 : null }, ed)).join('') : '')).join('')).join('');
-    return `<table class="kn-sm kn-pk"><thead><tr><th style="width:30%">Program / Kegiatan${deep ? ' / Sub Kegiatan' : ''}</th><th>Indikator (outcome/output)</th><th>Satuan</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th><th class="r">Anggaran (Rp)</th><th class="r">Realisasi (Rp)</th><th class="r">Serapan</th></tr></thead><tbody>${body}</tbody></table>`;
+    return `<table class="kn-sm kn-pk"><thead><tr><th style="width:30%">Program / Kegiatan${deep ? ' / Sub Kegiatan' : ''}</th><th>Indikator (outcome/output)</th><th>Satuan</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th><th class="r">Anggaran (Rp)</th><th class="r">Realisasi (Rp)</th><th class="r">Serapan</th>${ed ? '<th></th>' : ''}</tr></thead><tbody>${body}</tbody></table>`;
   };
   // simpan realisasi indikator program/kegiatan/sub kegiatan ke data menu Realisasi (TW IV = akhir tahun)
   const saveInd = async (root, y) => {
@@ -106,6 +106,52 @@
     }
     return n;
   };
+
+  // edit per baris: target/realisasi/standar IKU satu tahun
+  function editYear(k, t, after) {
+    const val = (o) => ((k[o] || {})[t] != null ? String(k[o][t]).replace('.', ',') : '');
+    const cas = (indOf(k) && num((indOf(k).targets || {})[t])) ?? null;
+    EP.modal({
+      title: `${k.kode} · ${k.indikator} · ${t}`, size: 'sm',
+      body: `<div class="field"><label>Target ${esc(t)} (${esc(k.satuan)})</label><input class="input" id="ey-t" value="${val('target')}" inputmode="decimal" placeholder="${cas != null ? 'kosong = dari Cascading: ' + nf(cas) : ''}"></div>
+        <div class="field"><label>Realisasi ${esc(t)}</label><input class="input" id="ey-r" value="${val('realisasi')}" inputmode="decimal" placeholder="${Object.keys(k.komposit || {}).length ? 'kosong = dihitung dari komponen' : ''}"></div>
+        <div class="field"><label>Standar nasional ${esc(t)}</label><input class="input" id="ey-s" value="${val('standar')}" inputmode="decimal"></div><div class="err" id="ey-e"></div>`,
+      foot: '<button class="btn" data-close>Batal</button><button class="btn primary" id="ey-ok">Simpan</button>',
+      onMount: (m) => {
+        m.el.querySelector('#ey-ok').onclick = async () => {
+          const set = (o, id) => { const v = num(m.el.querySelector(id).value), x = Object.assign({}, k[o] || {}); if (v == null) delete x[t]; else x[t] = v; return x; };
+          try { await q(EP.sb.from('ep_iku').update({ target: set('target', '#ey-t'), realisasi: set('realisasi', '#ey-r'), standar: set('standar', '#ey-s'), updated_at: new Date().toISOString() }).eq('id', k.id)); m.close(); EP.toast('Tersimpan'); await loadK(); after && after(); }
+          catch (e) { m.el.querySelector('#ey-e').textContent = e.message; }
+        };
+      }
+    });
+  }
+  // edit per baris: target (Cascading) & realisasi (menu Realisasi, TW IV) indikator program/kegiatan/sub kegiatan
+  function editInd(id, y, after) {
+    const i = (EP.state.ind || []).find((x) => x.id === id); if (!i) return;
+    const n = EP.model.byId.get(i.node_id), t = (i.targets || {})[y], r = indReal(i, y);
+    EP.modal({
+      title: `Indikator ${n ? EP.LEVEL_LABEL[n.level] : ''} · ${y}`, size: 'sm',
+      body: `<p style="margin:0 0 10px;font-size:13px"><b>${esc(n ? n.nomenklatur || '' : '')}</b><br>${esc(i.nama)} (${esc(i.satuan || '')})</p>
+        <div class="field"><label>Target ${esc(y)} <span class="muted">(disimpan ke Cascading)</span></label><input class="input" id="ei-t" value="${esc(t == null ? '' : t)}" inputmode="decimal"></div>
+        <div class="field"><label>Realisasi ${esc(y)} <span class="muted">(disimpan ke menu Realisasi, TW IV)</span></label><input class="input" id="ei-r" value="${r == null ? '' : String(r).replace('.', ',')}" inputmode="decimal"></div><div class="err" id="ei-e"></div>`,
+      foot: '<button class="btn" data-close>Batal</button><button class="btn primary" id="ei-ok">Simpan</button>',
+      onMount: (m) => {
+        m.el.querySelector('#ei-ok').onclick = async () => {
+          const b = m.el.querySelector('#ei-ok'); b.disabled = true;
+          try {
+            const tv = m.el.querySelector('#ei-t').value.trim(), rv = num(m.el.querySelector('#ei-r').value);
+            if (tv !== String(t == null ? '' : t)) { const tg = Object.assign({}, i.targets || {}); if (tv) tg[y] = tv; else delete tg[y]; await q(EP.sb.from('ep_indikator').update({ targets: tg }).eq('id', i.id)); i.targets = tg; }
+            if (rv !== r) {
+              const s = sakipOf(y, (x) => +x.ind_id === i.id), rr = Object.assign({}, (s && s.r) || {}); if (rv == null) delete rr['4']; else rr['4'] = String(rv);
+              if (s) await q(EP.sb.from('ep_sakip').update({ r: rr }).eq('tahun', +y).eq('ind_id', i.id)); else await q(EP.sb.from('ep_sakip').insert({ tahun: +y, ind_id: i.id, t: {}, r: rr }));
+            }
+            m.close(); EP.toast('Tersimpan'); await loadK(); after && after();
+          } catch (e) { m.el.querySelector('#ei-e').textContent = e.message; b.disabled = false; }
+        };
+      }
+    });
+  }
 
   /* ---------- tampilan kecil ---------- */
   const lbl = (t, c) => `<span class="kn-st" style="background:${c}">${esc(t)}</span>`;
@@ -198,15 +244,6 @@
         <div class="sp-wrap" style="margin:0 20px 16px"><table class="sp-tbl kn-tbl"><thead><tr><th>Kode</th><th>Indikator Kinerja</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th><th class="c">Status</th><th class="c">Tren</th><th class="r">Std. Nasional</th><th></th></tr></thead>
           <tbody>${rows || '<tr><td colspan="9" class="re-empty">Belum ada IKU. Klik “+ IKU”.</td></tr>'}</tbody></table></div>
         <p class="muted" style="font-size:12px;margin:-6px 20px 16px">Capaian = realisasi ÷ target × 100% (indikator “makin kecil makin baik”: target ÷ realisasi). Target kosong diambil dari indikator Cascading yang terhubung; anggaran dari Renja${pPer(y) ? '-P' : ''} dan realisasi dari menu Realisasi.</p></div>`;
-      if (!R.some((k) => k.id === +V.pk) && R.length) V.pk = (R.find((k) => !k.sub_all) || R[0]).id;
-      const opts = R.map((k) => `<option value="${k.id}"${+V.pk === k.id ? ' selected' : ''}>${esc(k.kode + ' · ' + k.indikator)}</option>`).join('');
-      const kk = R.find((k) => k.id === +V.pk);
-      main.insertAdjacentHTML('beforeend', `<div class="md-card" style="margin-top:14px"><div class="sp-bar"><b style="font-size:16px">Pengukuran Program &amp; Kegiatan Pendukung IKU</b><div class="grow" style="flex:1"></div>
-          <select class="md-in" id="kn-pk" style="width:auto;max-width:420px">${opts}</select>${ed ? '<button class="md-btn pri" id="kn-pks">Simpan realisasi</button>' : ''}</div>
-        <div style="margin:0 20px 16px;overflow:auto">${kk ? progTable(kk, y, ed, !kk.sub_all) : ''}</div>
-        <p class="muted" style="font-size:12px;margin:-6px 20px 16px">Program, kegiatan, dan sub kegiatan dirunut dari sub kegiatan pendukung IKU (Cascading/Renja). Target indikator dari Cascading; anggaran = jumlah pagu sub kegiatan pendukung; realisasi indikator & anggaran dari menu Realisasi${ed ? ' — realisasi indikator bisa diisi di sini (disimpan sebagai capaian akhir tahun/TW IV)' : ''}.</p></div>`);
-      main.querySelector('#kn-pk').onchange = (e) => { V.pk = +e.target.value; draw(); };
-      const pks = main.querySelector('#kn-pks'); if (pks) pks.onclick = async () => { pks.disabled = true; try { const n = await saveInd(main, y); if (n) await loadK(); EP.toast(n ? `${n} realisasi indikator disimpan` : 'Tidak ada perubahan'); draw(); } catch (e) { EP.toast(e.message, true); pks.disabled = false; } };
       main.querySelector('#kn-prt').onclick = () => EP.cetakPreview ? EP.cetakPreview('pengukuran') : null;
       const add = main.querySelector('#kn-add'); if (add) add.onclick = () => editIku(null);
       main.querySelector('tbody').addEventListener('click', (e) => { const a = e.target.closest('[data-an]'), b = e.target.closest('[data-ed]'); if (a) { V.sel = +a.dataset.an; drawPanel(); } if (b) editIku(K.rows.find((k) => k.id === +b.dataset.ed)); });
@@ -225,40 +262,41 @@
       const ind = indOf(k);
       const sgn = (v) => (v == null ? '-' : (v >= 0 ? '▲ ' : '▼ ') + nf(Math.abs(v)));
       panel.innerHTML = `<div class="card-h"><h3 style="margin:0">${esc(k.kode)} · ${esc(k.indikator)} · ${esc(y)}</h3><div class="spacer"></div>
-          <button class="btn sm green" id="kp-x">← Kembali</button>${ed ? `<button class="btn sm" id="kp-ed" style="margin-left:8px">${EP.icon('edit')} Edit IKU</button><button class="btn sm primary" id="kp-sv" style="margin-left:8px">Simpan analisis</button>` : ''}</div>
+          <button class="btn sm green" id="kp-x">← Kembali</button>${ed ? `<button class="btn sm primary" id="kp-sv" style="margin-left:8px">Simpan analisis</button>` : ''}</div>
         <div class="card-b" style="overflow:auto">
           <div class="kn-note">${k.rpjmd ? `<b>Keterkaitan RPJMD:</b> ${esc(k.rpjmd)}<br>` : ''}${k.tujuan && k.jenis !== 'tujuan' ? `<b>Tujuan:</b> ${esc(k.tujuan)}<br>` : ''}<b>${esc(k.jenis === 'tujuan' ? 'Tujuan' : 'Sasaran strategis')}:</b> ${esc(k.sasaran)} · <b>${esc(k.kategori || 'IKU')}</b> berlaku ${esc(k.berlaku_dari)}–${esc(k.berlaku_sampai)}<br><b>Formulasi:</b> ${esc(k.formula || '-')} · <b>Sumber data:</b> ${esc(k.sumber || '-')}${ind ? `<br><b>Terhubung ke Cascading:</b> ${esc(ind.nama)}` : ''}</div>
           <div class="kn-sec">a) Target dan realisasi kinerja tahun ${esc(y)}</div>
-          <table class="kn-sm"><thead><tr><th>Indikator</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Selisih</th><th class="r">Capaian</th><th>Status</th><th>Predikat</th></tr></thead>
-            <tbody><tr><td>${esc(k.indikator)} (${esc(k.satuan)})</td><td class="r">${nf(T)}</td><td class="r"><b>${nf(Rl)}</b></td><td class="r">${sgn(sel)}</td><td class="r">${pf(c)}</td><td>${lbl(st, sc)}</td><td>${pr}</td></tr></tbody></table>
+          <table class="kn-sm"><thead><tr><th>Indikator</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Selisih</th><th class="r">Capaian</th><th>Status</th><th>Predikat</th>${ed ? '<th></th>' : ''}</tr></thead>
+            <tbody><tr><td>${esc(k.indikator)} (${esc(k.satuan)})</td><td class="r">${nf(T)}</td><td class="r"><b>${nf(Rl)}</b></td><td class="r">${sgn(sel)}</td><td class="r">${pf(c)}</td><td>${lbl(st, sc)}</td><td>${pr}</td>${ed ? `<td class="c" style="width:40px"><button class="sp-ab" data-ey="${esc(y)}" title="Edit target, realisasi & standar">${EP.icon('edit')}</button></td>` : ''}</tr></tbody></table>
           <div class="kn-sec">b) Perbandingan dengan tahun-tahun sebelumnya</div>
           ${chart(k, y)}
-          <table class="kn-sm"><thead><tr><th>Tahun</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th></tr></thead>
-            <tbody>${hist.map((t) => `<tr><td>${t}</td><td class="r">${nf(tgt(k, t))}</td><td class="r">${nf(real(k, t))}</td><td class="r">${pf(cap(k, t))}</td></tr>`).join('')}</tbody>
-            ${prev ? `<tfoot><tr><td>Perubahan ${prev}→${esc(y)}</td><td></td><td class="r">${sgn(Rl != null ? Rl - real(k, prev) : null)}</td><td class="r">${c != null && cap(k, prev) != null ? sgn(c - cap(k, prev)) + ' %' : '-'}</td></tr></tfoot>` : ''}</table>
+          <table class="kn-sm"><thead><tr><th>Tahun</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th>${ed ? '<th></th>' : ''}</tr></thead>
+            <tbody>${hist.map((t) => `<tr><td>${t}</td><td class="r">${nf(tgt(k, t))}</td><td class="r">${nf(real(k, t))}</td><td class="r">${pf(cap(k, t))}</td>${ed ? `<td class="c" style="width:40px"><button class="sp-ab" data-ey="${t}" title="Edit target, realisasi & standar">${EP.icon('edit')}</button></td>` : ''}</tr>`).join('')}</tbody>
+            ${prev ? `<tfoot><tr><td>Perubahan ${prev}→${esc(y)}</td><td></td><td class="r">${sgn(Rl != null ? Rl - real(k, prev) : null)}</td><td class="r">${c != null && cap(k, prev) != null ? sgn(c - cap(k, prev)) + ' %' : '-'}</td>${ed ? '<td></td>' : ''}</tr></tfoot>` : ''}</table>
           <div class="kn-sec">c) Perbandingan dengan target jangka menengah (Renstra)</div>
-          <table class="kn-sm"><thead><tr><th>Target akhir Renstra${re ? ' ' + re : ''}</th><th class="r">Realisasi ${esc(y)}</th><th class="r">Selisih</th><th class="r">Capaian thd. target akhir</th></tr></thead>
-            <tbody><tr><td>${nf(re ? tgt(k, re) : null)}</td><td class="r">${nf(Rl)}</td><td class="r">${sgn(re && Rl != null ? Rl - tgt(k, re) : null)}</td><td class="r">${pf(re && Rl != null && tgt(k, re) ? (k.polaritas < 0 ? tgt(k, re) / Rl : Rl / tgt(k, re)) * 100 : null)}</td></tr></tbody></table>
+          <table class="kn-sm"><thead><tr><th>Target akhir Renstra${re ? ' ' + re : ''}</th><th class="r">Realisasi ${esc(y)}</th><th class="r">Selisih</th><th class="r">Capaian thd. target akhir</th>${ed ? '<th></th>' : ''}</tr></thead>
+            <tbody><tr><td>${nf(re ? tgt(k, re) : null)}</td><td class="r">${nf(Rl)}</td><td class="r">${sgn(re && Rl != null ? Rl - tgt(k, re) : null)}</td><td class="r">${pf(re && Rl != null && tgt(k, re) ? (k.polaritas < 0 ? tgt(k, re) / Rl : Rl / tgt(k, re)) * 100 : null)}</td>${ed ? `<td class="c" style="width:40px"><button class="sp-ab" data-ey="${re || esc(y)}" title="Edit target, realisasi & standar">${EP.icon('edit')}</button></td>` : ''}</tr></tbody></table>
           <div class="kn-sec">d) Perbandingan dengan standar nasional</div>
-          <table class="kn-sm"><thead><tr><th>Standar nasional ${esc(y)}</th><th class="r">Realisasi</th><th class="r">Selisih</th><th class="r">Capaian thd. standar</th></tr></thead>
-            <tbody><tr><td>${nf(sn)}</td><td class="r">${nf(Rl)}</td><td class="r">${sgn(sn != null && Rl != null ? Rl - sn : null)}</td><td class="r">${pf(sn && Rl != null ? (k.polaritas < 0 ? sn / Rl : Rl / sn) * 100 : null)}</td></tr></tbody></table>
+          <table class="kn-sm"><thead><tr><th>Standar nasional ${esc(y)}</th><th class="r">Realisasi</th><th class="r">Selisih</th><th class="r">Capaian thd. standar</th>${ed ? '<th></th>' : ''}</tr></thead>
+            <tbody><tr><td>${nf(sn)}</td><td class="r">${nf(Rl)}</td><td class="r">${sgn(sn != null && Rl != null ? Rl - sn : null)}</td><td class="r">${pf(sn && Rl != null ? (k.polaritas < 0 ? sn / Rl : Rl / sn) * 100 : null)}</td>${ed ? `<td class="c" style="width:40px"><button class="sp-ab" data-ey="${esc(y)}" title="Edit target, realisasi & standar">${EP.icon('edit')}</button></td>` : ''}</tr></tbody></table>
           <div class="kn-sec">e) Efisiensi penggunaan sumber daya (anggaran ${pPer(y) ? 'Renja-P' : 'Renja'} &amp; menu Realisasi)</div>
           <table class="kn-sm"><thead><tr><th>Sub kegiatan pendukung</th><th class="r">Anggaran (Rp)</th><th class="r">Realisasi (Rp)</th><th class="r">%</th></tr></thead>
             <tbody>${k.sub_all ? `<tr><td colspan="4" class="muted">Seluruh ${sp.rows.length} sub kegiatan OPD (indikator tujuan).</td></tr>` : sp.rows.map((x) => `<tr><td>${esc(x.n.nomenklatur || '')}<div class="muted" style="font-size:11px">${esc(x.n.kode || '')}</div></td><td class="r">${rp(x.p)}</td><td class="r">${rp(x.r)}</td><td class="r">${pf(x.pct)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Belum ada sub kegiatan pendukung — pilih lewat Edit IKU.</td></tr>'}</tbody>
             <tfoot><tr><td>Jumlah / serapan</td><td class="r">${rp(sp.P)}</td><td class="r">${rp(sp.R)}</td><td class="r">${pf(sp.ser)}</td></tr><tr><td>Capaian IKU</td><td></td><td></td><td class="r">${pf(c)}</td></tr><tr><td>Tingkat efisiensi (capaian ÷ serapan)</td><td></td><td></td><td class="r">${pf(sp.eff)}</td></tr></tfoot></table>
-          ${k.sub_all ? '' : `<div class="kn-sec">f) Output sub kegiatan penunjang</div>
-          <table class="kn-sm"><thead><tr><th>Sub kegiatan</th><th>Output</th><th>Satuan</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">%</th></tr></thead>
-            <tbody>${outs.map((o) => `<tr><td>${esc(o.n.nomenklatur || '')}</td><td>${esc(o.i.nama || '')}</td><td>${esc(o.i.satuan || '')}</td><td class="r">${nf(o.t)}</td><td class="r">${nf(o.r)}</td><td class="r">${pf(o.pct)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Belum ada indikator sub kegiatan.</td></tr>'}</tbody></table>`}
-          <div class="kn-sec">${k.sub_all ? 'f' : 'g'}) Pengukuran program &amp; kegiatan pendukung</div>
-          <div style="overflow:auto">${progTable(k, y, false, !k.sub_all)}</div>
-          <div class="kn-sec">${k.sub_all ? 'g' : 'h'}) Analisis penyebab keberhasilan/kegagalan &amp; alternatif solusi</div>
+          <div class="kn-sec">f) Pengukuran program &amp; kegiatan pendukung</div>
+          <div style="overflow:auto">${progTable(k, y, ed, !k.sub_all)}</div>
+          <div class="kn-sec">g) Analisis penyebab keberhasilan/kegagalan &amp; alternatif solusi</div>
           <div class="field"><label>Penyebab keberhasilan / kegagalan</label><textarea class="input" id="kp-sb" rows="4"${ed ? '' : ' readonly'}>${esc(an.sebab || '')}</textarea></div>
           <div class="field"><label>Alternatif solusi / upaya tindak lanjut</label><textarea class="input" id="kp-so" rows="4"${ed ? '' : ' readonly'}>${esc(an.solusi || '')}</textarea></div>
           <div class="err" id="kp-e"></div></div>`;
       const $ = (s) => panel.querySelector(s);
       $('#kp-x').onclick = () => { V.sel = null; drawPanel(); };
       if (!ed) return;
-      $('#kp-ed').onclick = () => editIku(k);
+      panel.querySelector('.card-b').addEventListener('click', (e) => {
+        const a = e.target.closest('[data-ey]'), b = e.target.closest('[data-ei]');
+        if (a) editYear(k, a.dataset.ey, () => { draw(); drawPanel(); });
+        if (b) editInd(+b.dataset.ei, y, () => { draw(); drawPanel(); });
+      });
       $('#kp-sv').onclick = async () => {
         const b = $('#kp-sv'); b.disabled = true;
         try { const a = Object.assign({}, k.analisis || {}); a[y] = { sebab: $('#kp-sb').value.trim(), solusi: $('#kp-so').value.trim() }; await q(EP.sb.from('ep_iku').update({ analisis: a, updated_at: new Date().toISOString() }).eq('id', k.id)); k.analisis = a; EP.toast('Analisis tersimpan'); }
