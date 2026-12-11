@@ -286,7 +286,7 @@
     const sas = ordered(['sasaran']), progs = ordered(['program']), ik = IK(y);
     let no = 0; const b1 = ik.length ? ik.flatMap((t) => t.sas).map((x) => { no++; const R = Math.max(1, x.inds.length); return x.inds.map((i, k) => `<tr>${k === 0 ? `<td rowspan="${R}" class="c">${no}</td><td rowspan="${R}">${esc(x.text)}</td>` : ''}<td>${esc(i.nama)}</td><td class="c">${esc(wu(nv(i.target), i.satuan))}</td></tr>`).join(''); }).join('') : sas.map((n) => { no++; const ii = n.inds.length ? n.inds : [null], R = ii.length; return ii.map((i, k) => `<tr>${k === 0 ? `<td rowspan="${R}" class="c">${no}</td><td rowspan="${R}">${esc(nm(n))}</td>` : ''}<td>${i ? esc(i.nama) : ''}</td><td class="c">${i ? esc(wu(annual(i, y), i.satuan)) : ''}</td></tr>`).join(''); }).join('');
     const tot = progs.reduce((a, p) => a + paguN(p, y), 0);
-    const b2 = progs.map((p, k) => `<tr><td class="c">${k + 1}</td><td colspan="2">${esc(nm(p))}</td><td class="r">${fmt(paguN(p, y))}</td></tr>`).join('') + `<tr class="g"><td></td><td colspan="2" class="r">JUMLAH</td><td class="r">${fmt(tot)}</td></tr>`;
+    const b2 = progs.map((p, k) => `<tr data-g="pkp"><td class="c">${k + 1}</td><td colspan="2">${esc(nm(p))}</td><td class="r">${fmt(paguN(p, y))}</td></tr>`).join('') + `<tr class="g"><td></td><td colspan="2" class="r">JUMLAH</td><td class="r" data-f="SUM({SUM:pkp})">${fmt(tot)}</td></tr>`;
     const th = '<thead><tr><th style="width:30px">No</th><th>Sasaran Strategis</th><th>Indikator Kinerja</th><th>Target</th></tr></thead>';
     return doc('PK SAKIP', ['PERJANJIAN KINERJA TAHUN ' + y, 'JABATAN STRUKTURAL ESELON II', inst().toUpperCase()], th, b1 + `<tr class="g g2"><td></td><td colspan="2">PROGRAM</td><td class="c">ANGGARAN (Rp)</td></tr>` + b2, auto, y, 'A4');
   }
