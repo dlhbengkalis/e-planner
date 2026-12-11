@@ -252,6 +252,7 @@
   .dt-tbl td .icon-btn{width:24px;height:24px;border-radius:6px}.dt-tbl td .icon-btn svg{width:15px;height:15px}
   .dt-tbl .grp td{padding-top:4px;padding-bottom:4px}
   .dt-tbl .grp td{background:#EEF4FF;font-weight:700;color:#1D4ED8;letter-spacing:.04em;text-transform:uppercase;font-size:12px}
+  .dt-tbl tr.dt-last td{background:#FEF9C3;transition:background .6s}
   .dt-tbl tr.drag{opacity:.4}.dt-tbl tr.over-top td{box-shadow:inset 0 3px 0 var(--primary)}.dt-tbl tr.over-bot td{box-shadow:inset 0 -3px 0 var(--primary)}
   .dt-h{cursor:grab;color:#A0A3B1;text-align:center;user-select:none;font-size:15px;letter-spacing:-2px}.dt-h:active{cursor:grabbing}
   .dt-kd{width:100%;border:1px solid transparent;background:transparent;border-radius:4px;padding:3px 6px;font:inherit;font-weight:700;color:var(--ink)}
@@ -488,6 +489,11 @@
         <td><div class="dt-acts"><button class="icon-btn" data-in="${x.id}" title="${ed ? 'Input data' : 'Lihat data'}" style="color:var(--primary)">${EP.icon(ed ? 'edit' : 'table')}</button></div></td></tr>`).join('') || `<tr><td colspan="${nc}" class="muted" style="text-align:center;padding:24px">Belum ada data.</td></tr>`}
       </tbody></table></div></div>`;
     const tb = view.querySelector('#dt-body');
+    // kembali dari form input: arahkan ke baris tabel yang terakhir dibuka
+    if (D.lastId) {
+      const tr = tb.querySelector(`tr[data-id="${D.lastId}"]`); D.lastId = null;
+      if (tr) requestAnimationFrame(() => { tr.scrollIntoView({ block: 'center' }); tr.classList.add('dt-last'); const bt = tr.querySelector('[data-in]'); if (bt) bt.focus({ preventScroll: true }); setTimeout(() => tr.classList.remove('dt-last'), 2500); });
+    }
     view.querySelector('#dt-fg').onchange = (e) => { D.grup = e.target.value; EP.views.data(view); };
     tb.addEventListener('click', async (e) => {
       const pv = e.target.closest('[data-pv]'), inb = e.target.closest('[data-in]'), del = e.target.closest('[data-del]');
@@ -714,7 +720,7 @@
     return tpl.length ? tpl : [ncol];
   };
   async function openInput(mid, view, y) {
-    const ed = EP.canEdit(); y = String(y || curY());
+    const ed = EP.canEdit(); y = String(y || curY()); D.lastId = mid;
     const li = (D.list || []).find((x) => x.id === mid) || {}, key = keyOf(li);
     let id, t;
     try {
