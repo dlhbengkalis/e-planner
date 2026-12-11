@@ -222,7 +222,7 @@
   .dt-kd{width:100%;border:1px solid transparent;background:transparent;border-radius:4px;padding:3px 6px;font:inherit;font-weight:700;color:var(--ink)}
   .dt-kd:hover{border-color:var(--line)}.dt-kd:focus{border-color:var(--primary);background:#fff;outline:none;box-shadow:0 0 0 1px var(--primary)}
   .dt-acts{display:flex;gap:4px;justify-content:flex-end}
-  .dt-no{cursor:pointer}
+  .dt-kl{font-weight:700;color:var(--primary);text-decoration:none;cursor:pointer}.dt-kl:hover{text-decoration:underline}
   .dt-nm{border:1px solid transparent;border-radius:4px;padding:3px 6px;margin:-3px -6px;outline:none;cursor:text}
   .dt-nm:hover{border-color:var(--line)}.dt-nm:focus{border-color:var(--primary);background:#fff;box-shadow:0 0 0 1px var(--primary)}
   .dt-bar2{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
@@ -314,14 +314,14 @@
     const grups = [...new Set(D.list.map((x) => x.grup))].sort((a, b) => gi(a) - gi(b) || a.localeCompare(b));
     if (D.grup && !grups.includes(D.grup)) D.grup = '';
     const L = D.list.filter((x) => !D.grup || x.grup === D.grup);
-    const nc = ed ? 5 : 4;
+    const nc = ed ? 4 : 3;
     view.innerHTML = CSS + `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Data Tahun ${esc(y)}</h3><div class="spacer"></div>
         <select class="input" id="dt-fg" style="width:250px;height:32px;padding:0 8px" title="Filter bidang"><option value="">Semua Bidang (${D.list.length})</option>${grups.map((g) => `<option${g === D.grup ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>
         ${ed ? `<button class="btn sm primary" id="dt-add">${EP.icon('plus')} Tambah Data</button>` : ''}</div>
-      <div class="tbl-wrap"><table class="tbl dt-tbl"><thead><tr>${ed ? '<th style="width:28px"></th>' : ''}<th style="width:44px">No</th><th style="width:130px">No. Tabel</th><th>Nama Data</th><th style="width:${ed ? 120 : 80}px"></th></tr></thead><tbody id="dt-body">
-      ${L.map((x, i) => `${!i || L[i - 1].grup !== x.grup ? `<tr class="grp" data-g="${esc(x.grup)}"><td colspan="${nc}">${esc(x.grup)}</td></tr>` : ''}<tr data-id="${x.id}"${ed ? ' draggable="true"' : ''}>${ed ? '<td class="dt-h" title="Seret untuk memindahkan">⋮⋮</td>' : ''}<td class="c dt-no" title="${ed ? 'Klik untuk mengubah nama data' : ''}">${i + 1}</td>
-        <td>${ed ? `<input class="dt-kd" data-kd="${x.id}" value="${esc(x.kode || '')}" placeholder="mis. 10.3.1" title="No. tabel (klik untuk mengubah)">` : `<b>${esc(x.kode || '')}</b>`}</td>
-        <td>${ed ? `<div class="dt-nm" data-nm="${x.id}" contenteditable="true" spellcheck="false" title="Klik untuk mengubah nama data">${esc(yrTxt(namaOf(x), y))}</div>` : esc(yrTxt(namaOf(x), y))}</td>
+      <div class="tbl-wrap"><table class="tbl dt-tbl"><thead><tr>${ed ? '<th style="width:28px"></th>' : ''}<th style="width:130px">No. Tabel</th><th>Nama Data</th><th style="width:${ed ? 120 : 80}px"></th></tr></thead><tbody id="dt-body">
+      ${L.map((x, i) => `${!i || L[i - 1].grup !== x.grup ? `<tr class="grp" data-g="${esc(x.grup)}"><td colspan="${nc}">${esc(x.grup)}</td></tr>` : ''}<tr data-id="${x.id}"${ed ? ' draggable="true"' : ''}>${ed ? '<td class="dt-h" title="Seret untuk memindahkan">⋮⋮</td>' : ''}
+        <td>${ed ? `<a href="#" class="dt-kl" data-ef="${x.id}" title="Klik untuk mengedit No. Tabel, nama data, dan bidang">${esc(x.kode || '—')}</a>` : `<b>${esc(x.kode || '')}</b>`}</td>
+        <td>${esc(yrTxt(namaOf(x), y))}</td>
         <td><div class="dt-acts"><button class="icon-btn" data-pv="${x.id}" title="Pratinjau (A4)" style="color:#2F80D8">${EP.icon('eye')}</button>
           <button class="icon-btn" data-in="${x.id}" title="${ed ? 'Input data' : 'Lihat data'}" style="color:var(--primary)">${EP.icon(ed ? 'edit' : 'table')}</button>
           ${ed ? `<button class="icon-btn danger" data-del="${x.id}" title="Hapus data ini">${EP.icon('trash')}</button>` : ''}</div></td></tr>`).join('') || `<tr><td colspan="${nc}" class="muted" style="text-align:center;padding:24px">Belum ada data.</td></tr>`}
@@ -340,29 +340,10 @@
       }
     });
     if (!ed) return;
-    tb.addEventListener('change', async (e) => {
-      const k = e.target.closest('[data-kd]'); if (!k) return;
-      const id = +k.dataset.kd, v = k.value.trim().replace(/^tabel\s*/i, '');
-      const { error } = await EP.sb.from(TB).update({ kode: v || null }).eq('id', id); if (error) return EP.toast(error.message, true);
-      const x = D.list.find((r) => r.id === id); if (x) x.kode = v; const c = D.cache.get(id); if (c) c.kode = v; EP.toast('No. tabel disimpan');
-    });
-    tb.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.dt-kd,.dt-nm')) { e.preventDefault(); e.target.blur(); } });
-    tb.addEventListener('click', (e) => { const no = e.target.closest('.dt-no'); if (!no) return; const nm = no.parentElement.querySelector('.dt-nm'); if (nm) { nm.focus(); const r = document.createRange(); r.selectNodeContents(nm); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } });
-    tb.addEventListener('focusout', async (e) => {
-      const el = e.target.closest('.dt-nm'); if (!el) return;
-      const id = +el.dataset.nm, x = D.list.find((r) => r.id === id), v = el.innerText.replace(/\s+/g, ' ').trim();
-      if (!x || !v || v === yrTxt(namaOf(x), y)) { if (x && !v) el.textContent = yrTxt(namaOf(x), y); return; }
-      try {
-        const t = await loadOne(id), keep = t.judul.filter((s) => /^tabel[\s-]*[\d.a-z]+\.?$/i.test(s.trim()));
-        const judul = keep.concat(v.split(/\s+—\s+/).map((s) => s.trim()).filter(Boolean));
-        const { data: row, error: e1 } = await EP.sb.from(TB).select('data').eq('id', id).single(); if (e1) throw new Error(e1.message);
-        const { error } = await EP.sb.from(TB).update({ judul: judul.join(' · ').slice(0, 500), data: Object.assign({}, row.data, { judul }) }).eq('id', id); if (error) throw new Error(error.message);
-        x.judul = judul.join(' · '); D.cache.delete(id); EP.toast('Nama data disimpan');
-      } catch (er) { EP.toast(er.message, true); }
-    });
+    tb.addEventListener('click', (e) => { const a = e.target.closest('[data-ef]'); if (!a) return; e.preventDefault(); editForm(+a.dataset.ef, view, grups); });
     // seret baris untuk mengubah urutan (boleh pindah bidang: ikut bidang baris tujuan)
     let dragId = null;
-    tb.addEventListener('dragstart', (e) => { const tr = e.target.closest('tr[data-id]'); if (!tr || e.target.closest('input,.dt-nm')) return; dragId = +tr.dataset.id; tr.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; });
+    tb.addEventListener('dragstart', (e) => { const tr = e.target.closest('tr[data-id]'); if (!tr || e.target.closest('input,a')) return; dragId = +tr.dataset.id; tr.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; });
     tb.addEventListener('dragend', () => { dragId = null; tb.querySelectorAll('.drag,.over-top,.over-bot').forEach((x) => x.classList.remove('drag', 'over-top', 'over-bot')); });
     tb.addEventListener('dragover', (e) => { const tr = e.target.closest('tr[data-id],tr.grp'); if (!tr || dragId == null) return; e.preventDefault(); tb.querySelectorAll('.over-top,.over-bot').forEach((x) => x.classList.remove('over-top', 'over-bot')); const r = tr.getBoundingClientRect(); tr.classList.add(tr.classList.contains('grp') || e.clientY > r.top + r.height / 2 ? 'over-bot' : 'over-top'); });
     tb.addEventListener('drop', async (e) => {
@@ -383,6 +364,38 @@
     });
     view.querySelector('#dt-add').onclick = () => addData(view, grups);
   };
+
+  // ===== Form edit data (dibuka dari No. Tabel): No. Tabel, nama data, bidang =====
+  function editForm(id, view, grups) {
+    const x = D.list.find((r) => r.id === id); if (!x) return; const y = curY();
+    EP.modal({
+      title: 'Edit Data' + (x.kode ? ' · Tabel ' + x.kode : ''), size: 'sm',
+      body: `<div class="field"><label>No. Tabel</label><input class="input" id="ef-kd" value="${esc(x.kode || '')}" placeholder="mis. 10.3.1"></div>
+        <div class="field"><label>Nama Data</label><textarea class="input" id="ef-nm" rows="3">${esc(yrTxt(namaOf(x), y))}</textarea></div>
+        <div class="field"><label>Bidang</label><input class="input" id="ef-gr" list="ef-grl" value="${esc(x.grup || '')}"><datalist id="ef-grl">${grups.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist></div><div class="err" id="ef-e"></div>`,
+      foot: '<button class="btn" data-close>Batal</button><button class="btn primary" id="ef-ok">Simpan</button>',
+      onMount: (m) => {
+        const q = (s2) => m.el.querySelector(s2);
+        q('#ef-ok').onclick = async () => {
+          const b = q('#ef-ok'); b.disabled = true;
+          try {
+            const kd = q('#ef-kd').value.trim().replace(/^tabel\s*/i, ''), nm = q('#ef-nm').value.replace(/\s+/g, ' ').trim(), gr = q('#ef-gr').value.trim() || x.grup;
+            if (!nm) throw new Error('Nama data wajib diisi.');
+            const upd = { kode: kd || null, grup: gr };
+            if (nm !== yrTxt(namaOf(x), y)) {
+              const t = await loadOne(id), keep = t.judul.filter((s2) => /^tabel[\s-]*[\d.a-z]+\.?$/i.test(s2.trim()));
+              const judul = keep.concat(nm.split(/\s+—\s+/).map((s2) => s2.trim()).filter(Boolean));
+              const { data: row, error: e1 } = await EP.sb.from(TB).select('data').eq('id', id).single(); if (e1) throw new Error(e1.message);
+              upd.judul = judul.join(' · ').slice(0, 500); upd.data = Object.assign({}, row.data, { judul });
+            }
+            const { error } = await EP.sb.from(TB).update(upd).eq('id', id); if (error) throw new Error(error.message);
+            x.kode = upd.kode || ''; x.grup = gr; if (upd.judul) x.judul = upd.judul; D.cache.delete(id);
+            m.close(); EP.toast('Data disimpan'); EP.views.data(view);
+          } catch (er) { q('#ef-e').textContent = er.message; b.disabled = false; }
+        };
+      }
+    });
+  }
 
   // ===== Tambah Data: tabel baru (kolom ditulis per baris) =====
   function addData(view, grups) {
