@@ -300,7 +300,7 @@
     const land = orientOf(t) === 'landscape', pos = TTD_POS[t.ttdPos] || TTD_POS.kanan;
     return `<html><head><meta charset="utf-8"><title>${esc(namaFile(t))}</title><style>@page{size:A4 ${land ? 'landscape' : 'portrait'};margin:12mm 12mm 14mm}
       body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#000;margin:0}h4{text-align:center;margin:0 0 2px;font-size:11pt}h4+h4{font-weight:bold;font-size:10.5pt}
-      table{border-collapse:collapse;width:100%;margin-top:10px;font-size:9pt}th,td{border:1px solid #000;padding:3px 5px;vertical-align:top;white-space:pre-line}th{background:#E8E8E8;text-align:center;vertical-align:middle}td.n{text-align:right}thead{display:table-header-group}tr{page-break-inside:avoid}
+      table{border-collapse:collapse;width:100%;margin-top:10px;font-size:9pt}th,td{border:1px solid #000;padding:3px 5px;vertical-align:top;white-space:pre-line}th{background:#E8E8E8;text-align:center;vertical-align:middle;padding-top:.5em;padding-bottom:.5em;line-height:1.25}td.n{text-align:right}thead{display:table-header-group}tr{page-break-inside:avoid}
       .kop{display:block;width:100%;height:auto;margin:0 0 14px}td:empty::after{content:"\\00a0"}.ft{margin-top:10px;white-space:pre-line;font-size:9pt}.ttd{margin:${pos};margin-top:calc(24px + ${num(t.ttdY)}mm);position:relative;left:${num(t.ttdX)}mm;width:max-content;min-width:62mm;max-width:100%;text-align:${TTD_AL.includes(t.ttdAlign) ? t.ttdAlign : 'center'};line-height:1.45;page-break-inside:avoid}
       @media screen{.ttd.mv{cursor:move;border-radius:4px}.ttd.mv:hover{outline:2px dashed #93C5FD;outline-offset:4px}.ttd.drag{outline:2px solid #2F80D8;outline-offset:4px;background:#F5F9FF;user-select:none}.ttd[contenteditable]{outline:2px dashed #2F80D8;outline-offset:4px;background:#F5F9FF;cursor:text}.ttd[contenteditable]:focus{outline-style:solid}}</style></head><body>
       ${land ? '' : `<img class="kop" src="${esc(new URL('assets/img/kop-dlh.png', location.href).href)}" alt="Kop Dinas Lingkungan Hidup Kabupaten Bengkalis">`}${t.judul.map((x) => `<h4>${esc(yrTxt(x, t.tahun))}</h4>`).join('')}${tableHtml(t)}${t.foot.length ? `<div class="ft">${t.foot.map(esc).join('\n')}</div>` : ''}<div class="ttd">${t.ttd ? cleanTtd(t.ttd).replace(/(\.{3,}\s*)20\d\d\b/, '$1' + t.tahun) : ttdHtml(t.tahun)}</div></body></html>`;
@@ -572,7 +572,7 @@
   .dti-wrap{overflow-x:auto;margin:0 -6px}
   .dti table.dt-t{border-collapse:separate;border-spacing:6px;font-size:12.5px;min-width:100%}
   .dti .dt-t th,.dti .dt-t td{border:0!important}
-  .dti .dt-t th{background:#fff;color:#475569;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;position:sticky;z-index:2;box-shadow:0 1px 0 #E5E9F0}
+  .dti .dt-t th{background:#fff;color:#475569;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:.5em 8px;line-height:1.25;position:sticky;z-index:2;box-shadow:0 1px 0 #E5E9F0}
   .dti .dt-t td{background:#F4F6F9;border-radius:6px;padding:7px 10px;height:34px;color:#0F172A;transition:background .12s,box-shadow .12s}
   .dti .dt-t td[contenteditable]:hover{background:#EDF1F6}
   .dti .dt-t td[contenteditable]:empty::before{content:attr(data-ph);color:#A6AFBD}
