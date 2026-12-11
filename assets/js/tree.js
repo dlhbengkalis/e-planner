@@ -158,7 +158,7 @@
     let layer = svg.select('g.layer');
     if (layer.empty()) {
       layer = svg.append('g').attr('class', 'layer');
-      T.zoom = d3.zoom().scaleExtent([0.12, 2.5]).on('zoom', (e) => layer.attr('transform', e.transform));
+      T.zoom = d3.zoom().scaleExtent([0.03, 2.5]).on('zoom', (e) => layer.attr('transform', e.transform));
       svg.call(T.zoom).on('dblclick.zoom', null);
     }
     T.layer = layer;
@@ -248,8 +248,8 @@
   T.fit = function () {
     if (!T.svg) return;
     const el = T.svg.node(), b = T.bounds(), vw = el.clientWidth || 800, vh = el.clientHeight || 600;
-    const k = Math.min(1, Math.max(0.15, Math.min((vw - 80) / b.w, (vh - 120) / b.h)));
-    const tx = (vw - b.w * k) / 2 - b.x * k, ty = Math.max(24, (vh - 60 - b.h * k) / 2) - b.y * k;
+    const k = Math.min(1, Math.max(0.03, Math.min((vw - 40) / b.w, (vh - 60) / b.h))); // seluruh pohon selalu tampak
+    const tx = (vw - b.w * k) / 2 - b.x * k, ty = Math.max(16, (vh - b.h * k) / 2) - b.y * k;
     T.svg.transition().duration(350).call(T.zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(k));
   };
   T.focusNode = function (id) {
@@ -440,6 +440,7 @@
       <button class="btn sm" id="tr-print">${EP.icon('print')} Cetak</button>`;
     T.svg = null;
     render(true);
+    setTimeout(() => { if (EP.$('#tree-host') && T.svg) T.fit(); }, 400); // paskan ulang setelah ukuran area final
     let qt;
     EP.$('#tr-q').addEventListener('input', (e) => { clearTimeout(qt); qt = setTimeout(() => T.search(e.target.value), 250); });
     EP.$('#tr-root').onchange = (e) => { st.rootId = e.target.value; render(true); };
