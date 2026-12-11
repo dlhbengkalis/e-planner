@@ -316,7 +316,7 @@
       if (!L.some((s) => s.id === V.sub)) V.sub = L.length ? L[0].id : null;
       const ix = L.findIndex((s) => s.id === V.sub), s = L[ix];
       const top = `<div class="rk-top"><input class="rk-q" id="rk-q" placeholder="Cari sub kegiatan, rekening, rincian belanja" title="Cari sub kegiatan, rekening belanja, atau rincian rekening belanja" value="${esc(V.q)}" autocomplete="off"><span class="muted" style="font-size:12px">${L.length} dari ${S.length} sub kegiatan</span><div class="grow" style="flex:1"></div>
-        <button class="btn sm" id="rk-xls">${EP.icon('download')} Ekspor</button><button class="btn sm" id="rk-prt">${EP.icon('print')} Cetak</button>
+        <button class="btn sm" id="rk-xls">${EP.icon('download')} Ekspor</button><button class="btn sm" id="rk-prt">${EP.icon('print')} Cetak ▾</button>
         ${ed ? `<button class="btn sm primary" id="rk-add">${EP.icon('plus')} Tambah ▾</button>` : ''}</div>`;
       if (!s) { main.innerHTML = top + `<p class="muted" style="padding:20px 0">${qs ? 'Tidak ada sub kegiatan yang cocok.' : `Belum ada RKA ${esc(yl)}. Klik “+ Tambah” untuk menambah program / sub kegiatan.`}</p>`; return bind(); }
       let tA = 0;
@@ -344,10 +344,11 @@
       const $ = (x) => main.querySelector(x);
       let tq; $('#rk-q').addEventListener('input', (e) => { clearTimeout(tq); tq = setTimeout(() => { V.q = e.target.value; draw(); const i = main.querySelector('#rk-q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); });
       $('#rk-xls').onclick = () => scope('Ekspor', s, exportXlsx);
-      $('#rk-prt').onclick = () => {
+      $('#rk-prt').onclick = (ev) => {
+        ev.stopPropagation();
         const it = (j, one) => ({ label: `${j} — ${one ? 'Sub kegiatan ini' : 'Semua sub kegiatan'}`, ket: one ? `${s.kode} ${s.nama}` : `${S.length} sub kegiatan · TA ${y}${per.v ? ' ' + per.v : ''}`, group: j === 'RKA' ? 'Rencana Kerja dan Anggaran' : 'Dokumen Pelaksanaan Anggaran', run: () => printDoc(one ? [s] : S, y, j, per.v, one ? { cur: s, all: S } : { all: S }) });
         const items = [it('RKA', 1), it('RKA', 0), it('DPA', 1), it('DPA', 0)].filter((x, i) => s || i % 2);
-        if (EP.cetakMenu) EP.cetakMenu(items, false, { title: 'Cetak — RKA' }); else items[items.length - 1].run();
+        EP.dropMenu($('#rk-prt'), items.map((x) => ({ label: esc(x.label), fn: x.run })));
       };
       if ($('#rk-add')) $('#rk-add').onclick = (e) => { e.stopPropagation(); EP.dropMenu($('#rk-add'), [{ label: '+ Program', fn: () => addSub('program') }, { label: '+ Sub Kegiatan', fn: () => addSub('sub') }].concat(s ? [{ label: '+ Rekening Belanja', fn: () => addRek(s) }] : [])); };
       if (!s) return;

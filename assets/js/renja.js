@@ -137,8 +137,7 @@ const lines = (d, more, own, kind) => {
         <div class="md-filter" style="align-items:center;flex-wrap:wrap;padding-bottom:16px">
           ${canEdit ? `<button class="md-btn pri" id="rj-addprog">${EP.icon('plus')} Program ▾</button>` : ''}
             <div class="md-f grow" style="min-width:240px"><input class="md-in" id="rj-q" placeholder="Cari kode / uraian / indikator" value="${esc(R.q)}" autocomplete="off" list="rj-dl" aria-label="Cari">${EP.searchList('rj-dl', SCOPE)}</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="md-btn ol" id="rj-apply" title="Kosongkan pencarian dan kembalikan tampilan semula">Reset</button>
-          <button class="md-btn ol" id="rj-xls">${EP.icon('download')} Ekspor</button><button class="md-btn ol" id="rj-prt">${EP.icon('print')} Cetak</button></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="md-btn ol" id="rj-xls">${EP.icon('download')} Ekspor</button><button class="md-btn ol" id="rj-prt">${EP.icon('print')} Cetak</button></div>
         </div>
       </div>
       <div class="md-card md-tbl-card">
@@ -272,7 +271,6 @@ const lines = (d, more, own, kind) => {
     if (ap) ap.onclick = (e) => { e.stopPropagation(); EP.addMenu(ap, (id) => R.open.add(id)); };
     const apply = () => { R.q = view.querySelector('#rj-q').value; R.page = 1; R.scroll = 0; draw(); };
     let qt; view.querySelector('#rj-q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(apply, 180); });
-    view.querySelector('#rj-apply').onclick = () => { view.querySelector('#rj-q').value = ''; apply(); };
     view.querySelector('#rj-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') apply(); });
     view.querySelector('#rj-xls').onclick = () => exportXlsx(y);
     view.querySelector('#rj-prt').onclick = () => (EP.cetakPreview ? EP.cetakMenu(['renja01', 'renja02', 'renjatc', 'renaksi', 'monev'], P, { title: 'Cetak — Renja' }) : printIt(y));
