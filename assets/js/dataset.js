@@ -190,7 +190,7 @@
     D.list = (r1.data || []).sort((a, b) => (a.urut || 0) - (b.urut || 0) || gi(a.grup) - gi(b.grup)); D.y = M; D.err = '';
     D.yrs = {}; (r2.data || []).forEach((r) => { ((D.yrs[keyOf(r)] = D.yrs[keyOf(r)] || {}))[String(r.tahun)] = { id: r.id, nrow: r.nrow || 0 }; });
   }
-  const FMT = ['judul', 'foot', 'footEdited', 'colW', 'orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY'];
+  const FMT = ['judul', 'foot', 'footEdited', 'colW', 'orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY', 'fsJ', 'fsT'];
   // id baris tabel untuk tahun y; bila belum ada, dibuat dari format tabel induk (isian kosong)
   async function rowFor(mid, y) {
     const m = (D.list || []).find((x) => x.id === mid); if (!m) throw new Error('Tabel tidak ditemukan.');
@@ -239,7 +239,7 @@
       const { data, error } = await EP.sb.from(TB).select('grup,file,sheet,kode,judul,urut,ncol,data').eq('tahun', ys[0].tahun).order('urut');
       if (error) throw new Error(error.message);
       src = (data || []).map((r) => { const d = r.data || {}, head = d.head || 1, body = (d.grid || []).slice(head); const tpl = d.blank ? d.blank : { rows: Math.max(5, Math.min(15, body.length)), tpl: body[0] ? body[0].filter((x) => x).map((x) => x.c || 1) : [] };
-        return Object.assign({}, r, { nrow: 0, data: { judul: d.judul, foot: d.foot, footEdited: d.footEdited, colW: d.colW, orient: d.orient, ttd: d.ttd, ttdPos: d.ttdPos, ttdAlign: d.ttdAlign, ttdX: d.ttdX, ttdY: d.ttdY, head, grid: (d.grid || []).slice(0, head), blank: tpl } }); });
+        return Object.assign({}, r, { nrow: 0, data: { judul: d.judul, foot: d.foot, footEdited: d.footEdited, colW: d.colW, orient: d.orient, ttd: d.ttd, ttdPos: d.ttdPos, ttdAlign: d.ttdAlign, ttdX: d.ttdX, ttdY: d.ttdY, fsJ: d.fsJ, fsT: d.fsT, head, grid: (d.grid || []).slice(0, head), blank: tpl } }); });
     } else src = await fetch('assets/data/data-format.json?v=2').then((r) => r.json());
     const rows = src.map((r, i) => Object.assign({}, r, { tahun: +y, urut: i + 1, nrow: 0 }));
     for (let i = 0; i < rows.length; i += 20) { const { error } = await EP.sb.from(TB).insert(rows.slice(i, i + 20)); if (error) throw new Error(error.message); }
@@ -332,11 +332,11 @@
     walk(src, out); return out.innerHTML;
   };
   const docHtml = (t) => {
-    const land = orientOf(t) === 'landscape', pos = TTD_POS[t.ttdPos] || TTD_POS.kanan;
+    const land = orientOf(t) === 'landscape', pos = TTD_POS[t.ttdPos] || TTD_POS.kanan, fsJ = num(t.fsJ) || 11, fsT = num(t.fsT) || 9;
     return `<html><head><meta charset="utf-8"><title>${esc(namaFile(t))}</title><style>@page{size:A4 ${land ? 'landscape' : 'portrait'};margin:12mm 12mm 14mm}
-      body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#000;margin:0}h4{text-align:center;margin:0 0 2px;font-size:11pt}h4+h4{font-weight:bold;font-size:10.5pt}
-      table{border-collapse:collapse;width:100%;margin-top:10px;font-size:9pt}th,td{border:1px solid #000;padding:3px 5px;vertical-align:top;white-space:pre-line}th{background:#E8E8E8;text-align:center;vertical-align:middle;padding-top:.5em;padding-bottom:.5em;line-height:1.25}td.n{text-align:right}thead{display:table-header-group}tr{page-break-inside:avoid}
-      .kop{display:block;width:100%;height:auto;margin:0 0 14px}td:empty::after{content:"\\00a0"}.ft{margin-top:10px;white-space:pre-line;font-size:9pt}.ttd{margin:${pos};margin-top:calc(24px + ${num(t.ttdY)}mm);position:relative;left:${num(t.ttdX)}mm;width:max-content;min-width:62mm;max-width:100%;text-align:${TTD_AL.includes(t.ttdAlign) ? t.ttdAlign : 'center'};line-height:1.45;page-break-inside:avoid}
+      body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#000;margin:0}h4{text-align:center;margin:0 0 2px;font-size:${fsJ}pt}h4+h4{font-weight:bold;font-size:${fsJ - 0.5}pt}
+      table{border-collapse:collapse;width:100%;margin-top:10px;font-size:${fsT}pt}th,td{border:1px solid #000;padding:3px 5px;vertical-align:top;white-space:pre-line}th{background:#E8E8E8;text-align:center;vertical-align:middle;padding-top:.5em;padding-bottom:.5em;line-height:1.25}td.n{text-align:right}thead{display:table-header-group}tr{page-break-inside:avoid}
+      .kop{display:block;width:100%;height:auto;margin:0 0 14px}td:empty::after{content:"\\00a0"}.ft{margin-top:10px;white-space:pre-line;font-size:${fsT}pt}.ttd{margin:${pos};margin-top:calc(24px + ${num(t.ttdY)}mm);position:relative;left:${num(t.ttdX)}mm;width:max-content;min-width:62mm;max-width:100%;text-align:${TTD_AL.includes(t.ttdAlign) ? t.ttdAlign : 'center'};line-height:1.45;page-break-inside:avoid}
       @media screen{.ttd.mv{cursor:move;border-radius:4px}.ttd.mv:hover{outline:2px dashed #93C5FD;outline-offset:4px}.ttd.drag{outline:2px solid #2F80D8;outline-offset:4px;background:#F5F9FF;user-select:none}.ttd[contenteditable]{outline:2px dashed #2F80D8;outline-offset:4px;background:#F5F9FF;cursor:text}.ttd[contenteditable]:focus{outline-style:solid}}</style></head><body>
       ${land ? '' : `<img class="kop" src="${esc(new URL('assets/img/kop-dlh.png', location.href).href)}" alt="Kop Dinas Lingkungan Hidup Kabupaten Bengkalis">`}${t.judul.map((x) => `<h4>${esc(yrTxt(x, t.tahun))}</h4>`).join('')}${tableHtml(t)}${t.foot.length ? `<div class="ft">${t.foot.map(esc).join('\n')}</div>` : ''}<div class="ttd">${t.ttd ? cleanTtd(t.ttd).replace(/(\.{3,}\s*)20\d\d\b/, '$1' + t.tahun) : ttdHtml(t.tahun)}</div></body></html>`;
   };
@@ -354,7 +354,9 @@
   function preview(t, onPrefs) {
     if (!EP.docViewer) { const w = window.open('', '_blank'); w.document.write(docHtml(t)); w.document.close(); return; }
     const ed = EP.canEdit(), sub = () => `Tahun ${t.tahun} · A4 ${orientOf(t) === 'landscape' ? 'mendatar' : 'tegak'}`;
-    const ctl = `<label>Kertas <select id="dvo-or"><option value="portrait">Tegak</option><option value="landscape">Mendatar</option></select></label>`;
+    const ctl = `<label>Kertas <select id="dvo-or"><option value="portrait">Tegak</option><option value="landscape">Mendatar</option></select></label>
+      <label>Teks judul <select id="dvo-fj">${[9, 10, 11, 12, 13, 14, 16, 18].map((v) => `<option value="${v}">${v} pt</option>`).join('')}</select></label>
+      <label>Teks tabel <select id="dvo-ft">${[6, 7, 7.5, 8, 8.5, 9, 9.5, 10, 11, 12].map((v) => `<option value="${v}">${v} pt</option>`).join('')}</select></label>`;
     let editing = false, typed = false, tmr = 0, api;
     const persist = async (patch) => {
       Object.assign(t, patch); Object.keys(patch).forEach((k) => { if (patch[k] == null) delete t[k]; });
@@ -438,6 +440,9 @@
         a.el.querySelector('#dv-if').addEventListener('load', () => { hook(); colHook(); });
         $('#dvo-or').value = orientOf(t);
         $('#dvo-or').onchange = (e) => { persist({ orient: e.target.value }); reload(); };
+        $('#dvo-fj').value = String(num(t.fsJ) || 11); $('#dvo-ft').value = String(num(t.fsT) || 9);
+        $('#dvo-fj').onchange = (e) => { persist({ fsJ: +e.target.value }); reload(); };
+        $('#dvo-ft').onchange = (e) => { persist({ fsT: +e.target.value }); reload(); };
         if (!ed) return;
       } });
     return api;
@@ -850,7 +855,7 @@
       const grid = head.concat(rows.map((r) => r.map((x) => { const o = { v: x.v }; if (x.c > 1) o.c = x.c; if (isNumTxt(x.v)) o.n = 1; return o; })));
       t.judul = t.judul.filter((x) => String(x).trim()); const data = { judul: t.judul, foot: t.foot, footEdited: true, head: head.length, grid };
       if (Array.isArray(t.colW) && t.colW.length === t.ncol) data.colW = t.colW;
-      ['orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY'].forEach((k) => { if (t[k]) data[k] = t[k]; });
+      ['orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY', 'fsJ', 'fsT'].forEach((k) => { if (t[k]) data[k] = t[k]; });
       if (!rows.length) data.blank = { rows: Math.max(1, body.length), tpl: tplOf().map((x) => x.c || 1) };
       const { error } = await EP.sb.from(TB).update({ data, nrow: rows.length, ncol: t.ncol, updated_at: new Date().toISOString() }).eq('id', t.id);
       b.disabled = false;
