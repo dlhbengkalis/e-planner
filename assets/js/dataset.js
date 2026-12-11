@@ -481,7 +481,7 @@
     const nc = ed ? 4 : 3;
     view.innerHTML = CSS + `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Data Tahun ${esc(curY())}</h3><div class="spacer"></div>
         <select class="input" id="dt-fg" style="width:250px;height:32px;padding:0 8px" title="Filter bidang"><option value="">Semua Bidang (${D.list.length})</option>${grups.map((g) => `<option${g === D.grup ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>
-        ${ed ? `<button class="btn sm primary" id="dt-add">${EP.icon('plus')} Tambah Data</button>` : ''}</div>
+        ${ed ? `<button class="btn sm" id="dt-imp" title="Isi tabel dari file Excel/Word data dukung">${EP.icon('upload')} Impor File</button><button class="btn sm primary" id="dt-add">${EP.icon('plus')} Tambah Data</button>` : ''}</div>
       <div class="tbl-wrap"><table class="tbl dt-tbl"><thead><tr>${ed ? '<th style="width:28px"></th>' : ''}<th style="width:130px">No. Tabel</th><th>Nama Data</th><th style="width:60px"></th></tr></thead><tbody id="dt-body">
       ${L.map((x, i) => `${!i || L[i - 1].grup !== x.grup ? `<tr class="grp" data-g="${esc(x.grup)}"><td colspan="${nc}">${esc(x.grup)}</td></tr>` : ''}<tr data-id="${x.id}"${ed ? ' draggable="true"' : ''}>${ed ? '<td class="dt-h" title="Seret untuk memindahkan">⋮⋮</td>' : ''}
         <td>${ed ? `<a href="#" class="dt-kl" data-ef="${x.id}" title="Klik untuk mengedit No. Tabel, nama data, dan bidang">${esc(x.kode || '—')}</a>` : `<b>${esc(x.kode || '')}</b>`}</td>
@@ -530,7 +530,96 @@
       catch (er) { EP.toast(er.message, true); await loadList(); EP.views.data(view); }
     });
     view.querySelector('#dt-add').onclick = () => addData(view, grups);
+    view.querySelector('#dt-imp').onclick = () => importFiles(view);
   };
+
+  // ===== Impor File: isi tabel dari file data dukung (Excel/Word) sesuai aturan pemetaan =====
+  // aturan: assets/data/impor-datadukung-*.json → { tahun, rules:[{ src, tab, keep|new, kode, judul }] }
+  const RULE_FILES = ['assets/data/impor-datadukung-2025.json'];
+  const normName = (n) => String(n).toLowerCase().replace(/\.(xlsx|xls|docx)$/i, '').replace(/^[0-9a-f]{8}-/, '').replace(/[^a-z0-9]/g, '');
+  const cleanLines = (L) => {
+    L = (L || []).filter((l) => !/DINAS LINGKUNGAN HIDUPJalan/.test(l)); const out = [];
+    for (let i = 0; i < L.length; i++) {
+      const l = String(L[i]).trim();
+      if (/KEPALA DINAS/i.test(l)) { i++; while (i < L.length && (/^(KABUPATEN BENGKALIS|AGUS SUSANTO|PEMBINA|NIP\.)/i.test(String(L[i]).trim()) || !String(L[i]).trim())) i++; i--; continue; }
+      if (/^Bengkalis,\s/.test(l)) continue;
+      out.push(L[i]);
+    }
+    return out;
+  };
+  const impFoot = (t) => { const f = cleanLines(t.foot), out = []; for (const l of f) { if (/^\s*Tabel\s/.test(l)) break; out.push(l); } const i = out.findIndex((l) => /^\s*(catatan|sumber|keterangan|ket\.|\*)/i.test(l)); return i < 0 ? [] : out.slice(i); };
+  const impTable = (t) => {
+    const g = t.grid; let hd = t.head;
+    const a = (r) => (r || []).filter((x) => x && String(x.v).trim());
+    const isNo = (r) => { const v = a(r); return v.length >= 2 && v.every((x) => /^\(?\d{1,2}(\s*=.*)?\)?$/.test(String(x.v).trim()) || /^\(\d.*\)$/.test(String(x.v).trim())); };
+    if (g.length > hd && isNo(g[hd])) hd++;
+    const cp = (x) => { if (!x) return null; const o = { v: x.v || '' }; if (x.c > 1) o.c = x.c; if (x.r > 1) o.r = x.r; if (x.n) o.n = 1; return o; };
+    const head = g.slice(0, hd).map((r) => r.map(cp));
+    const sig = /KEPALA DINAS|NIP\.\s*19|^Bengkalis,\s/i;
+    const body = g.slice(hd).filter((r) => !r.some((x) => x && sig.test(String(x.v)))).map((r) => r.map(cp));
+    while (body.length && !a(body[body.length - 1]).length) body.pop();
+    return { head, body, ncol: t.ncol, nrow: body.filter((r) => a(r).length).length, foot: impFoot(t) };
+  };
+  EP._dsImp = { impTable, normName };
+  async function importFiles(view) {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.xlsx,.xls,.docx';
+    inp.onchange = async () => {
+      const files = [...inp.files]; if (!files.length) return;
+      let R = []; for (const u of RULE_FILES) { try { const j = await fetch(u + '?v=' + Date.now()).then((r) => r.json()); R = R.concat(j.rules.map((r) => Object.assign({ tahun: j.tahun }, r))); } catch (e) { /* abaikan */ } }
+      EP.toast('Membaca ' + files.length + ' file…');
+      const parsed = [];
+      for (const f of files) { try { parsed.push({ name: f.name, n: normName(f.name), tabs: await EP.dsParseFile(f) }); } catch (e) { parsed.push({ name: f.name, n: normName(f.name), tabs: [], err: e.message }); } }
+      // pasangkan aturan ↔ tabel (satu file sumber per aturan; file dengan nama sama diabaikan)
+      const jobs = [], used = new Set();
+      R.forEach((r) => {
+        const src = normName(r.src), f = parsed.find((p) => p.n.endsWith(src)); if (!f) return;
+        const t = typeof r.tab === 'number' ? f.tabs[r.tab] : f.tabs.find((x) => x.sheet === r.tab); if (!t) return;
+        used.add(f.name); jobs.push({ r, t, file: f.name });
+      });
+      const skip = parsed.filter((p) => !used.has(p.name)).map((p) => p.name);
+      if (!jobs.length) return dtAsk({ title: 'Tidak ada tabel yang cocok', msg: 'File yang dipilih tidak sesuai dengan aturan impor data dukung.', buttons: [] });
+      const ok = await dtAsk({ title: 'Impor ' + jobs.length + ' tabel?', msg: `${jobs.length} tabel dari ${used.size} file akan diisikan ke tahun ${jobs[0].r.tahun}. Format tabel (judul & kepala kolom) disamakan untuk semua tahun; isian tahun lain dikosongkan.${skip.length ? ' File diabaikan: ' + skip.join(', ') + '.' : ''}`, buttons: [{ v: 1, label: 'Impor', cls: 'primary' }] });
+      if (!ok) return;
+      view.innerHTML = '<div class="card card-b" id="dt-impp">Mengimpor…</div>';
+      const prog = (m) => { const e = document.getElementById('dt-impp'); if (e) e.textContent = m; };
+      const M = masterY(), fail = [];
+      for (let i = 0; i < jobs.length; i++) {
+        const { r, t } = jobs[i]; prog(`Mengimpor ${i + 1} / ${jobs.length} …`);
+        try {
+          const T = impTable(t), Y = +r.tahun;
+          let m;
+          if (r.keep) { m = (D.list || []).find((x) => x.id === r.keep); if (!m) throw new Error('tabel tujuan tidak ditemukan'); }
+          else {
+            const { data: ex } = await EP.sb.from(TB).select('id,grup,file,sheet,kode,judul,urut').eq('tahun', +M).eq('file', r.new.file).eq('sheet', r.new.sheet);
+            m = ex && ex[0];
+            if (!m) {
+              const { data: mx } = await EP.sb.from(TB).select('urut').eq('tahun', +M).eq('grup', r.new.grup).order('urut', { ascending: false }).limit(1);
+              const row = { tahun: +M, grup: r.new.grup, file: r.new.file, sheet: r.new.sheet, kode: r.kode || null, judul: r.new.judul, urut: ((mx && mx[0] && mx[0].urut) || 0) + 1, nrow: 0, ncol: T.ncol, data: {} };
+              const { data: ins, error } = await EP.sb.from(TB).insert(row).select('id,grup,file,sheet,kode,judul,urut').single(); if (error) throw new Error(error.message); m = ins;
+            }
+          }
+          const fmt = { judul: r.judul, foot: T.foot, footEdited: true, head: T.head.length, grid: T.head };
+          const blank = { rows: Math.max(5, Math.min(15, T.body.length)), tpl: leafTpl(T.head, T.ncol) };
+          let { data: rows, error: e1 } = await EP.sb.from(TB).select('id,tahun,ncol,data').eq('file', m.file).eq('sheet', m.sheet); if (e1) throw new Error(e1.message);
+          if (!rows.some((x) => x.tahun === Y)) {
+            const { data: ins, error } = await EP.sb.from(TB).insert({ tahun: Y, grup: m.grup, file: m.file, sheet: m.sheet, kode: r.kode || m.kode, judul: m.judul, urut: m.urut, nrow: 0, ncol: T.ncol, data: {} }).select('id,tahun,ncol,data').single();
+            if (error) throw new Error(error.message); rows.push(ins);
+          }
+          for (const x of rows) {
+            const keep = Object.assign({}, x.data || {}); ['grid', 'head', 'judul', 'foot', 'footEdited', 'blank'].forEach((k) => delete keep[k]); if (x.ncol !== T.ncol) delete keep.colW;
+            const isY = x.tahun === Y && T.body.length;
+            const data = Object.assign(keep, fmt, isY ? { grid: T.head.concat(T.body) } : { blank });
+            const upd = { data, nrow: isY ? T.nrow : 0, ncol: T.ncol, grup: m.grup, updated_at: new Date().toISOString() }; if (r.kode) upd.kode = r.kode;
+            const { error } = await EP.sb.from(TB).update(upd).eq('id', x.id); if (error) throw new Error(error.message);
+            D.cache.delete(x.id);
+          }
+        } catch (e) { fail.push((r.kode || r.tab) + ': ' + e.message); }
+      }
+      D.list = null; await EP.views.data(view);
+      dtAsk({ title: fail.length ? 'Impor selesai dengan catatan' : 'Impor selesai', msg: `${jobs.length - fail.length} dari ${jobs.length} tabel berhasil diimpor.${fail.length ? ' Gagal: ' + fail.join('; ') : ''}`, kind: fail.length ? 'warn' : 'warn', buttons: [] });
+    };
+    inp.click();
+  }
 
   // ===== Form edit data (dibuka dari No. Tabel): No. Tabel, nama data, bidang =====
   function editForm(id, view, grups) {
@@ -621,11 +710,11 @@
   </style>`;
   const WARN = '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>';
   // buttons: [{ v, label, cls }] → Promise nilai tombol (null bila dibatalkan)
-  const dtAsk = ({ title, msg, kind = 'warn', buttons }) => new Promise((res) => {
+  const dtAsk = ({ title, msg, kind = 'warn', buttons, cancel }) => new Promise((res) => {
     if (!document.getElementById('dti-ask-css')) document.head.insertAdjacentHTML('beforeend', ASK_CSS);
     const ov = document.createElement('div'); ov.className = 'dti-ov';
     ov.innerHTML = `<div class="dti-dlg" role="dialog" aria-modal="true"><div class="ic ${kind}">${kind === 'danger' ? EP.icon('trash') : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${WARN}</svg>`}</div>
-      <h4>${esc(title)}</h4><p>${esc(msg)}</p><div class="bt"><button class="btn" data-v="">Batal</button>${buttons.map((b, i) => `<button class="btn ${b.cls || ''}" data-v="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
+      <h4>${esc(title)}</h4><p>${esc(msg)}</p><div class="bt"><button class="btn" data-v="">${esc(cancel || (buttons.length ? 'Batal' : 'Tutup'))}</button>${buttons.map((b, i) => `<button class="btn ${b.cls || ''}" data-v="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
     const done = (v) => { document.removeEventListener('keydown', key, true); ov.remove(); res(v); };
     const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); done(null); } };
     ov.addEventListener('click', (e) => { if (e.target === ov) return done(null); const b = e.target.closest('[data-v]'); if (b) done(b.dataset.v === '' ? null : buttons[+b.dataset.v].v); });

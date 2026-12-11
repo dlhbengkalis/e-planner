@@ -1,0 +1,987 @@
+{
+"tahun": 2025,
+"rules": [
+{
+"src": "Pengawasan",
+"tab": "10.3",
+"keep": 48,
+"judul": [
+"Tabel 10.3",
+"Capaian Indikator Kinerja Hasil (outcome) Urusan Lingkungan Hidup Ketaatan Penanggung jawab Usaha/Kegiatan Terhadap Izin Lingkungan, Izin PPLH dan PUULH"
+]
+},
+{
+"src": "Pengawasan",
+"tab": "10.3.a aktif",
+"keep": 49,
+"judul": [
+"Tabel 10.3.a",
+"Data Dukung Indikator Kinerja Keluaran (Outcome) Urusan Lingkungan Hidup",
+"Ketaatan Penanggung Jawab Usaha dan/atau Kegiatan terhadap Izin Lingkungan, Izin PPLH dan PUULH"
+]
+},
+{
+"src": "Pengawasan",
+"tab": "10.3.b pasif",
+"keep": 50,
+"judul": [
+"Tabel 10.3.b",
+"Data Dukung Indikator Kinerja Keluaran (Outcome) Urusan Lingkungan Hidup",
+"Ketaatan Penanggung Jawab Usaha dan/atau Kegiatan terhadap Izin Lingkungan, Izin PPLH dan PUULH"
+]
+},
+{
+"src": "MHA",
+"tab": "10.3.3",
+"keep": 52,
+"judul": [
+"Tabel 10.3.3",
+"Capaian Indikator Kinerja Hasil (output) Urusan Lingkungan Hidup \nPenetapan Hak MHA terkait dengan PPLH yang berada di Daerah Kabupaten/Kota\n Tahun 2025"
+]
+},
+{
+"src": "MHA",
+"tab": "10.3.4",
+"keep": 53,
+"judul": [
+"Tabel 10.3.4",
+"Capaian Indikator Kinerja Hasil (Output) Urusan Lingkungan Hidup",
+"Terfasilitasinya Kegiatan Peningkatan Pengetahuan dan Keterampilan",
+"Masyarakat Hukum Adat terkait PPLH Tahun 2025"
+]
+},
+{
+"src": "MHA",
+"tab": "10.3.4.a",
+"keep": 57,
+"judul": [
+"Tabel 10.3.4.a",
+"Kearifan Lokal Tahun 2025"
+]
+},
+{
+"src": "MHA",
+"tab": "10.3.3.a",
+"keep": 58,
+"judul": [
+"Tabel 10.3.3.a",
+"Penetapan Hak MHA terkait dengan PPLH yang berada di daerah Kabupaten/Kota Tahun 2025"
+]
+},
+{
+"src": "Pengaduan",
+"tab": "10.3.6",
+"keep": 55,
+"judul": [
+"Tabel 10.3.6",
+"Capaian Indikator Kinerja Hasil (Output) Urusan Lingkungan Hidup Persentase Penanganan Pengaduan Masyarakat Terkait Izin Lingkungan, Izin PPLH dan PUU LH Tahun 2025"
+]
+},
+{
+"src": "Pengaduan",
+"tab": "10.3.6.a",
+"keep": 56,
+"judul": [
+"Tabel 10.3.6.a",
+"Capaian Indikator Kinerja Hasil (Output) Urusan Lingkungan Hidup",
+"Persentase Penanganan Pengaduan Masyarakat Terkait Izin Lingkungan, Izin PPLH dan PUU LH Tahun 2025"
+]
+},
+{
+"src": "PPLHD",
+"tab": "10.3.2",
+"keep": 51,
+"kode": "10.3.2",
+"judul": [
+"Tabel 10.3.1.e"
+]
+},
+{
+"src": "Adiwiyata",
+"tab": "10.3.5.b",
+"keep": 54,
+"judul": [
+"Tabel 10.3.5.b",
+"REKAP SEKOLAH ADIWIYATA TAHUN 2025"
+]
+},
+{
+"src": "Proklim",
+"tab": "10.3.5.a",
+"keep": 38,
+"judul": [
+"Tabel 10.3.5.a",
+"REKAP KELOMPOK PROGRAM KAMPUNG IKLIM (PROKLIM) TAHUN 2025"
+]
+},
+{
+"src": "Proklim",
+"tab": "10.3.5",
+"keep": 39,
+"judul": [
+"Tabel 10.3.5",
+"Capaian Indikator Kinerja Hasil (output) Urusan Lingkungan Hidup",
+"Jumlah Lembaga Kemasyarakatan yang diberikan Diklat Tahun 2025"
+]
+},
+{
+"src": "Perizinan",
+"tab": "10.3.1",
+"keep": 45,
+"judul": [
+"Tabel 10.3.1",
+"Capaian Indikator Kinerja Hasil (output) Urusan Lingkungan Hidup Data Izin PPLH LH Tahun 2025"
+]
+},
+{
+"src": "Perizinan",
+"tab": "10.3.1.a",
+"keep": 84,
+"judul": [
+"Tabel 10.3.1.a",
+"DAFTAR PERSETUJUAN LINGKUNGAN",
+"TAHUN 2025"
+]
+},
+{
+"src": "Perizinan",
+"tab": "10.3.1.b",
+"keep": 85,
+"judul": [
+"Tabel 10.3.1.b",
+"DAFTAR PERSETUJUAN TEKNIS",
+"TAHUN 2025"
+]
+},
+{
+"src": "Perizinan",
+"tab": "10.3.1.d",
+"keep": 41,
+"judul": [
+"Tabel 10.3.1.d",
+"DAFTAR SPPL NON OSS TAHUN 2025",
+"NON OSS"
+]
+},
+{
+"src": "Perizinan",
+"tab": "10.3.1.e",
+"keep": 88,
+"judul": [
+"Tabel 10.3.1.e",
+"DAFTAR RINCIAN TEKNIS PENGELOLAAN LIMBAH B3",
+"TAHUN 2024"
+]
+},
+{
+"src": "Persampahan_2025",
+"tab": "10.2.b",
+"keep": 66,
+"judul": [
+"Tabel 10.2.b",
+"Potensi Timbulan Sampah Tahun 2025",
+"Rasio Area Pelayanan/Perkotaan Per Desa/Kelurahan"
+]
+},
+{
+"src": "Persampahan_2025",
+"tab": "10.2.1",
+"keep": 65,
+"judul": [
+"Tabel 10.2.1",
+"Capaian Indikator Kinerja Kunci Keluaran (Output) Urusan Lingkungan Hidup",
+"Rasio Angkutan Pengelolaan Sampah terhadap Volume Timbulan Sampah Tahun 2025"
+]
+},
+{
+"src": "Persampahan_2025",
+"tab": "10.2",
+"keep": 68,
+"judul": [
+"Tabel 10.2.",
+"Capaian Indikator Kinerja Kunci Hasil (Outcome) Urusan Lingkungan Hidup",
+"Pengelolaan Sampah Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "Persampahan_2025",
+"tab": "10.2.a",
+"keep": 73,
+"judul": [
+"Tabel 10.2.a",
+"Potensi Timbulan Sampah Tahun 2025",
+"Rasio Area Pelayanan/Perkotaan Per Kecamatan"
+]
+},
+{
+"src": "Persampahan_2025",
+"tab": "10.2.1c",
+"keep": 62,
+"judul": [
+"Tabel 10.2.1.c",
+"Daftar Inventarisir Kendaraan Pengelolaan Sampah",
+"Kondisi s.d Tahun 2025"
+]
+},
+{
+"src": "Persampahan_2025",
+"tab": "10.2.1a",
+"keep": 75,
+"judul": [
+"Tabel 10.2.1.a",
+"Jumlah Kendaraan Operasional Pengelolaan Sampah Per Kecamatan",
+"s.d. Tahun 2025"
+]
+},
+{
+"src": "Persampahan_2025",
+"tab": "10.2.1b",
+"keep": 63,
+"judul": [
+"Tabel 10.2.1.b",
+"Rekapitulasi Jumlah Kendaraan Operasional Pengelolaan Sampah Per Kecamatan",
+"Kondisi s.d. Tahun 2025"
+]
+},
+{
+"src": "Persampahan_2025",
+"tab": "10.2.3a",
+"keep": 59,
+"judul": [
+"Tabel 10.2.c.",
+"Daftar Inventarisir Tempat Penampungan Sampah Sementara (TPS) per Kecamatan",
+"Kondisi s.d Tahun 2025"
+]
+},
+{
+"src": "Persampahan_2025",
+"tab": "10.2.3",
+"keep": 78,
+"judul": [
+"Tabel 10.2.3",
+"Capaian Indikator Kinerja Kunci Keluaran (Output) Urusan Lingkungan Hidup",
+"Rasio Kapasitas TPS terhadap Volume Timbulan Sampah Tahun 2025"
+]
+},
+{
+"src": "Persampahan_2025",
+"tab": "10.2.2",
+"keep": 61,
+"judul": [
+"Tabel 10.2.2",
+"Capaian Indikator Kinerja Kunci Keluaran (Output) Urusan Lingkungan Hidup",
+"Rasio Kapasitas TPA terhadap Volume Timbulan Sampah Tahun 2025"
+]
+},
+{
+"src": "IKLH",
+"tab": "10.1 (IKLH)",
+"keep": 37,
+"judul": [
+"Tabel 10.1",
+"INDEKS KUALITAS LINGKUNGAN HIDUP (IKLH)",
+"KABUPATEN BENGKALIS TAHUN 2025"
+]
+},
+{
+"src": "IKLH",
+"tab": "10.1a",
+"keep": 36,
+"judul": [
+"Tabel 10.1a",
+"TREN IKLH KABUPATEN BENGKALIS",
+"TAHUN 2017 - 2025"
+]
+},
+{
+"src": "Perizinan",
+"tab": "10.3.1.c",
+"keep": 42,
+"judul": [
+"Tabel 10.3.1.c",
+"REKAPITULASI SPPL OSS RBA BULAN JANUARI - DESEMBER TAHUN 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 0,
+"keep": 95,
+"kode": "10.1.1",
+"judul": [
+"INDEKS KUALITAS AIR (IKAINA)",
+"KABUPATEN BENGKALIS"
+]
+},
+{
+"src": "IKU",
+"tab": 0,
+"keep": 92,
+"kode": "10.1.2",
+"judul": [
+"Tabel 10.1.2",
+"INDEKS KUALITAS UDARA",
+"KABUPATEN BENGKALIS TAHUN 2025"
+]
+},
+{
+"src": "IKL",
+"tab": 0,
+"keep": 17,
+"kode": "10.1.3",
+"judul": [
+"Tabel 10.1.3",
+"PENUTUPAN LAHAN HUTAN KABUPATEN BENGKALIS TAHUN 2025"
+]
+},
+{
+"src": "IKLH",
+"tab": "10.1b",
+"keep": null,
+"kode": "10.1",
+"new": {
+"grup": "Bidang Tata Lingkungan",
+"judul": "Target Capaian IKLH Kabupaten Bengkalis",
+"file": "BIDANG TALING",
+"sheet": "10.1b"
+},
+"judul": [
+"Tabel 10.1b",
+"TARGET CAPAIAN IKLH",
+"KABUPATEN BENGKALIS TAHUN 2025"
+]
+},
+{
+"src": "IKU",
+"tab": 1,
+"keep": null,
+"kode": "10.1.2.a",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Indeks Pencemaran Udara",
+"file": "DATA DUKUNG IKU",
+"sheet": "10.1.2a"
+},
+"judul": [
+"Tabel 10.1.2a",
+"INDEKS PENCEMARAN UDARA",
+"KABUPATEN BENGKALIS TAHUN 2025"
+]
+},
+{
+"src": "IKU",
+"tab": 2,
+"keep": null,
+"kode": "10.1.2.b",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Konsentrasi NO2, SO2 Udara Ambien",
+"file": "DATA DUKUNG IKU",
+"sheet": "10.1.2b"
+},
+"judul": [
+"Tabel 10.1.2b",
+"KONSENTRASI NO2, SO2 UDARA AMBIEN",
+"KABUPATEN BENGKALIS TAHUN 2025"
+]
+},
+{
+"src": "IKU",
+"tab": 3,
+"keep": null,
+"kode": "10.1.2.c",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Lokasi dan Hasil Pemantauan Udara (Passive Sampler)",
+"file": "DATA DUKUNG IKU",
+"sheet": "10.1.2c"
+},
+"judul": [
+"Tabel 10.1.2c",
+"LOKASI PEMANTAUAN KUALITAS UDARA KABUPATEN BENGKALIS"
+]
+},
+{
+"src": "IKL",
+"tab": 1,
+"keep": null,
+"kode": "10.1.3.a",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Luas Penutupan Lahan Ruang Terbuka Hijau (RTH)",
+"file": "DATA DUKUNG IKL",
+"sheet": "10.1.3.a"
+},
+"judul": [
+"Tabel 10.1.3a",
+"LUAS PENUTUPAN LAHAN RUANG TERBUKA HIJAU (RTH)",
+"KABUPATEN BENGKALIS TAHUN 2025"
+]
+},
+{
+"src": "IKL",
+"tab": 2,
+"keep": null,
+"kode": "10.1.3.b",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Luas Penutupan Lahan Vegetasi Relevan Lainnya",
+"file": "DATA DUKUNG IKL",
+"sheet": "10.1.3.b"
+},
+"judul": [
+"Tabel 10.1.3b",
+"LUAS PENUTUPAN LAHAN VEGETASI RELEVAN LAINNYA",
+"KABUPATEN BENGKALIS TAHUN 2025"
+]
+},
+{
+"src": "IKL",
+"tab": 3,
+"keep": null,
+"kode": "10.1.3.d",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Persentase Luas Tutupan Lahan",
+"file": "DATA DUKUNG IKL",
+"sheet": "10.1.3.d"
+},
+"judul": [
+"Tabel 10.1.3.d",
+"PRESENTASE LUAS TUTUPAN HUTAN KABUPATEN BENGKALIS"
+]
+},
+{
+"src": "IKL",
+"tab": 4,
+"keep": null,
+"kode": "10.1.3.e",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Indeks Kualitas Lahan",
+"file": "DATA DUKUNG IKL",
+"sheet": "10.1.3.e"
+},
+"judul": [
+"Tabel 10.1.3.e",
+"INDEKS KUALITAS LAHAN TAHUN 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 1,
+"keep": null,
+"kode": "10.1.1 (1)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Siput Tengah Periode 1",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 01"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Siput Tengah Periode 1",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 2,
+"keep": null,
+"kode": "10.1.1 (2)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Siput Tengah Periode 2",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 02"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Siput Tengah Periode 2",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 3,
+"keep": null,
+"kode": "10.1.1 (3)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Siput Hulu Periode 1",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 03"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Siput Hulu Periode 1",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 4,
+"keep": null,
+"kode": "10.1.1 (4)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Siput Hulu Periode 2",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 04"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Siput Hulu Periode 2",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 5,
+"keep": null,
+"kode": "10.1.1 (5)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Siput Hilir Periode 1",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 05"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Siput Hilir Periode 1",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 6,
+"keep": null,
+"kode": "10.1.1 (6)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Siput Hilir Periode 2",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 06"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Siput Hilir Periode 2",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 7,
+"keep": null,
+"kode": "10.1.1 (7)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Pudu Tengah Periode 1",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 07"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Pudu Tengah Periode 1",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 8,
+"keep": null,
+"kode": "10.1.1 (8)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Pudu Tengah Periode 2",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 08"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Pudu Tengah Periode 2",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 9,
+"keep": null,
+"kode": "10.1.1 (9)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Pudu Hulu Periode 1",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 09"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Pudu Hulu Periode 1",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 10,
+"keep": null,
+"kode": "10.1.1 (10)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Pudu Hulu Periode 2",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 10"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Pudu Hulu Periode 2",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 11,
+"keep": null,
+"kode": "10.1.1 (11)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Pudu Hilir Periode 1",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 11"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Pudu Hilir Periode 1",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 12,
+"keep": null,
+"kode": "10.1.1 (12)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Pudu Hilir Periode 2",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 12"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Pudu Hilir Periode 2",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 13,
+"keep": null,
+"kode": "10.1.1 (13)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Meranti Tengah Periode 1",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 13"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Meranti Tengah Periode 1",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 14,
+"keep": null,
+"kode": "10.1.1 (14)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Meranti Tengah Periode 2",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 14"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Meranti Tengah Periode 2",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 15,
+"keep": null,
+"kode": "10.1.1 (15)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Meranti Hulu Periode 1",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 15"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Meranti Hulu Periode 1",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 16,
+"keep": null,
+"kode": "10.1.1 (16)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Meranti Hulu Periode 2",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 16"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Meranti Hulu Periode 2",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 17,
+"keep": null,
+"kode": "10.1.1 (17)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Meranti Hilir Periode 1",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 17"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Meranti Hilir Periode 1",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 18,
+"keep": null,
+"kode": "10.1.1 (18)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Meranti Hilir Periode 2",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 18"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Meranti Hilir Periode 2",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 19,
+"keep": null,
+"kode": "10.1.1 (19)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Bukit Batu Tengah Periode 1",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 19"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Bukit Batu Tengah Periode 1",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 20,
+"keep": null,
+"kode": "10.1.1 (20)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Bukit Batu Tengah Periode 2",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 20"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Bukit Batu Tengah Periode 2",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 21,
+"keep": null,
+"kode": "10.1.1 (21)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Bukit Batu Hulu Periode 1",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 21"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Bukit Batu Hulu Periode 1",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 22,
+"keep": null,
+"kode": "10.1.1 (22)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Bukit Batu Hulu Periode 2",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 22"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Bukit Batu Hulu Periode 2",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 23,
+"keep": null,
+"kode": "10.1.1 (23)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Bukit Batu Hilir Periode 1",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 23"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Bukit Batu Hilir Periode 1",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "IKA_ina",
+"tab": 24,
+"keep": null,
+"kode": "10.1.1 (24)",
+"new": {
+"grup": "Bidang Pengendalian Pencemaran dan Kerusakan Lingkungan Hidup",
+"judul": "Perhitungan IKA — Sungai Bukit Batu Hilir Periode 2",
+"file": "DATA DUKUNG IKA",
+"sheet": "IKA 24"
+},
+"judul": [
+"Perhitungan Indeks Kualitas Air (IKA)",
+"Sungai Bukit Batu Hilir Periode 2",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "RTH",
+"tab": 0,
+"keep": null,
+"kode": "RTH.1",
+"new": {
+"grup": "Bidang Tata Lingkungan",
+"judul": "Luas Fasilitas Ruang Bermain, Sarana Olahraga dan Taman",
+"file": "DATA DUKUNG RTH",
+"sheet": "RTH 1"
+},
+"judul": [
+"LAPORAN HAK ATAS LINGKUNGAN YANG BAIK DAN SEHAT SERTA HAK ATAS PERUMAHAN YANG LAYAK",
+"Persentase Tersedianya Fasilitas Ruang Bermain, Sarana Olahraga (SOR) dan Taman",
+"Kabupaten Bengkalis Tahun 2025"
+]
+},
+{
+"src": "RTH",
+"tab": 1,
+"keep": null,
+"kode": "RTH.2",
+"new": {
+"grup": "Bidang Tata Lingkungan",
+"judul": "Luas RTH Publik per Kecamatan",
+"file": "DATA DUKUNG RTH",
+"sheet": "RTH 2"
+},
+"judul": [
+"Total Luas RTH Publik"
+]
+},
+{
+"src": "RTH",
+"tab": 2,
+"keep": null,
+"kode": "RTH.3",
+"new": {
+"grup": "Bidang Tata Lingkungan",
+"judul": "Jumlah Luas RTH Publik",
+"file": "DATA DUKUNG RTH",
+"sheet": "RTH 3"
+},
+"judul": [
+"Persentase Tersedianya Ruang Terbuka Hijau (RTH) sebesar 30% dari Luas Kawasan Perkotaan",
+"Jumlah Luas RTH Publik"
+]
+},
+{
+"src": "RTH",
+"tab": 3,
+"keep": null,
+"kode": "RTH.4",
+"new": {
+"grup": "Bidang Tata Lingkungan",
+"judul": "Luas Kawasan Perkotaan",
+"file": "DATA DUKUNG RTH",
+"sheet": "RTH 4"
+},
+"judul": [
+"Total Luas Kawasan Perkotaan"
+]
+},
+{
+"src": "RTH",
+"tab": 4,
+"keep": null,
+"kode": "RTH.5",
+"new": {
+"grup": "Bidang Tata Lingkungan",
+"judul": "Ketersediaan RTH 30% dari Luas Kawasan Perkotaan",
+"file": "DATA DUKUNG RTH",
+"sheet": "RTH 5"
+},
+"judul": [
+"Total Ketersediaan Ruang Terbuka Hijau (RTH) sebesar 30% dari Luas Kawasan Perkotaan"
+]
+},
+{
+"src": "RTH",
+"tab": 5,
+"keep": null,
+"kode": "RTH.6",
+"new": {
+"grup": "Bidang Tata Lingkungan",
+"judul": "Rincian Ketersediaan RTH 30% dari Luas Kawasan Perkotaan",
+"file": "DATA DUKUNG RTH",
+"sheet": "RTH 6"
+},
+"judul": [
+"Rincian Ketersediaan Ruang Terbuka Hijau (RTH) sebesar 30% dari Luas Kawasan Perkotaan"
+]
+},
+{
+"src": "JAKSTRADA",
+"tab": 0,
+"keep": null,
+"new": {
+"grup": "Bidang Pengelolaan Sampah dan Limbah B3",
+"judul": "Neraca Pengelolaan Sampah",
+"file": "DATA DUKUNG JAKSTRADA",
+"sheet": "Neraca Sampah"
+},
+"judul": [
+"NERACA PENGELOLAAN SAMPAH",
+"TAHUN 2024-2025",
+"KABUPATEN BENGKALIS"
+]
+}
+]
+}
