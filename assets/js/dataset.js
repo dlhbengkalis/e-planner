@@ -248,7 +248,9 @@
 
   /* ===================== TAMPILAN ===================== */
   const CSS = `<style>
-  .dt-tbl td,.dt-tbl th{padding-top:4px;padding-bottom:4px;line-height:1.35;vertical-align:middle}
+  .dt-tbl td,.dt-tbl th{padding-top:2px;padding-bottom:2px;line-height:1.3;vertical-align:middle}
+  .dt-tbl td .icon-btn{width:24px;height:24px;border-radius:6px}.dt-tbl td .icon-btn svg{width:15px;height:15px}
+  .dt-tbl .grp td{padding-top:4px;padding-bottom:4px}
   .dt-tbl .grp td{background:#EEF4FF;font-weight:700;color:#1D4ED8;letter-spacing:.04em;text-transform:uppercase;font-size:12px}
   .dt-tbl tr.drag{opacity:.4}.dt-tbl tr.over-top td{box-shadow:inset 0 3px 0 var(--primary)}.dt-tbl tr.over-bot td{box-shadow:inset 0 -3px 0 var(--primary)}
   .dt-h{cursor:grab;color:#A0A3B1;text-align:center;user-select:none;font-size:15px;letter-spacing:-2px}.dt-h:active{cursor:grabbing}
