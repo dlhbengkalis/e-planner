@@ -70,11 +70,13 @@
   // Pilihan tahun di kanan atas; menu Renja/PK/SAKIP juga menampilkan periode perubahan (2026-P, ...)
   function yearSel() {
     const pr = EP.PER_ROUTES.includes(EP.state.route), pl = EP.perList(), cur = EP.state.year + (EP.per() ? '-P' : '');
-    $('#year-sel').innerHTML = (pr ? EP.yearsExt() : EP.years()).map((y) => [y].concat(pr && pl.includes(y) ? [y + '-P'] : [])).flat().map((v) => `<option value="${v}"${v === cur ? ' selected' : ''}>${v}</option>`).join('');
+    $('#year-sel').innerHTML = (pr ? EP.yearsExt() : EP.state.route === 'data' ? EP.dataYears() : EP.years()).map((y) => [y].concat(pr && pl.includes(y) ? [y + '-P'] : [])).flat().map((v) => `<option value="${v}"${v === cur ? ' selected' : ''}>${v}</option>`).join('');
     $('#per-add').classList.toggle('hidden', !(pr && EP.can('admin')));
     document.querySelector('.yr-w').style.display = EP.state.route === 'matrik' ? 'none' : '';
   }
   EP.yearSel = yearSel;
+  // menu Data: tahun periode + 2025
+  EP.dataYears = () => [...new Set(['2025'].concat(EP.years()))].sort();
   function perDialog() {
     const ys = EP.yearsExt();
     const draw = (m) => {
@@ -109,7 +111,7 @@
     const path = path0 === 'renstra' ? 'matrik' : path0; // alamat lama #/renstra → #/matrik
     const r = ROUTES.find((x) => x.path === path && (!x.admin || EP.can('admin'))) || ROUTES[0];
     EP.state.route = r.path;
-    if (!EP.PER_ROUTES.includes(r.path) && !EP.years().includes(String(EP.state.year))) { EP.state.year = String(EP.state.settings.tahun_aktif || EP.years()[0]); EP.state.per = ''; EP.buildModel(); }
+    if (!EP.PER_ROUTES.includes(r.path) && !(r.path === 'data' ? EP.dataYears() : EP.years()).includes(String(EP.state.year))) { EP.state.year = String(EP.state.settings.tahun_aktif || EP.years()[0]); EP.state.per = ''; EP.buildModel(); }
     yearSel();
     $('#page-title').textContent = r.label;
     document.title = r.label + ' · e-planner';
