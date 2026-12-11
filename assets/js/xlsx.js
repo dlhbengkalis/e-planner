@@ -116,10 +116,25 @@
       const st = styleOf(el, win), b = el.getBoundingClientRect(), mL = parseFloat(cs.marginLeft) || 0;
       const center = st.alignment.horizontal === 'center' && b.width > totW * 0.6;
       const c1 = center ? 1 : colAt(b.left + 2), pre = /pre/.test(cs.whiteSpace);
-      lines.forEach((ln) => {
-        const v = pre ? ln.replace(/\s+$/, '') : ln.trim();
-        st.alignment = Object.assign({}, st.alignment, { wrapText: false }); const bd = st.border; st.border = {};
-        setCell(R, c1, v || null, st); if (center && N > 1) ws.mergeCells(R, 1, R, N); st.border = bd;
+      // per baris: gaya huruf diambil dari elemen teks baris itu (mis. nama tebal & bergaris bawah pada tanda tangan)
+      const segs = []; let cur = { t: '', el: null };
+      const push = () => { segs.push(cur); cur = { t: '', el: null }; };
+      const walk = (node) => node.childNodes.forEach((c) => {
+        if (c.nodeType === 3) { const parts = pre ? c.textContent.split('\n') : [c.textContent.replace(/\n/g, ' ')]; parts.forEach((pt, i) => { if (i) push(); if (pt.trim() && !cur.el) cur.el = c.parentElement; cur.t += pt; }); return; }
+        if (c.nodeType !== 1) return; const ccs = win.getComputedStyle(c); if (ccs.display === 'none') return;
+        if (c.tagName === 'BR') return push();
+        if (/block|flex|list-item/.test(ccs.display)) { if (cur.t.trim()) push(); walk(c); if (cur.t.trim()) push(); return; }
+        walk(c);
+      });
+      walk(el); if (cur.t.trim() || !segs.length) push();
+      while (segs.length > 1 && !segs[segs.length - 1].t.trim()) segs.pop();
+      segs.forEach((sg) => {
+        const v = pre ? sg.t.replace(/\s+$/, '') : sg.t.replace(/\s+/g, ' ').trim();
+        const s2 = sg.el && sg.el !== el ? styleOf(sg.el, win) : st;
+        let u = false; for (let e = sg.el; e && e !== el.parentElement; e = e.parentElement) if (/underline/.test(win.getComputedStyle(e).textDecorationLine)) { u = true; break; }
+        const font = Object.assign({}, s2.font); if (u) font.underline = true;
+        const cst = Object.assign({}, st, { font, alignment: Object.assign({}, st.alignment, { wrapText: false }), border: {} });
+        setCell(R, c1, v || null, cst); if (center && N > 1) ws.mergeCells(R, 1, R, N);
         R++;
       });
       if (mL > 50 || /ttd/.test(el.className)) return;

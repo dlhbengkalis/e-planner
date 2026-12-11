@@ -450,7 +450,9 @@
       } });
     return api;
   }
+  // Ekspor Excel = tampilan cetak/PDF (kop, judul, ukuran teks, lebar kolom, garis, catatan, tanda tangan & posisinya)
   function exportXlsx(t) {
+    if (EP.htmlToXlsx) return EP.htmlToXlsx(docHtml(t), namaFile(t));
     if (!window.XLSX) return EP.toast('Pustaka Excel belum termuat.', true);
     const aoa = [], merges = []; let r0 = 0;
     t.judul.forEach((x) => { aoa.push([yrTxt(x, t.tahun)]); merges.push({ s: { r: r0, c: 0 }, e: { r: r0, c: Math.max(0, t.ncol - 1) } }); r0++; });
