@@ -206,7 +206,7 @@
       const { data, error } = await EP.sb.from(TB).select('grup,file,sheet,kode,judul,urut,ncol,data').eq('tahun', ys[0].tahun).order('urut');
       if (error) throw new Error(error.message);
       src = (data || []).map((r) => { const d = r.data || {}, head = d.head || 1, body = (d.grid || []).slice(head); const tpl = d.blank ? d.blank : { rows: Math.max(5, Math.min(15, body.length)), tpl: body[0] ? body[0].filter((x) => x).map((x) => x.c || 1) : [] };
-        return Object.assign({}, r, { nrow: 0, data: { judul: d.judul, foot: d.foot, footEdited: d.footEdited, head, grid: (d.grid || []).slice(0, head), blank: tpl } }); });
+        return Object.assign({}, r, { nrow: 0, data: { judul: d.judul, foot: d.foot, footEdited: d.footEdited, colW: d.colW, head, grid: (d.grid || []).slice(0, head), blank: tpl } }); });
     } else src = await fetch('assets/data/data-format.json?v=2').then((r) => r.json());
     const rows = src.map((r, i) => Object.assign({}, r, { tahun: +y, urut: i + 1, nrow: 0 }));
     for (let i = 0; i < rows.length; i += 20) { const { error } = await EP.sb.from(TB).insert(rows.slice(i, i + 20)); if (error) throw new Error(error.message); }
@@ -273,7 +273,8 @@
   const tableHtml = (t) => {
     const head = t.grid.slice(0, t.head), body = t.grid.slice(t.head);
     const tr = (row, isH) => `<tr>${row.map((x) => x ? `<${isH ? 'th' : 'td'}${x.c > 1 ? ` colspan="${x.c}"` : ''}${x.r > 1 ? ` rowspan="${x.r}"` : ''}${!isH && (x.n || isNumTxt(x.v)) ? ' class="n"' : ''}>${esc(isH ? yrTxt(x.v, t.tahun) : x.v)}</${isH ? 'th' : 'td'}>` : '').join('')}</tr>`;
-    return `<table><thead>${head.map((r) => tr(r, true)).join('')}</thead><tbody>${body.map((r) => tr(r, false)).join('')}</tbody></table>`;
+    const cw = Array.isArray(t.colW) && t.colW.length === t.ncol ? t.colW : null, tot = cw ? cw.reduce((a, b) => a + b, 0) : 0;
+    return `<table${cw ? ' style="table-layout:fixed"' : ''}>${cw ? `<colgroup>${cw.map((w) => `<col style="width:${(w / tot * 100).toFixed(2)}%">`).join('')}</colgroup>` : ''}<thead>${head.map((r) => tr(r, true)).join('')}</thead><tbody>${body.map((r) => tr(r, false)).join('')}</tbody></table>`;
   };
   EP.dsTableHtml = (t) => ({ html: tableHtml(t) });
   const docHtml = (t) => {
@@ -459,7 +460,14 @@
   .dti .dt-foot{margin:0;background:#F4F6F9;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#334155;min-height:40px}
   .dti .dt-foot[contenteditable]:focus{outline:none;background:#fff;box-shadow:0 0 0 1.5px var(--primary)}
   .dti .dt-foot:empty::before{content:'Catatan / sumber data (opsional)';color:#A6AFBD}
-  .dti .dt-ttd{margin-top:26px}
+  .dti .dt-t th{position:sticky}
+  .dti-rz{position:absolute;top:0;right:-5px;width:9px;height:100%;cursor:col-resize;z-index:3}
+  .dti-rz::after{content:'';position:absolute;top:20%;bottom:20%;left:4px;width:2px;border-radius:2px;background:transparent}
+  .dti .dt-t th:hover .dti-rz::after,.dti-rz.on::after{background:var(--primary)}
+  .dti table.dt-t.fx{table-layout:fixed;min-width:0}
+  .dti .dt-t td,.dti .dt-t th{overflow-wrap:anywhere}
+  .dti-sz td{padding:0!important;height:0!important;background:none!important}
+  body.dti-rzing{cursor:col-resize!important;user-select:none}
   .dti-side{position:sticky;top:14px;display:flex;flex-direction:column;gap:10px;margin-top:22px}
   .dti-side .btn{justify-content:center;height:40px;border-radius:8px;font-weight:600}
   .dti-side .btn.primary{height:42px;box-shadow:0 4px 12px rgba(0,110,255,.25)}
@@ -529,8 +537,9 @@
     const paint = () => {
       doc.classList.toggle('dti-mode', edMode);
       const ce = ed ? ' contenteditable="true"' : '', ph = phOf(), tplL = leafTpl(head, t.ncol).length;
-      const th = (row, i) => `<tr>${ed ? '<th class="x"></th>' : ''}${row.map((x, j) => x ? `<th${x.c > 1 ? ` colspan="${x.c}"` : ''}${x.r > 1 ? ` rowspan="${x.r}"` : ''}${edMode ? ` data-h="${i},${j}" contenteditable="true"` : ''}>${esc(edMode ? x.v : yrTxt(x.v, t.tahun))}</th>` : '').join('')}${ed ? '<th class="x"></th>' : ''}</tr>`;
+      const th = (row, i) => `<tr>${ed ? '<th class="x"></th>' : ''}${row.map((x, j) => x ? `<th${x.c > 1 ? ` colspan="${x.c}"` : ''}${x.r > 1 ? ` rowspan="${x.r}"` : ''}${edMode ? ` data-h="${i},${j}" contenteditable="true"` : ''}>${esc(edMode ? x.v : yrTxt(x.v, t.tahun))}${ed ? `<span class="dti-rz" contenteditable="false" data-rz="${j + (x.c || 1) - 1}" title="Seret untuk mengubah lebar kolom · klik ganda: lebar otomatis"></span>` : ''}</th>` : '').join('')}${ed ? '<th class="x"></th>' : ''}</tr>`;
       const footOn = t.foot.length || ed;
+      const cw = Array.isArray(t.colW) && t.colW.length === t.ncol ? t.colW : null;
       const isNo = (x) => /^tabel[\s-]*[\d.a-z]+\.?$/i.test(String(x).trim());
       jHide = t.kode ? t.judul.filter(isNo) : []; const jShow = t.judul.filter((x) => !jHide.includes(x));
       pb.innerHTML = `<div class="dti-meta"><span>Tahun: <b>${esc(t.tahun)}</b></span><span>${esc(li.grup || t.grup || '')}</span></div>
@@ -538,11 +547,11 @@
         <div class="dt-jdl${ed ? ' dt-jed' : ''}" title="${ed ? 'Klik judul untuk mengubah' : ''}">${(jShow.length ? jShow : ed ? [''] : []).map((x) => `<div data-jl${ed ? ' contenteditable="true"' : ''}>${esc(yrTxt(x, t.tahun))}</div>`).join('')}</div>
         <hr class="dti-hr">
         ${edMode ? `<div class="muted" style="font-size:12px;margin:-6px 0 10px">Mode edit struktur: klik kepala kolom untuk mengubah teks, atau tambah/hapus kolom.</div>` : ''}
-        <div class="dti-wrap"><table class="dt-t"><thead>${head.map(th).join('')}</thead><tbody>${body.map((row, i) => `<tr data-r="${i}"${ed ? ' draggable="true"' : ''}>${ed ? '<td class="x g" title="Seret untuk memindahkan baris">⋮⋮</td>' : ''}${row.map((x, j) => `<td data-j="${j}"${x.c > 1 ? ` colspan="${x.c}"` : ''}${isNumTxt(x.v) ? ' class="n"' : ''}${ed && row.length === tplL && ph[j] ? ` data-ph="${esc(ph[j])}"` : ''}${ce}>${esc(x.v)}</td>`).join('')}${ed ? `<td class="x"><button class="icon-btn" data-dr="${i}" title="Hapus baris">${EP.icon('trash')}</button></td>` : ''}</tr>`).join('')}</tbody></table></div>
+        <div class="dti-wrap"><table class="dt-t${cw ? ' fx' : ''}"${cw ? ` style="width:${cw.reduce((a, b) => a + b, 0) + (ed ? 26 + 34 : 0) + 6 * (t.ncol + (ed ? 3 : 1))}px"` : ''}>${cw ? `<colgroup>${ed ? '<col style="width:26px">' : ''}${cw.map((w) => `<col style="width:${w}px">`).join('')}${ed ? '<col style="width:34px">' : ''}</colgroup>` : ''}<thead>${head.map(th).join('')}</thead><tbody>${cw ? '' : `<tr class="dti-sz">${ed ? '<td class="x"></td>' : ''}${Array.from({ length: t.ncol }, (_, c) => `<td data-sz="${c}"></td>`).join('')}${ed ? '<td class="x"></td>' : ''}</tr>`}${body.map((row, i) => `<tr data-r="${i}"${ed ? ' draggable="true"' : ''}>${ed ? '<td class="x g" title="Seret untuk memindahkan baris">⋮⋮</td>' : ''}${row.map((x, j) => `<td data-j="${j}"${x.c > 1 ? ` colspan="${x.c}"` : ''}${isNumTxt(x.v) ? ' class="n"' : ''}${ed && row.length === tplL && ph[j] ? ` data-ph="${esc(ph[j])}"` : ''}${ce}>${esc(x.v)}</td>`).join('')}${ed ? `<td class="x"><button class="icon-btn" data-dr="${i}" title="Hapus baris">${EP.icon('trash')}</button></td>` : ''}</tr>`).join('')}</tbody></table></div>
         ${ed ? `<div class="dti-links"><button class="dti-link" id="dt-addr">${EP.icon('plus')} Tambah baris</button>${edMode ? `<button class="dti-link" id="dt-addc">${EP.icon('plus')} Tambah kolom</button><button class="dti-link danger" id="dt-delc">${EP.icon('trash')} Hapus kolom terakhir</button>` : ''}</div>` : ''}
-        ${footOn ? `<hr class="dti-hr"><div class="dti-lbl">Catatan</div><div class="dt-foot"${ed ? ' contenteditable="true"' : ''}>${esc(t.foot.join('\n'))}</div>` : ''}
-        <div class="dt-ttd">${ttdHtml(t.tahun)}</div>`;
+        ${footOn ? `<hr class="dti-hr"><div class="dti-lbl">Catatan</div><div class="dt-foot"${ed ? ' contenteditable="true"' : ''}>${esc(t.foot.join('\n'))}</div>` : ''}`;
       pn.querySelector('#dt-cnt').textContent = body.length;
+      if (!cw) { const m = [...pb.querySelectorAll('.dti-sz td[data-sz]')].map((x) => Math.max(40, Math.round(x.getBoundingClientRect().width))); if (m.length === t.ncol && m.every((w) => w > 0)) { t.colW = m; return paint(); } }
       let top = 0; pb.querySelectorAll('.dti-wrap thead tr').forEach((tr) => { tr.querySelectorAll('th').forEach((x) => (x.style.top = top + 'px')); top += tr.getBoundingClientRect().height + 6; });
     };
     paint();
@@ -567,14 +576,14 @@
       if (e.target.closest('#dt-addc')) {
         readBack(); const H = head.length;
         head.forEach((row, i) => row.push(i === 0 ? Object.assign({ v: 'Kolom ' + (t.ncol + 1) }, H > 1 ? { r: H } : {}) : null));
-        body.forEach((row) => row.push({ v: '' })); t.ncol++; mark(); paint(); return;
+        body.forEach((row) => row.push({ v: '' })); t.ncol++; if (t.colW) t.colW.push(120); mark(); paint(); return;
       }
       if (e.target.closest('#dt-delc')) {
         if (t.ncol <= 1) return; readBack();
         const L = t.ncol - 1;
         head.forEach((row) => { const x = row[L]; if (x) { if (x.c > 1) { x.c--; row.splice(L, 1); } else row.splice(L, 1); } else { let k = L - 1; while (k >= 0 && !row[k]) k--; if (k >= 0 && row[k].c > 1 && k + row[k].c - 1 >= L) row[k].c--; row.splice(L, 1); } });
         body.forEach((row) => { const x = row[row.length - 1]; if (x.c > 1) x.c--; else row.pop(); });
-        t.ncol--; mark(); paint();
+        t.ncol--; if (t.colW) t.colW.pop(); mark(); paint();
       }
     });
     // seret baris isian
@@ -583,6 +592,17 @@
     pb.addEventListener('dragend', () => { dr = null; pb.querySelectorAll('.drag,.over-top,.over-bot').forEach((x) => x.classList.remove('drag', 'over-top', 'over-bot')); });
     pb.addEventListener('dragover', (e) => { const tr = e.target.closest('tbody tr[data-r]'); if (!tr || dr == null) return; e.preventDefault(); pb.querySelectorAll('.over-top,.over-bot').forEach((x) => x.classList.remove('over-top', 'over-bot')); const r = tr.getBoundingClientRect(); tr.classList.add(e.clientY > r.top + r.height / 2 ? 'over-bot' : 'over-top'); });
     pb.addEventListener('drop', (e) => { const tr = e.target.closest('tbody tr[data-r]'); if (!tr || dr == null) return; e.preventDefault(); const to = +tr.dataset.r + (tr.classList.contains('over-bot') ? 1 : 0); const [row] = body.splice(dr, 1); body.splice(to > dr ? to - 1 : to, 0, row); dr = null; mark(); paint(); });
+    // ubah lebar kolom: seret pegangan di tepi kanan kepala kolom; klik ganda = lebar otomatis
+    pb.addEventListener('mousedown', (e) => {
+      const h = e.target.closest('.dti-rz'); if (!h || !t.colW) return; e.preventDefault(); e.stopPropagation();
+      const k = +h.dataset.rz, x0 = e.clientX, w0 = t.colW[k], tbl = pb.querySelector('table.dt-t'), col = tbl.querySelectorAll('col')[k + 1], tw0 = tbl.getBoundingClientRect().width;
+      h.classList.add('on'); document.body.classList.add('dti-rzing');
+      const mv = (ev) => { const w = Math.max(40, Math.round(w0 + ev.clientX - x0)); t.colW[k] = w; if (col) col.style.width = w + 'px'; tbl.style.width = (tw0 + w - w0) + 'px'; };
+      const up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); h.classList.remove('on'); document.body.classList.remove('dti-rzing'); if (t.colW[k] !== w0) { readBack(); mark(); paint(); } };
+      document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
+    });
+    pb.addEventListener('dblclick', (e) => { if (!e.target.closest('.dti-rz')) return; e.preventDefault(); readBack(); t.colW = null; mark(); paint(); });
+    pb.addEventListener('click', (e) => { if (e.target.closest('.dti-rz')) e.stopPropagation(); }, true);
     pn.querySelector('#dt-edt').onchange = (e) => { readBack(); edMode = e.target.checked; paint(); };
     pn.querySelector('#dt-sv').onclick = async () => {
       readBack();
@@ -590,6 +610,7 @@
       const rows = body.filter((r) => r.some((x) => x.v !== ''));
       const grid = head.concat(rows.map((r) => r.map((x) => { const o = { v: x.v }; if (x.c > 1) o.c = x.c; if (isNumTxt(x.v)) o.n = 1; return o; })));
       const data = { judul: t.judul, foot: t.foot, footEdited: true, head: head.length, grid };
+      if (Array.isArray(t.colW) && t.colW.length === t.ncol) data.colW = t.colW;
       if (!rows.length) data.blank = { rows: Math.max(1, body.length), tpl: tplOf().map((x) => x.c || 1) };
       const { error } = await EP.sb.from(TB).update({ data, nrow: rows.length, ncol: t.ncol, judul: t.judul.join(' · ').slice(0, 500), updated_at: new Date().toISOString() }).eq('id', t.id);
       b.disabled = false;
