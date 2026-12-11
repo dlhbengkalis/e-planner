@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 470" role="img" aria-label="Ilustrasi pegawai negeri sipil bekerja dengan laptop">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9E4DA"/><stop offset="1" stop-color="#D9D2C5"/></linearGradient>
+    <linearGradient id="desk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F1EC"/><stop offset="1" stop-color="#E4DED4"/></linearGradient>
+    <linearGradient id="shirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B99A6B"/><stop offset="1" stop-color="#A2845A"/></linearGradient>
+    <clipPath id="cl"><rect width="400" height="470" rx="18"/></clipPath>
+  </defs>
+  <g clip-path="url(#cl)">
+    <rect width="400" height="470" fill="url(#bg)"/>
+    <!-- jendela & tanaman -->
+    <rect x="250" y="40" width="120" height="150" rx="6" fill="#F3EFE8" opacity=".8"/>
+    <path d="M310 40v150M250 115h120" stroke="#E0D9CC" stroke-width="4"/>
+    <rect x="34" y="150" width="30" height="40" rx="4" fill="#C9B79A"/>
+    <path d="M49 152c-14-22-30-26-34-46 16 6 28 18 34 34 2-24 12-38 26-46-2 20-12 36-24 58" fill="#7FA36A"/>
+    <!-- kursi -->
+    <rect x="110" y="180" width="170" height="200" rx="40" fill="#5B4636"/>
+    <!-- badan / seragam khaki PNS -->
+    <path d="M110 470c0-92 30-160 90-168 60 8 90 76 90 168z" fill="url(#shirt)"/>
+    <path d="M172 306l28 40 28-40" fill="#9A7C52"/>
+    <path d="M200 312v158" stroke="#8C6F48" stroke-width="2"/>
+    <circle cx="200" cy="360" r="3" fill="#E8D8B8"/><circle cx="200" cy="392" r="3" fill="#E8D8B8"/><circle cx="200" cy="424" r="3" fill="#E8D8B8"/>
+    <!-- saku, papan nama, lencana Korpri (bentuk umum) -->
+    <rect x="140" y="372" width="40" height="34" rx="3" fill="#A88A5F" stroke="#8C6F48"/>
+    <rect x="222" y="364" width="46" height="11" rx="2" fill="#1F2A44"/><rect x="226" y="368" width="38" height="3" rx="1.5" fill="#E9EEF8"/>
+    <circle cx="160" cy="356" r="8" fill="#E2B93B"/><circle cx="160" cy="356" r="4" fill="#C49422"/>
+    <path d="M118 340l-14-30M282 340l14-30" stroke="#8C6F48" stroke-width="3" stroke-linecap="round"/>
+    <!-- leher & kepala -->
+    <rect x="186" y="262" width="28" height="40" rx="12" fill="#B98055"/>
+    <!-- jilbab -->
+    <path d="M140 214c0-52 26-86 60-86s60 34 60 86c0 30-10 56-24 74l-36 26-36-26c-14-18-24-44-24-74z" fill="#2E3A5C"/>
+    <ellipse cx="200" cy="214" rx="40" ry="50" fill="#C68B59"/>
+    <path d="M160 196c6-34 22-48 40-48s34 14 40 48c-10-14-24-22-40-22s-30 8-40 22z" fill="#2E3A5C"/>
+    <!-- wajah tersenyum menunduk ke ponsel -->
+    <path d="M180 214q8-4 14 0M206 214q8-4 14 0" stroke="#4A2E1E" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M186 240q14 12 28 0" stroke="#7A3B2A" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="178" cy="230" r="6" fill="#E59A7A" opacity=".45"/><circle cx="222" cy="230" r="6" fill="#E59A7A" opacity=".45"/>
+    <!-- meja -->
+    <rect x="-10" y="390" width="420" height="90" fill="url(#desk)"/>
+    <!-- laptop -->
+    <path d="M70 300h150l18 92H88z" fill="#C9CED6"/>
+    <path d="M78 308h134l15 76H94z" fill="#E7EAEF"/>
+    <circle cx="153" cy="346" r="7" fill="#D3D8E0"/>
+    <path d="M60 392h200l-8 10H66z" fill="#AEB4BE"/>
+    <!-- tangan memegang ponsel -->
+    <path d="M262 352c18-6 30-20 34-36" stroke="#B99A6B" stroke-width="22" stroke-linecap="round" fill="none"/>
+    <rect x="282" y="282" width="34" height="58" rx="7" fill="#2B2F3A" transform="rotate(12 299 311)"/>
+    <rect x="287" y="289" width="24" height="42" rx="4" fill="#7FB4F0" transform="rotate(12 299 311)"/>
+    <circle cx="292" cy="336" r="11" fill="#C68B59"/>
+    <!-- gelas kopi & buku -->
+    <path d="M300 404h44l-6 52h-32z" fill="#FFFFFF"/><rect x="298" y="398" width="48" height="10" rx="3" fill="#EDEBE7"/>
+    <rect x="302" y="420" width="40" height="14" fill="#D9C7A7"/>
+    <rect x="200" y="434" width="80" height="12" rx="2" fill="#3C5A8A"/><rect x="204" y="426" width="76" height="9" rx="2" fill="#E07A3F"/>
+  </g>
+</svg>

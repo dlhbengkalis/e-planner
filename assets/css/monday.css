@@ -194,50 +194,44 @@ body:has(#nav a.active[data-path="rka"]) .sk-pick{border-color:#C4B5FD!important
 body:has(#nav a.active[data-path="rka"]) .sk-ed{border-color:#C4B5FD!important;background:#EDE9FE!important;color:#6D28D9!important}
 body:has(#nav a.active[data-path="rka"]) .sk-ed:hover{background:#DDD6FE!important;border-color:#A78BFA!important}
 
-/* ---------- Halaman masuk: panel biru bersudut kiri + formulir bersih kanan ---------- */
-.login{grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,64px);padding:24px;background:#fff;min-height:100vh;box-sizing:border-box}
-.login-hero{background:#0B4A8E!important;border-radius:28px;padding:clamp(28px,4vw,56px) clamp(24px,4vw,64px);display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;gap:28px;position:relative;overflow:hidden;color:#fff}
-.login-hero::before,.login-hero::after{content:"";position:absolute;border-radius:120px 120px 0 0;background:rgba(255,255,255,.05);pointer-events:none}
-.login-hero::before{width:140px;height:72%;left:-30px;bottom:0}
-.login-hero::after{width:140px;height:72%;right:-30px;bottom:0}
-.lh-txt{position:relative;z-index:1;max-width:620px}
-.login-hero h1{font-size:clamp(30px,3.3vw,50px);line-height:1.12;font-weight:700;margin:0 0 16px;max-width:none;letter-spacing:-.01em}
-.login-hero p{font-size:clamp(14px,1.15vw,17px);line-height:1.55;opacity:.88;max-width:none;margin:0}
-.lh-art{position:relative;width:min(520px,100%);height:300px;z-index:1}
-.la-main{position:absolute;left:54%;top:46px;transform:translateX(-50%);width:76%;background:#fff;border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.28);padding:0 0 10px;overflow:hidden}
-.la-bar{display:flex;align-items:center;gap:5px;padding:8px 10px;background:#F1F4F9;border-bottom:1px solid #E3E8F0;font-size:10px;color:#5B6B82;text-align:left}
-.la-bar i{width:7px;height:7px;border-radius:50%;background:#C9D3E2}.la-bar span{margin-left:6px;font-weight:600}
-.la-main svg{display:block;width:100%;height:auto;padding:8px 8px 0;box-sizing:border-box}
-.la-card{position:absolute;background:#fff;color:#1E293B;border-radius:9px;padding:9px 11px;text-align:left;box-shadow:0 10px 26px rgba(0,0,0,.25);width:150px}
-.la-card b{display:block;font-size:11px}.la-card small{display:block;font-size:8.5px;color:#8A96A8;margin-top:1px}
-.la-c1{left:-4%;top:-6px}.la-v{font-size:13px;font-weight:700;margin-top:5px}.la-v em{color:#16A34A;font-style:normal;font-size:10px}
-.la-c2{right:0;bottom:0;width:170px}.la-bars{display:flex;align-items:flex-end;gap:5px;height:46px;margin-top:6px}.la-bars i{flex:1;background:linear-gradient(#0B4A8E 0 55%,#F2A33A 55%);border-radius:2px 2px 0 0}
-.la-c3{left:4%;bottom:14px}.la-lines i{display:block;height:5px;border-radius:3px;background:#DCE4EF;margin-top:6px}
-.lh-stats{display:grid;grid-template-columns:1fr 1fr;gap:24px;width:min(560px,100%);position:relative;z-index:1}
-.lh-stats span{display:block;font-size:15px;opacity:.85}.lh-stats b{display:block;font-size:clamp(22px,2.1vw,32px);font-weight:700;margin:4px 0 2px}.lh-stats em{font-style:normal;font-size:16px;font-weight:500}
-.login-form-wrap{padding:24px 0}
-.login-card{max-width:480px;width:100%;margin:0 auto}
-.lc-logo{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:22px}
-.lc-logo img{width:46px;height:46px}.lc-logo span{font-size:36px;font-weight:600;color:#0F2C52;letter-spacing:-.01em}
-.lc-title{text-align:center;font-size:clamp(26px,2.4vw,34px)!important;font-weight:700;color:#1F2937;margin:0 0 28px!important}
-.lc-seg{display:flex;gap:4px;width:max-content;margin:0 auto 30px;padding:5px;border-radius:12px;background:#fff;box-shadow:0 4px 18px rgba(15,23,42,.08)}
-.lc-seg a{padding:10px 28px;border-radius:9px;font-size:16px;font-weight:600;color:#6B7280;text-decoration:none}
-.login-card:has(#login-form:not(.hidden)) #to-login,.login-card:has(#reg-form:not(.hidden)) #to-reg{background:#E3F6FC;color:#111827}
-.login-card .field{margin-bottom:20px}
-.login-card .field label{font-size:15px!important;font-weight:600;color:#374151!important;margin-bottom:8px;display:block}
-.login-card .input{height:52px;font-size:16px;border-radius:8px;background:#E8F0FE;border:1px solid #C9D3E6!important;padding:0 16px;width:100%;box-sizing:border-box}
-.login-card .input:focus{background:#fff;border-color:#0B4A8E!important;box-shadow:0 0 0 2px rgba(11,74,142,.18)!important}
-.lg-pw{position:relative}.lg-pw .input{padding-right:52px}
-.lg-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;color:#6B7280;cursor:pointer;display:grid;place-items:center}
+/* ---------- Halaman masuk: formulir kiri + panel ilustrasi kanan ---------- */
+.login{display:grid;grid-template-columns:1fr 1.08fr;gap:clamp(24px,4vw,72px);padding:24px;background:#fff;min-height:100vh;box-sizing:border-box}
+.login-form-wrap{display:flex;align-items:center;justify-content:center;padding:24px 0}
+.login-card{width:100%;max-width:470px;margin:0 auto;display:flex;flex-direction:column;min-height:calc(100vh - 96px);justify-content:center}
+.lc-logo{display:flex;justify-content:center;margin-bottom:22px}.lc-logo img{width:44px;height:44px}
+.lc-title{text-align:center;font-size:clamp(24px,2.3vw,34px);margin-left:-30px!important;margin-right:-30px!important;line-height:1.22;font-weight:600;color:#323338;margin:0 0 14px;letter-spacing:-.01em}
+.lc-sub{text-align:center;font-size:clamp(14px,1.2vw,17px);color:#323338;margin:0 0 32px}
+.login-card .field{margin-bottom:18px}
+.login-card .field label{font-size:15px!important;font-weight:400;color:#323338!important;margin-bottom:8px;display:block}
+.login-card .input{height:48px;font-size:16px;border-radius:4px;background:#fff;border:1px solid #C3C6D4!important;padding:0 14px;width:100%;box-sizing:border-box}
+.login-card .input:focus{border-color:#0073EA!important;box-shadow:0 0 0 1px #0073EA!important}
+.lg-pw{position:relative}.lg-pw .input{padding-right:50px}
+.lg-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;color:#676879;cursor:pointer;display:grid;place-items:center}
 .lg-eye svg{width:20px;height:20px}.lg-eye .sl{display:inline}.lg-eye.on .sl{display:none}
-.lc-hint{font-size:14px;color:#0B4A8E;font-weight:600;margin:-4px 0 18px 4px}
-.lc-go{height:52px;font-size:17px!important;font-weight:700!important;border-radius:8px!important;background:#0B4A8E!important;border-color:#0B4A8E!important}
-.lc-go:hover{background:#083A70!important}
-.lc-note{text-align:center;font-size:13.5px;color:#4B5563;line-height:1.55;margin:26px 0 0}
-.lc-foot{text-align:center;font-size:13px;color:#6B7280;margin-top:28px;font-weight:600}
-@media (max-width:900px){.login{grid-template-columns:1fr;padding:12px}.lh-art{display:none}.login-hero{gap:18px}}
-
-/* Halaman masuk: tautan Daftar/Masuk berupa teks di bawah tombol */
-.lc-alt{text-align:center;font-size:14.5px;color:#4B5563;margin:16px 0 0}
-.lc-alt a{color:#0B4A8E;font-weight:700;text-decoration:none}.lc-alt a:hover{text-decoration:underline}
-.lc-title{margin-bottom:30px!important}
+.lc-go{height:48px;font-size:17px!important;font-weight:500!important;border-radius:4px!important;background:#0073EA!important;border-color:#0073EA!important;margin-top:8px}
+.lc-go:hover{background:#0060B9!important}
+.lc-note{text-align:center;font-size:14.5px;color:#323338;line-height:1.55;margin:24px 0 0}
+.lc-alt{text-align:center;font-size:16px;color:#323338;margin:36px 0 0}
+.lc-alt a{color:#0073EA;text-decoration:none}.lc-alt a:hover{text-decoration:underline}
+.lc-foot{text-align:center;font-size:12.5px;color:#676879;margin-top:22px}
+.login-hero{background:linear-gradient(160deg,#ECE8F7 0%,#E8E6F4 40%,#EEF0F4 100%)!important;border-radius:28px;padding:0!important;position:relative;overflow:hidden;display:block;color:#323338;min-height:calc(100vh - 48px)}
+.login-hero::before,.login-hero::after{display:none}
+.lh-stage{position:absolute;inset:0}
+.lh-photo{position:absolute;left:14%;top:20%;width:32%;aspect-ratio:400/470;background:#fff;border-radius:22px;padding:10px;box-shadow:0 10px 30px rgba(80,70,140,.12)}
+.lh-photo img{width:100%;height:100%;display:block;border-radius:16px}
+.lh-card{position:absolute;background:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.9);border-radius:16px;box-shadow:0 10px 30px rgba(80,70,140,.10);backdrop-filter:blur(6px)}
+.lh-who{display:flex;align-items:center;gap:10px}.lh-who b{font-size:15px;font-weight:600;display:block}.lh-who small{display:block;font-size:13.5px;color:#7C6DD8}
+.av{width:38px;height:38px;border-radius:50%;background:#FDAB3D;color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;flex:none}.av.b{background:#A25DDC;border-radius:10px}
+.lh-ask{left:52%;top:9%;width:32%;padding:16px 18px}
+.lh-ask p{color:#7C6DD8;font-size:14.5px;line-height:1.5;margin:12px 0 14px}
+.lh-cta{display:inline-block;margin-left:auto;float:right;background:#F3F1FB;border-radius:8px;padding:7px 14px;font-size:14px;color:#323338;box-shadow:0 2px 6px rgba(80,70,140,.08)}
+.lh-plan{left:42%;top:43%;right:-2%;height:36%;display:flex;overflow:hidden;padding:14px 0 0 14px;background:#fff}
+.lh-side{width:26px;display:flex;flex-direction:column;gap:16px;padding-top:6px;border-right:1px solid #EEE}.lh-side i{width:12px;height:12px;border:1.5px solid #B8B6C8;border-radius:3px;margin-left:4px}
+.lh-body{flex:1;padding:4px 18px}.lh-body h4{margin:0 0 10px;font-size:22px;font-weight:500;color:#4B4D57}
+.lh-tabs{display:flex;gap:18px;margin-bottom:14px}.lh-tabs i{width:56px;height:5px;border-radius:3px;background:#DAD7EA}.lh-tabs i.on{background:#A9A0E8}
+.lh-th{display:grid;grid-template-columns:1.6fr .6fr 1fr .8fr;font-size:12px;color:#4B4D57;margin-bottom:6px}.lh-th .g{color:#0073EA;font-size:14px}
+.lh-tr{display:grid;grid-template-columns:2.2fr 1fr .8fr;align-items:center;height:30px;border-top:1px solid #EEF0F4;border-left:4px solid #579BFC}
+.lh-tr i{height:4px;margin:0 30% 0 10px;border-radius:2px;background:#DCDDF0}
+.lh-tr b{font-size:12px;font-weight:500;color:#fff;background:#A8C8F7;text-align:center;line-height:30px}.lh-tr b.ok{background:#00C875;line-height:30px}
+.lh-dep{left:8%;top:66%;width:30%;padding:14px 16px}.lh-dep svg{display:block;width:100%;margin-top:12px;background:#F8F7FC;border-radius:10px}
+@media (max-width:980px){.login{grid-template-columns:1fr}.login-hero{display:none}.login-card{min-height:auto}}
