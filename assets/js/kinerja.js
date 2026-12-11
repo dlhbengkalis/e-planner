@@ -271,15 +271,10 @@
           <div class="kn-sec">a) Target dan realisasi kinerja tahun ${esc(y)}</div>
           <table class="kn-sm"><thead><tr><th>Indikator</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th><th>Status</th><th>Predikat</th>${ed ? '<th></th>' : ''}</tr></thead>
             <tbody><tr><td>${esc(k.indikator)} (${esc(k.satuan)})</td><td class="r">${nf(T)}</td><td class="r"><b>${nf(Rl)}</b></td><td class="r">${pf(c)}</td><td>${lbl(st, sc)}</td><td>${pr}</td>${ed ? `<td class="c" style="width:40px"><button class="sp-ab" data-ey="${esc(y)}" title="Edit target, realisasi & standar">${EP.icon('edit')}</button></td>` : ''}</tr></tbody></table>
-          <div class="kn-sec">b) Perbandingan dengan tahun-tahun sebelumnya</div>
-          ${chart(k, y)}
-          <table class="kn-sm"><thead><tr><th>Tahun</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th>${ed ? '<th></th>' : ''}</tr></thead>
-            <tbody>${hist.map((t) => `<tr><td>${t}</td><td class="r">${nf(tgt(k, t))}</td><td class="r">${nf(real(k, t))}</td><td class="r">${pf(cap(k, t))}</td>${ed ? `<td class="c" style="width:40px"><button class="sp-ab" data-ey="${t}" title="Edit target, realisasi & standar">${EP.icon('edit')}</button></td>` : ''}</tr>`).join('')}</tbody>
-            ${prev ? `<tfoot><tr><td>Perubahan ${prev}→${esc(y)}</td><td></td><td class="r">${sgn(Rl != null ? Rl - real(k, prev) : null)}</td><td class="r">${c != null && cap(k, prev) != null ? sgn(c - cap(k, prev)) + ' %' : '-'}</td>${ed ? '<td></td>' : ''}</tr></tfoot>` : ''}</table>
-          <div class="kn-sec">c) Perbandingan dengan target jangka menengah (Renstra)</div>
+          <div class="kn-sec">b) Perbandingan dengan target jangka menengah (Renstra)</div>
           <table class="kn-sm"><thead><tr><th>Target akhir Renstra${re ? ' ' + re : ''}</th><th class="r">Realisasi ${esc(y)}</th><th class="r">Selisih</th><th class="r">Capaian thd. target akhir</th>${ed ? '<th></th>' : ''}</tr></thead>
             <tbody><tr><td>${nf(re ? tgt(k, re) : null)}</td><td class="r">${nf(Rl)}</td><td class="r">${sgn(re && Rl != null ? Rl - tgt(k, re) : null)}</td><td class="r">${pf(re && Rl != null && tgt(k, re) ? (k.polaritas < 0 ? tgt(k, re) / Rl : Rl / tgt(k, re)) * 100 : null)}</td>${ed ? `<td class="c" style="width:40px"><button class="sp-ab" data-ey="${re || esc(y)}" title="Edit target, realisasi & standar">${EP.icon('edit')}</button></td>` : ''}</tr></tbody></table>
-          <div class="kn-sec">d) Perbandingan dengan standar nasional</div>
+          <div class="kn-sec">c) Perbandingan dengan standar nasional</div>
           <table class="kn-sm"><thead><tr><th>Standar nasional ${esc(y)}</th><th class="r">Realisasi</th><th class="r">Selisih</th><th class="r">Capaian thd. standar</th>${ed ? '<th></th>' : ''}</tr></thead>
             <tbody><tr><td>${nf(sn)}</td><td class="r">${nf(Rl)}</td><td class="r">${sgn(sn != null && Rl != null ? Rl - sn : null)}</td><td class="r">${pf(sn && Rl != null ? (k.polaritas < 0 ? sn / Rl : Rl / sn) * 100 : null)}</td>${ed ? `<td class="c" style="width:40px"><button class="sp-ab" data-ey="${esc(y)}" title="Edit target, realisasi & standar">${EP.icon('edit')}</button></td>` : ''}</tr></tbody></table>
           <div class="err" id="kp-e"></div></div>`;
