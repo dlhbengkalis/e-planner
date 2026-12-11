@@ -114,63 +114,132 @@
     });
   }
 
-  /* ---------- dokumen cetak ---------- */
-  const PCSS = '*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#000;margin:0}h3,h4{text-align:center;margin:0 0 4px}h4{font-weight:400}table{border-collapse:collapse;width:100%;margin-top:10px}th,td{border:1px solid #000;padding:3px 4px;vertical-align:top}th{background:#eee;text-align:center;vertical-align:middle}thead{display:table-header-group}.c{text-align:center}.r{text-align:right;white-space:nowrap}.b{font-weight:700}.ttd{margin:22px 0 0 64%;text-align:center;line-height:1.5;page-break-inside:avoid}';
-  const ttd = () => { const s = EP.state.settings || {}; return `<div class="ttd">Bengkalis, ............................<br>Kepala ${esc(s.nama_instansi || 'Dinas Lingkungan Hidup Kabupaten Bengkalis')}<br><br><br><br><b><u>${esc(s.kepala_nama || '')}</u></b><br>${s.kepala_nip ? 'NIP. ' + esc(s.kepala_nip) : ''}</div>`; };
+  /* ---------- dokumen cetak (mengikuti format berkas LPPD) ---------- */
   const autoP = (auto) => (auto ? '<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>' : '');
+  const fmtNip = (n) => { const s = String(n || '').replace(/\D/g, ''); return s.length === 18 ? `${s.slice(0, 8)} ${s.slice(8, 14)} ${s.slice(14, 15)} ${s.slice(15)}` : String(n || ''); };
+  const kadis = () => {
+    const P = (EP.state.pegawai || []).filter((p) => p.aktif !== false), st = EP.state.settings || {};
+    const p = P.find((x) => /^(plt\.?\s*)?kepala dinas/i.test(x.jabatan || '')) || P.find((x) => /kepala/i.test(x.jabatan || '')) || {};
+    const plt = /plt/i.test((p.jabatan || '') + ' ' + (p.ket || ''));
+    return { plt, jab: 'KEPALA ' + String(st.nama_instansi || 'Dinas Lingkungan Hidup Kabupaten Bengkalis').replace(/\s*Kabupaten.*$/i, '').toUpperCase(), kab: 'KABUPATEN BENGKALIS', nama: p.nama || st.kepala_nama || '', pangkat: p.pangkat || '', nip: fmtNip(p.nip || st.kepala_nip) };
+  };
+  const nf2 = (v) => (v == null || !isFinite(v) ? '-' : (+v).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const nfv = (v) => (v == null || !isFinite(v) || +v === 0 ? '-' : (+v).toLocaleString('id-ID', { maximumFractionDigits: 2 }));
+  const pc2 = (v) => (v == null || !isFinite(v) ? '-' : nf2(v) + '%');
 
   function docIkk(y, auto) {
-    const K = KN(), st = EP.state.settings || {}, rows = ordered(y);
-    const body = rows.map(({ k, no, lv }) => { const R = K.realSrc(k, y), n = nil(k, y), sat = k.satuan === '%' ? '%' : '';
-      return `<tr${lv ? '' : ' class="b"'}><td class="c">${esc(no)}</td><td${lv ? ' style="padding-left:14px"' : ''}>${esc(k.indikator)}</td><td>${k.pembilang && k.penyebut ? `${esc(k.pembilang)}<hr style="border:0;border-top:1px solid #000;margin:2px 0">${esc(k.penyebut)}` : esc(k.formula || '-')}</td>
-        <td class="r">${n.a != null || n.b != null ? `${K.nf(K.num(n.a))}<hr style="border:0;border-top:1px solid #000;margin:2px 0">${K.nf(K.num(n.b))}` : ''}</td><td class="r">${R.v == null ? '-' : K.nf(R.v) + sat}</td><td>${esc(n.ket || k.sumber || '')}</td></tr>`; }).join('');
-    const titles = ['INDIKATOR KINERJA KUNCI (IKK) OUTCOME DAN OUTPUT TAHUN ' + y, st.nama_instansi || 'Dinas Lingkungan Hidup Kabupaten Bengkalis'];
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>IKK ${esc(y)}</title><style>@page{size:A4 portrait;margin:12mm}${PCSS}body{font-size:9pt}</style></head><body>
-      <h3>${esc(titles[0])}</h3><h4>Urusan Lingkungan Hidup · ${esc(titles[1])}</h4>
-      <table><thead><tr><th style="width:5%">No</th><th style="width:30%">IKK Outcome / Output</th><th>Rumus</th><th style="width:13%">Nilai (a ÷ b)</th><th style="width:10%">Capaian</th><th style="width:14%">Keterangan</th></tr></thead><tbody>${body || '<tr><td colspan="6" class="c">Belum ada IKK.</td></tr>'}</tbody></table>
-      ${ttd()}${autoP(auto)}</body></html>`;
+    const K = KN(), rows = ordered(y), outc = rows.filter((r) => !r.lv), ka = kadis();
+    const logo = new URL('assets/img/lambang-bengkalis.png', location.href).href;
+    const frac = (top, bot) => `<table class="fr"><tr><td class="nu">${top}</td></tr><tr><td>${bot}</td></tr></table>`;
+    const capFrac = (k, two) => {
+      const n = nil(k, y), a = K.num(n.a), b = K.num(n.b), f = two ? nf2 : nfv, r = b ? (a / b) * 100 : null;
+      return `<td class="c cf">${frac(f(a), b ? f(b) : '')}</td><td class="c x">x 100 % =</td><td class="c">${r == null ? '-' : pc2(r)}</td>`;
+    };
+    const val = (k) => { const v = K.real(k, y); return v == null ? '-' : nf2(v) + (k.satuan === '%' ? '%' : ''); };
+    // A. IKK outcome
+    let A = '';
+    outc.forEach(({ k, no }, i) => {
+      const fr = k.pembilang && k.penyebut;
+      A += `<tr class="hd">${i ? '' : `<td class="c" rowspan="${outc.length * 2}"></td><td rowspan="${outc.length * 2}" class="b">LINGKUNGAN HIDUP</td>`}<td class="c b nb-r">${esc(no)}.</td><td colspan="2" class="b nb-l">${esc(k.indikator)}</td><td colspan="3" class="sh"></td><td></td><td></td></tr>`;
+      A += fr ? `<tr><td class="nb-r"></td><td class="c i nb-l nb-r">${frac(esc(k.pembilang), esc(k.penyebut))}</td><td class="c i x nb-l">x 100 %</td>${capFrac(k, true)}<td></td><td>${esc(nil(k, y).ket || '')}</td></tr>`
+        : `<tr><td class="nb-r"></td><td colspan="2" class="c i nb-l">${esc(k.formula || '')}</td><td colspan="3" class="c">${val(k)}</td><td></td><td>${esc(nil(k, y).ket || '')}</td></tr>`;
+    });
+    // B. IKK output
+    let B = '';
+    outc.forEach(({ k, no }) => {
+      const outs = rows.filter((r) => r.lv && r.k.induk === k.kode), span = outs.length + (k.output_ket ? 1 : 0) || 1;
+      B += `<tr><td class="c" rowspan="${span}">${esc(no)}.</td><td rowspan="${span}">${esc(k.indikator)}</td>`;
+      let first = true;
+      if (k.output_ket) { B += `<td colspan="3">${esc(k.output_ket)}</td><td colspan="3"></td><td></td><td></td></tr>`; first = false; }
+      if (!outs.length) B += '<td colspan="3"></td><td colspan="3"></td><td></td><td></td></tr>';
+      outs.forEach(({ k: o, no: on }) => {
+        const n = nil(o, y), ab = n.a != null || n.b != null;
+        B += `${first ? '' : '<tr>'}<td class="c nb-r">${esc(on)}</td><td class="nb-l" colspan="2">${esc(o.indikator)}</td>${ab ? capFrac(o, false) : `<td colspan="3" class="c b">${val(o)}</td>`}<td></td><td>${esc(n.ket || '')}</td></tr>`;
+        first = false;
+      });
+    });
+    const head = (c2, c3) => `<thead><tr class="th"><th style="width:5%">No.</th><th style="width:16%">${c2}</th><th colspan="3">${c3}</th><th colspan="3" style="width:20%">CAPAIAN KINERJA</th><th style="width:10%">SUMBER DATA</th><th style="width:9%">KETERANGAN</th></tr>
+      <tr class="nr"><td>(1)</td><td>(2)</td><td colspan="3">(3)</td><td colspan="3">(4)</td><td>(5)</td><td>(6)</td></tr></thead>`;
+    const cols = '<colgroup><col style="width:4.5%"><col style="width:15%"><col style="width:3%"><col><col style="width:6%"><col style="width:9%"><col style="width:6%"><col style="width:6.5%"><col style="width:9%"><col style="width:8%"></colgroup>';
+    const CSS = `@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;font-size:7.6pt;color:#000;margin:0}
+      .lg{text-align:center}.lg img{height:58px}h1{font-size:10.5pt;text-align:center;margin:6px 0 0;line-height:1.35}
+      .u{font-weight:700;font-size:8.4pt;margin:16px 0 6px}.sec{font-weight:700;margin:6px 0 8px}.sec span{display:inline-block;width:32px}
+      table.t{border-collapse:collapse;width:100%;table-layout:fixed;margin-bottom:16px}table.t th,table.t td{border:.6pt solid #000;padding:3px 5px;vertical-align:middle}
+      table.t thead th{font-weight:700;text-align:center;height:34px}table.t .nr td{text-align:center;padding:0 2px;font-size:7pt}
+      .c{text-align:center}.b{font-weight:700}.i{font-style:italic}.x{font-size:6.8pt;white-space:nowrap}.hd td.sh{background:#EDEDED}.hd .nb-l,.hd .nb-r{background:#EDEDED}
+      .nb-r{border-right:0!important}.nb-l{border-left:0!important}
+      table.fr{border-collapse:collapse;width:100%}table.fr td{border:0;padding:1px 2px;text-align:center}table.fr td.nu{border-bottom:.6pt solid #000}
+      .ttd{margin:26px 0 0 60%;line-height:1.45;font-size:8pt;page-break-inside:avoid;white-space:pre}`;
+    const ttd = `<div class="ttd">      Bengkalis,   ............... ${+y + 1}\n${ka.plt ? 'Plt. ' : ''}${esc(ka.jab)}\n      ${esc(ka.kab)}\n\n\n\n\n      ${esc(ka.nama)}\n      ${esc(ka.pangkat)}\n      NIP. ${esc(ka.nip)}</div>`;
+    const titles = ['INDIKATOR KINERJA KUNCI OUTCOME DAN OUTPUT LAPORAN PENYELENGGARAAN PEMERINTAHAN DAERAH', 'KABUPATEN BENGKALIS TAHUN ANGGARAN ' + y];
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>IKK Outcome dan Output ${esc(y)}</title><style>${CSS}</style></head><body>
+      <div class="lg"><img src="${logo}" alt=""></div><h1>${esc(titles[0])}<br>${esc(titles[1])}</h1>
+      <div class="u">URUSAN WAJIB NON PELAYANAN DASAR</div>
+      <div class="sec"><span>A.</span>Indikator Kinerja Kunci Urusan Lingkungan Hidup Kabupaten</div>
+      <table class="t">${cols}${head('URUSAN PEMERINTAHAN', 'CAPAIAN KINERJA IKK OUTCOME')}<tbody>${A || '<tr><td colspan="10" class="c">Belum ada IKK outcome.</td></tr>'}</tbody></table>
+      <div class="sec"><span>B.</span>Indikator Kinerja Kunci Urusan Lingkungan Hidup Kabupaten</div>
+      <table class="t">${cols}${head('IKK OUTCOME', 'CAPAIAN KINERJA IKK OUTPUT')}<tbody>${B || '<tr><td colspan="10" class="c">Belum ada IKK output.</td></tr>'}</tbody></table>
+      ${ttd}${autoP(auto)}</body></html>`;
     return { titles, html };
   }
 
   function docT31(y, auto) {
-    const K = KN(), st = EP.state.settings || {};
-    const pct = (v) => (v == null || v === '' ? '' : K.nf(+v * 100) + '%');
+    const K = KN(), st = EP.state.settings || {}, ka = kadis();
+    const p0 = (v) => (v == null || v === '' || !isFinite(+v) ? '' : Math.round(+v * 100) + '%');
+    const rpx = (v) => (v == null ? '' : v ? K.rp(v) : '-');
     const IKU = K.active(y).filter((k) => k.kategori !== 'IKK' && k.jenis === 'sasaran');
-    const opd = st.nama_instansi || 'Dinas Lingkungan Hidup';
-    let html = '', first = true, sasNo = 0, lastS = null;
-    const lead = () => { const s = first ? '<td class="c">2.10.</td><td>Lingkungan Hidup</td><td>' + esc(opd) + '</td>' : '<td></td><td></td><td></td>'; first = false; return s; };
+    const opd = String(st.nama_instansi || 'Dinas Lingkungan Hidup').replace(/\s*Kabupaten.*$/i, '');
+    const L = '<td class="lc"></td><td class="lc"></td><td class="lc"></td>';
+    let html = '', sasNo = 0, lastS = null;
+    const ikuVal = (k, v) => (v == null ? '' : k.satuan === '%' ? nf2(v) + '%' : nf2(v));
     IKU.forEach((k, i) => {
-      const t = K.tgt(k, y), r = K.real(k, y), c = K.cap(k, y), s = k.sasaran !== lastS; if (s) { sasNo++; lastS = k.sasaran; }
-      html += `<tr>${lead()}<td>${s ? sasNo + '. ' + esc(k.sasaran) : ''}</td><td colspan="2">${i + 1}. ${esc(k.indikator)}</td><td></td><td class="r">${K.nf(t)}</td><td></td><td></td><td></td><td class="r">${K.nf(r)}</td><td class="r">${K.pf(c)}</td><td></td><td></td><td></td><td></td></tr>`;
+      const s = k.sasaran !== lastS; if (s) { sasNo++; lastS = k.sasaran; }
+      html += `<tr class="kb">${i ? L : `<td class="c b lc">2.10.</td><td class="lc">Lingkungan Hidup</td><td class="lc">${esc(opd)}</td>`}<td class="lc b">${s ? sasNo + '.' : ''}</td><td class="lc b">${s ? esc(k.sasaran) : ''}</td>
+        <td class="c b bx">${i + 1}.</td><td colspan="4" class="b bx nl">${esc(k.indikator)}</td><td colspan="5" class="c b bx">${ikuVal(k, K.tgt(k, y))}</td><td colspan="6" class="c b bx">${ikuVal(k, K.real(k, y))}</td><td class="lc"></td><td class="lc"></td></tr>`;
     });
     const subs = new Set(subsY(y).map((n) => n.id));
-    const progs = EP.flat((n) => n.level === 'program').filter((p) => EP.flat((n) => n.level === 'subkegiatan' && subs.has(n.id)).some((n) => { let x = n.parent; while (x) { if (x === p) return true; x = x.parent; } return false; })).sort((a, b) => (/penunjang/i.test(b.nomenklatur || '') ? 1 : 0) - (/penunjang/i.test(a.nomenklatur || '') ? 1 : 0));
-    const roman = (n) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][n] || n;
-    const under = (p, lvl) => { const out = []; const w = (n) => n.children.forEach((c) => { if (c.level === lvl) out.push(c); else w(c); }); w(p); return out; };
+    const under = (p, lvl) => { const out = []; const w = (n) => n.children.forEach((c) => { if (c.level === lvl) out.push(c); else w(c); }); w(p); return out.sort((a, b) => String(a.kode || '').localeCompare(String(b.kode || ''), 'id', { numeric: true })); };
+    const progs = EP.flat((n) => n.level === 'program').filter((p) => under(p, 'subkegiatan').some((n) => subs.has(n.id))).sort((a, b) => String(a.kode || '').localeCompare(String(b.kode || ''), 'id', { numeric: true }));
+    const roman = (n) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'][n] || n;
+    const kegNm = (t) => (/^kegiatan\b/i.test(t) ? t : 'Kegiatan ' + t);
     let kgNo = 0, sbNo = 0, TP = 0, TR = 0;
     progs.forEach((p, pi) => {
       const sb = under(p, 'subkegiatan').filter((n) => subs.has(n.id)), P = sb.reduce((a, n) => a + K.paguOf(n, y), 0), R = sb.reduce((a, n) => a + (K.reaRp(n, y) || 0), 0); TP += P; TR += R;
-      html += `<tr class="b">${lead()}<td></td><td colspan="2">${roman(pi + 1)}. ${esc(p.nomenklatur || '')}</td><td></td><td></td><td class="r">${K.rp(P)}</td><td></td><td></td><td></td><td></td><td class="r">${K.rp(R)}</td><td class="r">${P ? K.pf((R / P) * 100) : ''}</td><td></td><td></td></tr>`;
+      html += `<tr class="pg-r">${L}<td class="lc"></td><td class="lc"></td><td class="c b g">${roman(pi + 1)}.</td><td colspan="8" class="b g">${esc(String(p.nomenklatur || '').toUpperCase())}</td><td class="r b g">${K.rp(P)}</td><td class="g"></td><td class="g"></td><td class="g"></td><td class="g"></td><td class="r b g">${K.rp(R)}</td><td class="g"></td><td class="lc"></td><td class="lc"></td></tr>`;
+      html += `<tr class="km">${L}<td class="lc"></td><td class="lc"></td><td class="bl"></td><td colspan="8" class="lt">Kegiatannya meliputi :</td><td class="bl" colspan="7"></td><td class="lc"></td><td class="lc"></td></tr>`;
       under(p, 'kegiatan').forEach((kg) => {
         const ss = under(kg, 'subkegiatan').filter((n) => subs.has(n.id)); if (!ss.length) return; kgNo++;
         ss.forEach((n, j) => {
           const d = lp(y, n.id), i0 = (n.inds || [])[0], P1 = K.paguOf(n, y), R1 = K.reaRp(n, y) || 0; sbNo++;
           const out = d.out || (i0 ? i0.nama : ''), tk = d.tk || (i0 && (i0.targets || {})[y] != null ? `${i0.targets[y]} ${i0.satuan || ''}` : '');
-          html += `<tr><td></td><td></td><td></td><td></td><td>${j ? '' : kgNo + '. ' + esc(kg.nomenklatur || '')}</td><td>${sbNo}. ${esc(n.nomenklatur || '')}</td>
-            <td>${esc(out)}${tk ? '<br><b>' + esc(tk) + '</b>' : ''}</td><td>${esc(d.hasil || '')}${d.th != null ? '<br><b>' + pct(d.th) + '</b>' : ''}</td><td class="r">${K.rp(P1)}</td>
-            <td>${esc(d.rk || '')}</td><td class="r">${pct(d.pk)}</td><td class="r">${pct(d.rh)}</td><td class="r">${pct(d.ph)}</td><td class="r">${K.rp(R1)}</td><td class="r">${P1 ? K.pf((R1 / P1) * 100) : ''}</td>
+          html += `<tr class="sb">${L}<td class="lc"></td><td class="lc"></td><td class="bl"></td><td class="c${j ? ' nt' : ''}">${j ? '' : kgNo + '.'}</td><td class="${j ? 'nt' : ''}">${j ? '' : esc(kegNm(kg.nomenklatur || ''))}</td><td class="c">${sbNo}.</td><td class="m">${esc(n.nomenklatur || '')}</td>
+            <td>${esc(out)}</td><td class="c">${esc(tk)}</td><td>${esc(d.hasil || '')}</td><td class="c">${p0(d.th)}</td><td class="r">${K.rp(P1)}</td>
+            <td class="c">${esc(d.rk || '')}</td><td class="c">${p0(d.pk)}</td><td class="c">${p0(d.rh)}</td><td class="c">${p0(d.ph)}</td><td class="r">${rpx(R1)}</td><td class="c">${P1 ? pc2((R1 / P1) * 100) : ''}</td>
             <td>${esc(d.masalah || '')}</td><td>${esc(d.solusi || '')}</td></tr>`;
         });
       });
     });
-    html += `<tr class="b"><td colspan="8" class="c">JUMLAH</td><td class="r">${K.rp(TP)}</td><td></td><td></td><td></td><td></td><td class="r">${K.rp(TR)}</td><td class="r">${TP ? K.pf((TR / TP) * 100) : ''}</td><td></td><td></td></tr>`;
-    const titles = ['3.1.2 PELAKSANAAN URUSAN WAJIB YANG TIDAK BERKAITAN PELAYANAN DASAR', 'Urusan Lingkungan Hidup · ' + opd + ' · Tahun ' + y];
-    const doc = `<!doctype html><html><head><meta charset="utf-8"><title>Tabel 3.1 ${esc(y)}</title><style>@page{size:A4 landscape;margin:10mm}${PCSS}body{font-size:6.6pt}th,td{padding:2px 3px}</style></head><body>
-      <h3>${esc(titles[0])}</h3><h4>${esc(titles[1])}</h4>
-      <table><thead><tr><th rowspan="2" style="width:2.5%">No</th><th rowspan="2" style="width:4.5%">Urusan Pemerintahan</th><th rowspan="2" style="width:5%">Organisasi Perangkat Daerah</th><th rowspan="2" style="width:7%">Kebijakan</th><th rowspan="2" style="width:7.5%">Program / Kegiatan</th><th rowspan="2" style="width:7.5%">Sub Kegiatan</th><th colspan="3">Target</th><th colspan="6">Capaian</th><th rowspan="2" style="width:10%">Permasalahan</th><th rowspan="2" style="width:10%">Solusi</th></tr>
-        <tr><th style="width:8%">Keluaran</th><th style="width:8%">Hasil</th><th style="width:6%">Rp.</th><th style="width:5%">Keluaran</th><th style="width:3%">%</th><th style="width:3.5%">Hasil</th><th style="width:3%">%</th><th style="width:6%">Rp.</th><th style="width:3.5%">%</th></tr>
-        <tr>${Array.from({ length: 17 }, (_, i) => `<th>${i + 1}</th>`).join('')}</tr></thead><tbody>${html}</tbody></table>
-      ${ttd()}${autoP(auto)}</body></html>`;
+    html += `<tr class="tt">${L}<td class="lc"></td><td class="lc"></td><td colspan="9" class="bx"></td><td class="r b bx">${K.rp(TP)}</td><td colspan="4" class="bx"></td><td class="r b bx">${K.rp(TR)}</td><td class="c b bx">${TP ? pc2((TR / TP) * 100) : ''}</td><td class="lc"></td><td class="lc"></td></tr>`;
+    const W = [2.9, 8.1, 6.7, 1.5, 9.9, 2.8, 2.2, 18.7, 2.2, 18.7, 18.7, 7.7, 18.4, 7.7, 10.7, 7.7, 4.7, 7.7, 5.7, 10.2, 5.8, 24.4, 24.2], SW = W.reduce((a, b) => a + b, 0);
+    const cols = '<colgroup>' + W.map((w) => `<col style="width:${((w / SW) * 100).toFixed(2)}%">`).join('') + '</colgroup>';
+    const titles = ['3.1.2 PELAKSANAAN URUSAN WAJIB YANG TIDAK BERKAITAN PELAYANAN DASAR', 'Tahun ' + y];
+    const CSS = `@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Inter,Arial,Helvetica,sans-serif;font-size:5.6pt;color:#000;margin:0;line-height:1.25}
+      h3{font-size:6.6pt;margin:0 0 8px;text-align:left}table.t{border-collapse:collapse;width:100%;table-layout:fixed}
+      table.t th,table.t td{border:.4pt solid #000;padding:1.5px 2px;vertical-align:top;overflow-wrap:anywhere}
+      table.t thead th{background:#92D050;font-weight:700;text-align:center;vertical-align:middle}table.t thead tr.nr th{background:#fff;font-weight:400;padding:0}
+      .c{text-align:center}.r{text-align:right;white-space:nowrap}.b{font-weight:700}.g{background:#E2EFDA;vertical-align:middle}
+      td.lc{border-top:0!important;border-bottom:0!important}tr.kb td{vertical-align:middle;height:17pt}td.nl{border-left:0!important}
+      td.bl{border-top:0!important;border-bottom:0!important}td.nt{border-top:0!important}.lt{color:#555;font-weight:300}.m{font-weight:500}
+      tr.tt td{height:12pt;vertical-align:middle}tbody tr:last-child td.lc{border-bottom:.4pt solid #000!important}
+      .ttd{margin:14px 0 0 66%;line-height:1.5;font-size:6.4pt;page-break-inside:avoid}.ttd .pl{display:inline-block;width:22px}`;
+    const doc = `<!doctype html><html><head><meta charset="utf-8"><title>Tabel 3.1 ${esc(y)}</title><style>${CSS}</style></head><body>
+      <h3>${esc(titles[0])}</h3>
+      <table class="t">${cols}<thead><tr><th rowspan="2">No.</th><th rowspan="2">Urusan Pemerintahan</th><th rowspan="2">Organisasi Perangkat Daerah</th><th rowspan="2" colspan="2">Kebijakan</th><th rowspan="2" colspan="3">Urusan Program / Kegiatan</th><th rowspan="2" colspan="2">Sub Kegiatan</th><th colspan="5">Target</th><th colspan="6">Capaian</th><th rowspan="2">Permasalahan</th><th rowspan="2">Solusi</th></tr>
+        <tr><th colspan="2">Keluaran</th><th colspan="2">Hasil</th><th>Rp.</th><th>Keluaran</th><th>%</th><th>Hasil</th><th>%</th><th>Rp.</th><th>%</th></tr>
+        <tr class="nr"><th>1</th><th>2</th><th>3</th><th colspan="2">4</th><th colspan="3">5</th><th colspan="2">6</th><th colspan="2">7</th><th colspan="2">8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>13</th><th>14</th><th>15</th><th>16</th><th>17</th></tr></thead>
+        <tbody>${html}</tbody></table>
+      <div class="ttd"><span class="pl">${ka.plt ? 'Plt.' : ''}</span>${esc(ka.jab)}<br><span class="pl"></span>${esc(ka.kab)}<br><br><br><br><span class="pl"></span>${esc(ka.nama)}<br><span class="pl"></span>${esc(ka.pangkat)}<br><span class="pl"></span>NIP. ${esc(ka.nip)}</div>
+      ${autoP(auto)}</body></html>`;
     return { titles, html: doc };
   }
 
