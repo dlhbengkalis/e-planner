@@ -1097,7 +1097,7 @@
     const blankOf = (s) => s.m.tpl.map((k) => (k > 1 ? { v: '', c: k } : { v: '' }));
     const titleOf = (t) => (t.judul || []).filter((x) => !/^tabel[\s-]*[\d.a-z]+\.?$/i.test(String(x).trim())).map((x) => yrTxt(x, y)).join(' ');
     const pn = document.createElement('div');
-    pn.innerHTML = CSS + CSS_IN + CSS_G + `<div class="dti-top"><button class="btn sm" id="dt-x" title="Kembali ke daftar data">← Kembali</button><span class="crumb">Data › ${esc(li0.grup || '')}</span><div class="spacer" style="flex:1"></div>
+    pn.innerHTML = CSS + CSS_IN + CSS_G + `<div class="dti-top dtg-top"><button class="btn sm" id="dt-x" title="Kembali ke daftar data">← Kembali</button><span class="crumb">Data › ${esc(li0.grup || '')}</span><div class="spacer" style="flex:1"></div>
         <span class="dti-st" id="dt-dirty"></span>${ed ? `<button class="btn sm" id="dt-sv">${EP.icon('check')} Simpan</button>` : ''}
         <button class="btn sm" id="dt-pv">${EP.icon('eye')} Pratinjau</button><button class="btn sm" id="dt-xls">${EP.icon('download')} Ekspor</button></div>
       <div class="dti"><div class="dti-doc dtg"><div class="dti-badge">${EP.icon('table')}</div><div id="dt-pb"></div></div></div>`;
@@ -1192,6 +1192,7 @@
     pn.querySelector('#dt-sv').onclick = () => save();
   }
   const CSS_G = `<style>
+  .dti-top.dtg-top{position:sticky;top:0;z-index:20;background:var(--bg,#F4F6FA);padding:8px 0;margin:-8px 0 6px}
   .dtg .dti-h{margin-top:4px}.dtg-sub{text-align:center;font-size:12.5px;color:#64748B;margin-top:2px}
   .dtg-sec{scroll-margin-top:80px;margin-top:30px}.dtg-sec:first-of-type{margin-top:26px}
   .dtg-tb{opacity:0;transition:opacity .15s}.dtg-sec:hover .dtg-tb,.dtg-tb:focus{opacity:1}
