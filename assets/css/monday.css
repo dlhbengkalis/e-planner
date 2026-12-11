@@ -147,8 +147,8 @@ a{color:var(--primary)}
 .brand-mark,.side .brand-mark,.login-hero .brand-mark{background:transparent!important;border-radius:0}.brand-mark img{width:100%;height:100%;object-fit:contain;display:block}
 .login-hero .brand-mark{background:#fff!important;border-radius:12px;padding:5px;width:46px;height:46px}
 
-/* ---------- Realisasi: pilihan sub kegiatan = warna sorot menu navigasi, triwulan merah ---------- */
-.sk-bar select#sk-keg{border-color:color-mix(in srgb,var(--primary) 40%,#fff);background:var(--m-sel);color:var(--primary-ink)}
+/* ---------- Realisasi: pilihan sub kegiatan #FBE3DD, triwulan merah ---------- */
+.sk-bar select#sk-keg{border-color:#F3B8AC;background:#FBE3DD;color:#9A3412}
 .sk-bar select#sk-tw{border-color:#FCA5A5;background:#FEE2E2;color:#B91C1C}
 
 /* ---------- Edit Rekening/Sub Kegiatan (RKA): tombol blok seperti Hapus ---------- */
