@@ -631,8 +631,8 @@
   .dti-h{text-align:center;margin:6px 0 4px;font-size:22px;font-weight:700;color:#334155;letter-spacing:-.01em}
   .dti-h em{font-style:normal;color:#94A3B8;font-weight:600}
   .dti .dt-jdl{margin:4px 0 0}.dti .dt-jdl div{font-size:13px;font-weight:600;color:#475569}.dti .dt-jdl div:first-child{font-size:13.5px;color:#1E293B}
-  .dt-jrow{position:relative;max-width:760px;margin:0 auto}.dt-jrow [data-jl]{padding:1px 34px;min-height:20px}.dt-jrow [data-jl]:empty::before{content:attr(data-ph);color:#A6AFBD;font-weight:500}
-  .dt-jb{position:absolute;right:0;top:50%;transform:translateY(-50%);display:none;gap:2px}.dt-jrow:hover .dt-jb,.dt-jrow:focus-within .dt-jb{display:flex}
+  .dt-jrow{position:relative;width:100%;margin:0}.dt-jrow [data-jl]{padding:1px 6px;min-height:20px}.dt-jrow [data-jl]:empty::before{content:attr(data-ph);color:#A6AFBD;font-weight:500}
+  .dt-jb{position:absolute;right:0;top:-26px;display:none;gap:2px;z-index:4;background:#fff;border-radius:8px;padding:2px;box-shadow:0 2px 8px rgba(15,23,42,.15)}.dt-jrow:hover .dt-jb,.dt-jrow:focus-within .dt-jb{display:flex}
   .dt-jb button{width:22px;height:22px;border-radius:6px;border:1px solid #CBD5E1;background:#fff;color:#334155;font:600 14px/1 inherit;cursor:pointer;padding:0}.dt-jb button:hover{background:#EEF4FF;color:var(--primary);border-color:var(--primary)}.dt-jb button[data-jd]:hover{background:#FDECEC;color:#DC2626;border-color:#F5A3A3}
   .dti-hr{border:0;border-top:1px solid #E5E9F0;margin:20px 0}
   .dti-lbl{font-size:12px;font-weight:600;color:#334155;margin:0 0 8px}
