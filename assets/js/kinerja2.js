@@ -220,14 +220,14 @@
       });
     });
     html += `<tr class="tt">${L}<td class="lc"></td><td class="lc"></td><td colspan="9" class="bx"></td><td class="r b bx">${K.rp(TP)}</td><td colspan="4" class="bx"></td><td class="r b bx">${K.rp(TR)}</td><td class="c b bx">${TP ? pc2((TR / TP) * 100) : ''}</td><td class="lc"></td><td class="lc"></td></tr>`;
-    const W = [2.9, 8.1, 6.7, 1.5, 9.9, 2.8, 2.2, 18.7, 2.2, 18.7, 18.7, 7.7, 18.4, 7.7, 10.7, 7.7, 4.7, 7.7, 5.7, 10.2, 5.8, 24.4, 24.2], SW = W.reduce((a, b) => a + b, 0);
+    const W = [4, 7.5, 7.5, 2.6, 11.5, 3.2, 3, 17.5, 3.2, 18, 18, 7.7, 17.5, 6, 12.5, 7.7, 5, 6, 5.2, 12.5, 6.2, 22.5, 22.5], SW = W.reduce((a, b) => a + b, 0);
     const cols = '<colgroup>' + W.map((w) => `<col style="width:${((w / SW) * 100).toFixed(2)}%">`).join('') + '</colgroup>';
     const titles = ['3.1.2 PELAKSANAAN URUSAN WAJIB YANG TIDAK BERKAITAN PELAYANAN DASAR', 'Tahun ' + y];
     const CSS = `@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Inter,Arial,Helvetica,sans-serif;font-size:5.6pt;color:#000;margin:0;line-height:1.25}
       h3{font-size:6.6pt;margin:0 0 8px;text-align:left}table.t{border-collapse:collapse;width:100%;table-layout:fixed}
       table.t th,table.t td{border:.4pt solid #000;padding:1.5px 2px;vertical-align:top;overflow-wrap:anywhere}
       table.t thead th{background:#92D050;font-weight:700;text-align:center;vertical-align:middle}table.t thead tr.nr th{background:#fff;font-weight:400;padding:0}
-      .c{text-align:center}.r{text-align:right;white-space:nowrap}.b{font-weight:700}.g{background:#E2EFDA;vertical-align:middle}
+      .c{text-align:center}.r{text-align:right;white-space:nowrap}.b{font-weight:700}.g{background:#E2EFDA;vertical-align:middle}td.c{overflow-wrap:normal;word-break:keep-all}
       td.lc{border-top:0!important;border-bottom:0!important}tr.kb td{vertical-align:middle;height:17pt}td.nl{border-left:0!important}
       td.bl{border-top:0!important;border-bottom:0!important}td.nt{border-top:0!important}.lt{color:#555;font-weight:300}.m{font-weight:500}
       tr.tt td{height:12pt;vertical-align:middle}tbody tr:last-child td.lc{border-bottom:.4pt solid #000!important}
