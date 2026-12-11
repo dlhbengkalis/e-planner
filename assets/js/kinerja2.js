@@ -140,7 +140,7 @@
     let A = '';
     outc.forEach(({ k, no }, i) => {
       const fr = k.pembilang && k.penyebut;
-      A += `<tr class="hd">${i ? '' : `<td class="c" rowspan="${outc.length * 2}"></td><td rowspan="${outc.length * 2}" class="b">LINGKUNGAN HIDUP</td>`}<td class="c b nb-r">${esc(no)}.</td><td colspan="2" class="b nb-l">${esc(k.indikator)}</td><td colspan="3" class="sh"></td><td></td><td></td></tr>`;
+      A += `<tr class="hd">${i ? '' : `<td class="c" rowspan="${outc.length * 2}"></td><td rowspan="${outc.length * 2}" class="b" style="vertical-align:top">LINGKUNGAN HIDUP</td>`}<td class="c b nb-r">${esc(no)}.</td><td colspan="2" class="b nb-l">${esc(k.indikator)}</td><td colspan="3" class="sh"></td><td></td><td></td></tr>`;
       A += fr ? `<tr><td class="nb-r"></td><td class="c i nb-l nb-r">${frac(esc(k.pembilang), esc(k.penyebut))}</td><td class="c i x nb-l">x 100 %</td>${capFrac(k, true)}<td></td><td>${esc(nil(k, y).ket || '')}</td></tr>`
         : `<tr><td class="nb-r"></td><td colspan="2" class="c i nb-l">${esc(k.formula || '')}</td><td colspan="3" class="c">${val(k)}</td><td></td><td>${esc(nil(k, y).ket || '')}</td></tr>`;
     });

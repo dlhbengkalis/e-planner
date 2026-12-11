@@ -113,7 +113,7 @@
           if (!tb) { if (cur.childNodes.length > 1) { el.remove(); cur = mk(); cur.appendChild(el); } return; }
           // tabel: susun ulang per kelompok baris
           el.remove();
-          const shell = () => { const t = tb.cloneNode(false); if (tb.tHead) t.appendChild(tb.tHead.cloneNode(true)); const b = d.createElement('tbody'); t.appendChild(b); return t; };
+          const shell = () => { const t = tb.cloneNode(false); [...tb.children].filter((c) => c.tagName === 'COLGROUP').forEach((c) => t.appendChild(c.cloneNode(true))); if (tb.tHead) t.appendChild(tb.tHead.cloneNode(true)); const b = d.createElement('tbody'); t.appendChild(b); return t; };
           let t = shell(); cur.appendChild(t);
           const groups = [].concat(...[...tb.tBodies].map(rowGroups));
           groups.forEach((g) => {
