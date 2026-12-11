@@ -319,13 +319,11 @@
     view.innerHTML = CSS + `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Data Tahun ${esc(y)}</h3><div class="spacer"></div>
         <select class="input" id="dt-fg" style="width:250px;height:32px;padding:0 8px" title="Filter bidang"><option value="">Semua Bidang (${D.list.length})</option>${grups.map((g) => `<option${g === D.grup ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>
         ${ed ? `<button class="btn sm primary" id="dt-add">${EP.icon('plus')} Tambah Data</button>` : ''}</div>
-      <div class="tbl-wrap"><table class="tbl dt-tbl"><thead><tr>${ed ? '<th style="width:28px"></th>' : ''}<th style="width:130px">No. Tabel</th><th>Nama Data</th><th style="width:${ed ? 120 : 80}px"></th></tr></thead><tbody id="dt-body">
+      <div class="tbl-wrap"><table class="tbl dt-tbl"><thead><tr>${ed ? '<th style="width:28px"></th>' : ''}<th style="width:130px">No. Tabel</th><th>Nama Data</th><th style="width:60px"></th></tr></thead><tbody id="dt-body">
       ${L.map((x, i) => `${!i || L[i - 1].grup !== x.grup ? `<tr class="grp" data-g="${esc(x.grup)}"><td colspan="${nc}">${esc(x.grup)}</td></tr>` : ''}<tr data-id="${x.id}"${ed ? ' draggable="true"' : ''}>${ed ? '<td class="dt-h" title="Seret untuk memindahkan">⋮⋮</td>' : ''}
         <td>${ed ? `<a href="#" class="dt-kl" data-ef="${x.id}" title="Klik untuk mengedit No. Tabel, nama data, dan bidang">${esc(x.kode || '—')}</a>` : `<b>${esc(x.kode || '')}</b>`}</td>
         <td>${esc(yrTxt(namaOf(x), y))}</td>
-        <td><div class="dt-acts"><button class="icon-btn" data-pv="${x.id}" title="Pratinjau (A4)" style="color:#2F80D8">${EP.icon('eye')}</button>
-          <button class="icon-btn" data-in="${x.id}" title="${ed ? 'Input data' : 'Lihat data'}" style="color:var(--primary)">${EP.icon(ed ? 'edit' : 'table')}</button>
-          ${ed ? `<button class="icon-btn danger" data-del="${x.id}" title="Hapus data ini">${EP.icon('trash')}</button>` : ''}</div></td></tr>`).join('') || `<tr><td colspan="${nc}" class="muted" style="text-align:center;padding:24px">Belum ada data.</td></tr>`}
+        <td><div class="dt-acts"><button class="icon-btn" data-in="${x.id}" title="${ed ? 'Input data' : 'Lihat data'}" style="color:var(--primary)">${EP.icon(ed ? 'edit' : 'table')}</button></div></td></tr>`).join('') || `<tr><td colspan="${nc}" class="muted" style="text-align:center;padding:24px">Belum ada data.</td></tr>`}
       </tbody></table></div></div>`;
     const tb = view.querySelector('#dt-body');
     view.querySelector('#dt-fg').onchange = (e) => { D.grup = e.target.value; EP.views.data(view); };
@@ -428,14 +426,22 @@
 
   // ===== halaman input data (lembar dokumen + panel aksi di kanan) =====
   const CSS_IN = `<style>
-  .dti{background:#EEF1F6;border-radius:20px;padding:22px;display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px;align-items:start}
+  .dti{background:#EEF1F6;border-radius:20px;padding:22px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}
   @media (max-width:1100px){.dti{grid-template-columns:1fr}.dti-side{position:static!important;order:-1}}
   .dti-top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
   .dti-top .crumb{font-size:12.5px;color:var(--ink-3,#64748B)}
   .dti-doc{position:relative;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.06);padding:44px 34px 30px;margin-top:22px;min-width:0}
   .dti-badge{position:absolute;top:-24px;left:50%;transform:translateX(-50%);width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(15,23,42,.12);display:grid;place-items:center;color:#94A3B8}
   .dti-badge svg{width:20px;height:20px}
-  .dti-meta{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#475569;font-weight:600}
+  .dti-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .dti-bar .grp{font-size:12.5px;font-weight:600;color:#475569;margin-right:4px}
+  .dti-bar .btn{height:34px;border-radius:8px;font-weight:600}
+  .dti-yr{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:99px;font-size:12.5px;font-weight:700;border:1px solid #CBD2DD;background:#F1F5F9;color:#475569}
+  .dti-yr i{width:8px;height:8px;border-radius:50%;background:#94A3B8}
+  .dti-yr.ok{background:#DCFCE7;border-color:#86EFAC;color:#166534}.dti-yr.ok i{background:#16A34A}
+  .dti-yr span{font-weight:500;opacity:.85}
+  .dti-links{justify-content:flex-start;align-items:center}
+  .dti-links .sp{flex:1}.dti-links .cnt{font-size:12.5px;color:#64748B}.dti-links .dti-tg{gap:8px}
   .dti-meta span b{color:#0F172A}
   .dti-h{text-align:center;margin:6px 0 4px;font-size:22px;font-weight:700;color:#334155;letter-spacing:-.01em}
   .dti-h em{font-style:normal;color:#94A3B8;font-weight:600}
@@ -507,21 +513,13 @@
     const pn = document.createElement('div');
     pn.innerHTML = CSS + CSS_IN + `<div class="dti-top"><button class="btn sm" id="dt-x" title="Kembali ke daftar data">← Kembali</button><span class="crumb">Data › ${esc(li.grup || t.grup || '')}</span></div>
       <div class="dti">
-        <div class="dti-doc" id="dt-doc"><div class="dti-badge">${EP.icon('table')}</div><div id="dt-pb"></div></div>
-        <aside class="dti-side">
-          ${ed ? `<button class="btn primary" id="dt-sv">${EP.icon('check')} Simpan</button>` : ''}
-          <div class="row2"><button class="btn" id="dt-pv">${EP.icon('eye')} Pratinjau</button><button class="btn" id="dt-xls">${EP.icon('download')} Ekspor</button></div>
-          <div class="dti-st" id="dt-dirty"></div>
-          <div class="dti-sec">
-            <div class="dti-f"><label>No. Tabel</label><div class="v">${esc(t.kode || '—')}</div></div>
-            <div class="dti-f"><label>Bidang</label><div class="v" title="${esc(li.grup || t.grup || '')}">${esc(li.grup || t.grup || '—')}</div></div>
-            <div class="dti-f"><label>Tahun Data</label><div class="v">${esc(t.tahun)}</div></div>
-          </div>
-          <div class="dti-sec">
-            <div class="dti-tg" style="cursor:default"><span>Jumlah baris</span><b id="dt-cnt" style="color:#0F172A"></b></div>
-            ${ed ? `<label class="dti-tg" title="Ubah kepala kolom, catatan, tambah/hapus kolom"><span>Edit struktur tabel</span><input type="checkbox" id="dt-edt"><i></i></label>` : ''}
-          </div>
-        </aside>
+        <div class="dti-doc" id="dt-doc"><div class="dti-badge">${EP.icon('table')}</div>
+          <div class="dti-bar"><span class="dti-yr" id="dt-yr"></span><div class="spacer" style="flex:1"></div>
+            <span class="dti-st" id="dt-dirty"></span><span class="grp">${esc(li.grup || t.grup || '')}</span>
+            ${ed ? `<button class="btn primary sm" id="dt-sv">${EP.icon('check')} Simpan</button>` : ''}
+            <button class="btn sm" id="dt-pv">${EP.icon('eye')} Pratinjau</button><button class="btn sm" id="dt-xls">${EP.icon('download')} Ekspor</button>
+            ${ed ? `<button class="btn sm danger" id="dt-del" style="color:#DC2626">${EP.icon('trash')} Hapus</button>` : ''}</div>
+          <div id="dt-pb"></div></div>
       </div>`;
     view.innerHTML = ''; view.appendChild(pn); window.scrollTo(0, 0);
     const pb = pn.querySelector('#dt-pb'), doc = pn.querySelector('#dt-doc');
@@ -542,21 +540,22 @@
       const cw = Array.isArray(t.colW) && t.colW.length === t.ncol ? t.colW : null;
       const isNo = (x) => /^tabel[\s-]*[\d.a-z]+\.?$/i.test(String(x).trim());
       jHide = t.kode ? t.judul.filter(isNo) : []; const jShow = t.judul.filter((x) => !jHide.includes(x));
-      pb.innerHTML = `<div class="dti-meta"><span>Tahun: <b>${esc(t.tahun)}</b></span><span>${esc(li.grup || t.grup || '')}</span></div>
-        <div class="dti-h">Tabel <em>${esc(t.kode || t.sheet || '')}</em></div>
+      pb.innerHTML = `<div class="dti-h">Tabel <em>${esc(t.kode || t.sheet || '')}</em></div>
         <div class="dt-jdl${ed ? ' dt-jed' : ''}" title="${ed ? 'Klik judul untuk mengubah' : ''}">${(jShow.length ? jShow : ed ? [''] : []).map((x) => `<div data-jl${ed ? ' contenteditable="true"' : ''}>${esc(yrTxt(x, t.tahun))}</div>`).join('')}</div>
         <hr class="dti-hr">
         ${edMode ? `<div class="muted" style="font-size:12px;margin:-6px 0 10px">Mode edit struktur: klik kepala kolom untuk mengubah teks, atau tambah/hapus kolom.</div>` : ''}
         <div class="dti-wrap"><table class="dt-t${cw ? ' fx' : ''}"${cw ? ` style="width:${cw.reduce((a, b) => a + b, 0) + (ed ? 26 + 34 : 0) + 6 * (t.ncol + (ed ? 3 : 1))}px"` : ''}>${cw ? `<colgroup>${ed ? '<col style="width:26px">' : ''}${cw.map((w) => `<col style="width:${w}px">`).join('')}${ed ? '<col style="width:34px">' : ''}</colgroup>` : ''}<thead>${head.map(th).join('')}</thead><tbody>${cw ? '' : `<tr class="dti-sz">${ed ? '<td class="x"></td>' : ''}${Array.from({ length: t.ncol }, (_, c) => `<td data-sz="${c}"></td>`).join('')}${ed ? '<td class="x"></td>' : ''}</tr>`}${body.map((row, i) => `<tr data-r="${i}"${ed ? ' draggable="true"' : ''}>${ed ? '<td class="x g" title="Seret untuk memindahkan baris">⋮⋮</td>' : ''}${row.map((x, j) => `<td data-j="${j}"${x.c > 1 ? ` colspan="${x.c}"` : ''}${isNumTxt(x.v) ? ' class="n"' : ''}${ed && row.length === tplL && ph[j] ? ` data-ph="${esc(ph[j])}"` : ''}${ce}>${esc(x.v)}</td>`).join('')}${ed ? `<td class="x"><button class="icon-btn" data-dr="${i}" title="Hapus baris">${EP.icon('trash')}</button></td>` : ''}</tr>`).join('')}</tbody></table></div>
-        ${ed ? `<div class="dti-links"><button class="dti-link" id="dt-addr">${EP.icon('plus')} Tambah baris</button>${edMode ? `<button class="dti-link" id="dt-addc">${EP.icon('plus')} Tambah kolom</button><button class="dti-link danger" id="dt-delc">${EP.icon('trash')} Hapus kolom terakhir</button>` : ''}</div>` : ''}
+        <div class="dti-links">${ed ? `<button class="dti-link" id="dt-addr">${EP.icon('plus')} Tambah baris</button>${edMode ? `<button class="dti-link" id="dt-addc">${EP.icon('plus')} Tambah kolom</button><button class="dti-link danger" id="dt-delc">${EP.icon('trash')} Hapus kolom terakhir</button>` : ''}` : ''}<span class="sp"></span><span class="cnt">${body.length} baris</span>${ed ? `<label class="dti-tg" title="Ubah kepala kolom, catatan, tambah/hapus kolom"><span>Edit struktur tabel</span><input type="checkbox" id="dt-edt"${edMode ? ' checked' : ''}><i></i></label>` : ''}</div>
         ${footOn ? `<hr class="dti-hr"><div class="dti-lbl">Catatan</div><div class="dt-foot"${ed ? ' contenteditable="true"' : ''}>${esc(t.foot.join('\n'))}</div>` : ''}`;
-      pn.querySelector('#dt-cnt').textContent = body.length;
       if (!cw) { const m = [...pb.querySelectorAll('.dti-sz td[data-sz]')].map((x) => Math.max(40, Math.round(x.getBoundingClientRect().width))); if (m.length === t.ncol && m.every((w) => w > 0)) { t.colW = m; return paint(); } }
       let top = 0; pb.querySelectorAll('.dti-wrap thead tr').forEach((tr) => { tr.querySelectorAll('th').forEach((x) => (x.style.top = top + 'px')); top += tr.getBoundingClientRect().height + 6; });
     };
     paint();
     const mark = () => { dirty = true; const d = pn.querySelector('#dt-dirty'); d.textContent = '● Perubahan belum disimpan'; d.classList.add('dirty'); };
     pn.querySelector('#dt-x').onclick = () => leave(() => EP.views.data(view));
+    // tombol tahun: hijau bila tabel tahun ini sudah berisi data tersimpan
+    const yrPaint = (n) => { const e = pn.querySelector('#dt-yr'); e.className = 'dti-yr' + (n > 0 ? ' ok' : ''); e.innerHTML = `<i></i>Tahun ${esc(t.tahun)} <span>· ${n > 0 ? n + ' baris terisi' : 'belum diisi'}</span>`; e.title = n > 0 ? 'Data tahun ' + t.tahun + ' sudah diinput' : 'Data tahun ' + t.tahun + ' belum diinput'; };
+    yrPaint(li.nrow != null ? li.nrow : (t.nrow || 0));
     const snap = () => { readBack(); return Object.assign({}, t, { grid: head.concat(body.map((r) => r.map((x) => ({ v: x.v, c: x.c })))) }); };
     pn.querySelector('#dt-pv').onclick = () => preview(snap());
     pn.querySelector('#dt-xls').onclick = () => exportXlsx(snap());
@@ -603,7 +602,12 @@
     });
     pb.addEventListener('dblclick', (e) => { if (!e.target.closest('.dti-rz')) return; e.preventDefault(); readBack(); t.colW = null; mark(); paint(); });
     pb.addEventListener('click', (e) => { if (e.target.closest('.dti-rz')) e.stopPropagation(); }, true);
-    pn.querySelector('#dt-edt').onchange = (e) => { readBack(); edMode = e.target.checked; paint(); };
+    pb.addEventListener('change', (e) => { if (e.target.id !== 'dt-edt') return; readBack(); edMode = e.target.checked; paint(); });
+    pn.querySelector('#dt-del').onclick = async () => {
+      if (!confirm(`Hapus data "${(t.kode ? 'Tabel ' + t.kode + ' ' : '') + namaOf({ judul: t.judul.join(' · '), sheet: t.sheet })}" tahun ${t.tahun}? Tidak dapat dibatalkan.`)) return;
+      const { error } = await EP.sb.from(TB).delete().eq('id', t.id); if (error) return EP.toast(error.message, true);
+      D.cache.delete(t.id); D.list = (D.list || []).filter((r) => r.id !== t.id); dirty = false; EP.toast('Dihapus'); EP.views.data(view);
+    };
     pn.querySelector('#dt-sv').onclick = async () => {
       readBack();
       const b = pn.querySelector('#dt-sv'); b.disabled = true;
@@ -617,7 +621,7 @@
       if (error) return EP.toast(error.message, true);
       D.cache.delete(t.id); dirty = false; const d = pn.querySelector('#dt-dirty'); d.textContent = 'Tersimpan'; d.classList.remove('dirty');
       if (li.id) { li.nrow = rows.length; li.judul = t.judul.join(' · '); }
-      EP.toast('Tersimpan (' + rows.length + ' baris)');
+      t.nrow = rows.length; yrPaint(rows.length); EP.toast('Tersimpan (' + rows.length + ' baris)');
     };
   }
 })();
