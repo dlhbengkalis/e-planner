@@ -206,7 +206,7 @@
       const { data, error } = await EP.sb.from(TB).select('grup,file,sheet,kode,judul,urut,ncol,data').eq('tahun', ys[0].tahun).order('urut');
       if (error) throw new Error(error.message);
       src = (data || []).map((r) => { const d = r.data || {}, head = d.head || 1, body = (d.grid || []).slice(head); const tpl = d.blank ? d.blank : { rows: Math.max(5, Math.min(15, body.length)), tpl: body[0] ? body[0].filter((x) => x).map((x) => x.c || 1) : [] };
-        return Object.assign({}, r, { nrow: 0, data: { judul: d.judul, foot: d.foot, footEdited: d.footEdited, colW: d.colW, head, grid: (d.grid || []).slice(0, head), blank: tpl } }); });
+        return Object.assign({}, r, { nrow: 0, data: { judul: d.judul, foot: d.foot, footEdited: d.footEdited, colW: d.colW, orient: d.orient, ttd: d.ttd, ttdPos: d.ttdPos, head, grid: (d.grid || []).slice(0, head), blank: tpl } }); });
     } else src = await fetch('assets/data/data-format.json?v=2').then((r) => r.json());
     const rows = src.map((r, i) => Object.assign({}, r, { tahun: +y, urut: i + 1, nrow: 0 }));
     for (let i = 0; i < rows.length; i += 20) { const { error } = await EP.sb.from(TB).insert(rows.slice(i, i + 20)); if (error) throw new Error(error.message); }
@@ -277,18 +277,79 @@
     return `<table${cw ? ' style="table-layout:fixed"' : ''}>${cw ? `<colgroup>${cw.map((w) => `<col style="width:${(w / tot * 100).toFixed(2)}%">`).join('')}</colgroup>` : ''}<thead>${head.map((r) => tr(r, true)).join('')}</thead><tbody>${body.map((r) => tr(r, false)).join('')}</tbody></table>`;
   };
   EP.dsTableHtml = (t) => ({ html: tableHtml(t) });
+  // pengaturan cetak per tabel: orientasi, teks & posisi tanda tangan
+  const orientOf = (t) => (t.orient === 'portrait' || t.orient === 'landscape' ? t.orient : (t.ncol || 0) > 6 ? 'landscape' : 'portrait');
+  const TTD_POS = { kiri: '24px auto 0 0', tengah: '24px auto 0', kanan: '24px 0 0 auto' };
+  // teks tanda tangan hasil edit: hanya format sederhana (tebal, garis bawah, miring, baris baru)
+  const cleanTtd = (html) => {
+    const src = new DOMParser().parseFromString('<div>' + String(html || '') + '</div>', 'text/html').body.firstChild, out = document.createElement('div');
+    const walk = (from, to) => from.childNodes.forEach((n) => {
+      if (n.nodeType === 3) return to.appendChild(document.createTextNode(n.textContent));
+      if (n.nodeType !== 1) return;
+      const tg = n.tagName.toLowerCase();
+      if (tg === 'br') return to.appendChild(document.createElement('br'));
+      if (tg === 'div' || tg === 'p') { if (to.lastChild && to.lastChild.nodeName !== 'BR') to.appendChild(document.createElement('br')); walk(n, to); return; }
+      const k = { b: 'b', strong: 'b', u: 'u', i: 'i', em: 'i' }[tg];
+      if (k) { const e = document.createElement(k); to.appendChild(e); walk(n, e); } else walk(n, to);
+    });
+    walk(src, out); return out.innerHTML;
+  };
   const docHtml = (t) => {
-    const land = (t.ncol || 0) > 6;
+    const land = orientOf(t) === 'landscape', pos = TTD_POS[t.ttdPos] || TTD_POS.kanan;
     return `<html><head><meta charset="utf-8"><title>${esc(namaFile(t))}</title><style>@page{size:A4 ${land ? 'landscape' : 'portrait'};margin:12mm 12mm 14mm}
       body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#000;margin:0}h4{text-align:center;margin:0 0 2px;font-size:11pt}h4+h4{font-weight:bold;font-size:10.5pt}
       table{border-collapse:collapse;width:100%;margin-top:10px;font-size:9pt}th,td{border:1px solid #000;padding:3px 5px;vertical-align:top;white-space:pre-line}th{background:#E8E8E8;text-align:center;vertical-align:middle}td.n{text-align:right}thead{display:table-header-group}tr{page-break-inside:avoid}
-      td:empty::after{content:"\\00a0"}.ft{margin-top:10px;white-space:pre-line;font-size:9pt}.ttd{margin:24px 0 0 auto;width:62mm;text-align:center;line-height:1.45;page-break-inside:avoid}</style></head><body>
-      ${t.judul.map((x) => `<h4>${esc(yrTxt(x, t.tahun))}</h4>`).join('')}${tableHtml(t)}${t.foot.length ? `<div class="ft">${t.foot.map(esc).join('\n')}</div>` : ''}<div class="ttd">${ttdHtml(t.tahun)}</div></body></html>`;
+      td:empty::after{content:"\\00a0"}.ft{margin-top:10px;white-space:pre-line;font-size:9pt}.ttd{margin:${pos};width:max-content;min-width:62mm;max-width:100%;text-align:center;line-height:1.45;page-break-inside:avoid}
+      @media screen{.ttd[contenteditable]{outline:2px dashed #2F80D8;outline-offset:4px;background:#F5F9FF;cursor:text}.ttd[contenteditable]:focus{outline-style:solid}}</style></head><body>
+      ${t.judul.map((x) => `<h4>${esc(yrTxt(x, t.tahun))}</h4>`).join('')}${tableHtml(t)}${t.foot.length ? `<div class="ft">${t.foot.map(esc).join('\n')}</div>` : ''}<div class="ttd">${t.ttd ? cleanTtd(t.ttd).replace(/(\.{3,}\s*)20\d\d\b/, '$1' + t.tahun) : ttdHtml(t.tahun)}</div></body></html>`;
   };
+  // simpan pengaturan cetak langsung ke database (tanpa menyentuh isian tabel yang belum disimpan)
+  async function savePrefs(id, patch) {
+    const { data: row, error: e1 } = await EP.sb.from(TB).select('data').eq('id', id).single(); if (e1) throw new Error(e1.message);
+    const data = Object.assign({}, row.data, patch); Object.keys(patch).forEach((k) => { if (patch[k] == null) delete data[k]; });
+    const { error } = await EP.sb.from(TB).update({ data }).eq('id', id); if (error) throw new Error(error.message);
+    D.cache.delete(id);
+  }
   const namaFile = (t) => `${t.kode ? 'Tabel ' + t.kode + ' ' : ''}${namaOf({ judul: t.judul.join(' · '), sheet: t.sheet })} ${t.tahun}`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
-  function preview(t) {
-    if (EP.docViewer) return EP.docViewer({ title: (t.kode ? 'Tabel ' + t.kode : t.sheet) + ' · ' + namaOf({ judul: t.judul.join(' · '), sheet: t.sheet }).slice(0, 80), sub: `Tahun ${t.tahun} · A4 ${(t.ncol || 0) > 6 ? 'landscape' : 'portrait'}`, render: () => docHtml(t), fileName: () => namaFile(t), onXls: () => exportXlsx(t) });
-    const w = window.open('', '_blank'); w.document.write(docHtml(t)); w.document.close();
+  function preview(t, onPrefs) {
+    if (!EP.docViewer) { const w = window.open('', '_blank'); w.document.write(docHtml(t)); w.document.close(); return; }
+    const ed = EP.canEdit(), sub = () => `Tahun ${t.tahun} · A4 ${orientOf(t) === 'landscape' ? 'mendatar' : 'tegak'}`;
+    const ctl = `<label>Kertas <select id="dvo-or"><option value="portrait">Tegak</option><option value="landscape">Mendatar</option></select></label>
+      ${ed ? `<label>Tanda tangan <select id="dvo-tp"><option value="kiri">Kiri</option><option value="tengah">Tengah</option><option value="kanan">Kanan</option></select></label>
+      <button class="dv-pill" id="dvo-et" style="height:34px;padding:0 14px;font-size:13px" title="Ubah teks tanda tangan langsung di halaman">${EP.icon('edit')} Edit teks TTD</button>
+      <button class="dv-pill" id="dvo-rs" style="height:34px;padding:0 14px;font-size:13px;display:none" title="Kembalikan teks tanda tangan bawaan (dari data Pegawai)">Default</button>` : ''}`;
+    let editing = false, tmr = 0, api;
+    const persist = async (patch) => {
+      Object.assign(t, patch); Object.keys(patch).forEach((k) => { if (patch[k] == null) delete t[k]; });
+      if (onPrefs) onPrefs(patch);
+      if (!ed || !t.id) return;
+      try { await savePrefs(t.id, patch); } catch (e) { EP.toast('Pengaturan cetak gagal disimpan: ' + e.message, true); }
+    };
+    const hook = () => {
+      const d = api.el.querySelector('#dv-if').contentDocument, el = d && d.querySelector('.ttd'); if (!el || !editing) return;
+      el.contentEditable = 'true'; el.focus();
+      el.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(() => { const h = cleanTtd(el.innerHTML); if (h !== (t.ttd || '')) persist({ ttd: h }); }, 700); });
+    };
+    const reload = () => { api.set(docHtml(t)); api.sub(sub()); };
+    api = EP.docViewer({ title: (t.kode ? 'Tabel ' + t.kode : t.sheet) + ' · ' + namaOf({ judul: t.judul.join(' · '), sheet: t.sheet }).slice(0, 80), sub: sub(), controls: ctl, render: () => docHtml(t), fileName: () => namaFile(t), onXls: () => exportXlsx(t),
+      onMount: (a) => {
+        const $ = (q) => a.el.querySelector(q);
+        a.el.querySelector('#dv-if').addEventListener('load', hook);
+        $('#dvo-or').value = orientOf(t);
+        $('#dvo-or').onchange = (e) => { persist({ orient: e.target.value }); reload(); };
+        if (!ed) return;
+        $('#dvo-tp').value = TTD_POS[t.ttdPos] ? t.ttdPos : 'kanan';
+        $('#dvo-tp').onchange = (e) => { persist({ ttdPos: e.target.value }); reload(); };
+        const eb = $('#dvo-et'), rs = $('#dvo-rs');
+        eb.onclick = () => {
+          const d = $('#dv-if').contentDocument, el = d && d.querySelector('.ttd');
+          if (editing && el) { clearTimeout(tmr); const h = cleanTtd(el.innerHTML); if (h !== (t.ttd || '')) persist({ ttd: h }); }
+          editing = !editing; eb.innerHTML = editing ? `${EP.icon('check')} Selesai` : `${EP.icon('edit')} Edit teks TTD`; rs.style.display = editing ? '' : 'none';
+          if (editing) hook(); else if (el) el.removeAttribute('contenteditable');
+        };
+        rs.onclick = () => { clearTimeout(tmr); persist({ ttd: null }); reload(); };
+      } });
+    return api;
   }
   function exportXlsx(t) {
     if (!window.XLSX) return EP.toast('Pustaka Excel belum termuat.', true);
@@ -599,7 +660,7 @@
     const yrPaint = (n) => { const e = pn.querySelector('#dt-yr'); e.className = 'dti-yr' + (n > 0 ? ' ok' : ''); e.innerHTML = `<i></i>Tahun ${esc(t.tahun)} <span>· ${n > 0 ? n + ' baris terisi' : 'belum diisi'}</span>`; e.title = n > 0 ? 'Data tahun ' + t.tahun + ' sudah diinput' : 'Data tahun ' + t.tahun + ' belum diinput'; };
     yrPaint(li.nrow != null ? li.nrow : (t.nrow || 0));
     const snap = () => { readBack(); return Object.assign({}, t, { grid: head.concat(body.map((r) => r.map((x) => ({ v: x.v, c: x.c })))) }); };
-    pn.querySelector('#dt-pv').onclick = () => preview(snap());
+    pn.querySelector('#dt-pv').onclick = () => preview(snap(), (patch) => { Object.assign(t, patch); Object.keys(patch).forEach((k) => { if (patch[k] == null) delete t[k]; }); });
     pn.querySelector('#dt-xls').onclick = () => exportXlsx(snap());
     if (!ed) return;
     pb.addEventListener('input', mark);
@@ -671,6 +732,7 @@
       const grid = head.concat(rows.map((r) => r.map((x) => { const o = { v: x.v }; if (x.c > 1) o.c = x.c; if (isNumTxt(x.v)) o.n = 1; return o; })));
       const data = { judul: t.judul, foot: t.foot, footEdited: true, head: head.length, grid };
       if (Array.isArray(t.colW) && t.colW.length === t.ncol) data.colW = t.colW;
+      ['orient', 'ttd', 'ttdPos'].forEach((k) => { if (t[k]) data[k] = t[k]; });
       if (!rows.length) data.blank = { rows: Math.max(1, body.length), tpl: tplOf().map((x) => x.c || 1) };
       const { error } = await EP.sb.from(TB).update({ data, nrow: rows.length, ncol: t.ncol, judul: t.judul.join(' · ').slice(0, 500), updated_at: new Date().toISOString() }).eq('id', t.id);
       b.disabled = false;
