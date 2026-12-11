@@ -853,6 +853,21 @@
   .dti-tg i::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
   .dti-tg input:checked+i{background:var(--primary)}.dti-tg input:checked+i::after{transform:translateX(14px)}
   .dti-st{font-size:12px;color:#64748B;text-align:center;min-height:16px}.dti-st.dirty{color:#B45309;font-weight:600}
+  /* tabel isian bergaris tipis (kepala abu-abu muda, garis kolom & baris halus, baris belang) */
+  .dti-wrap{margin:0;border:1px solid #E5E7EB;border-radius:10px;overflow:auto;background:#fff}
+  .dti table.dt-t{border-collapse:collapse;border-spacing:0}
+  .dti .dt-t th,.dti .dt-t td{border:0!important;border-right:1px solid #ECEEF2!important;border-bottom:1px solid #ECEEF2!important;border-radius:0!important}
+  .dti .dt-t tr > :last-child{border-right:0!important}.dti .dt-t tbody tr:last-child td{border-bottom:0!important}
+  .dti .dt-t th{background:#F9FAFB;color:#6B7280;font-size:12.5px;font-weight:500;text-transform:none;letter-spacing:0;padding:9px 12px;box-shadow:none}
+  .dti .dt-t td{background:#fff;padding:8px 12px;height:36px;color:#111827}
+  .dti .dt-t tbody tr:nth-child(even) td{background:#FAFAFB}
+  .dti .dt-t tbody tr:hover td{background:#F3F6FA}
+  .dti .dt-t td[contenteditable]:hover{background:#F3F6FA}
+  .dti .dt-t [contenteditable]:focus{background:#fff!important;box-shadow:inset 0 0 0 2px var(--primary)}
+  .dti .dt-t td.x,.dti .dt-t th.x{border-right:0!important}
+  .dti-mode .dt-t th{background:#FFF7E0;box-shadow:none}
+  .dti .dt-t thead th{position:relative!important;top:auto!important}
+  .dti .dt-t tr.no th{padding:3px 12px;font-size:11.5px;color:#9CA3AF}
   </style>`;
   const flatBody = (t) => t.grid.slice(t.head).map((row) => { const out = []; let c = 0; while (c < t.ncol) { const x = row[c]; if (x) { out.push({ v: x.v || '', c: x.c > 1 ? x.c : undefined }); c += x.c || 1; } else { out.push({ v: '' }); c++; } } return out; });
   // susunan kolom isian mengikuti kolom terbawah kepala tabel (agar baris kosong selalu sejajar dengan kepala)
