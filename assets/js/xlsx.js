@@ -2,7 +2,7 @@
    EP.htmlToXlsx(html, namaBerkas): dokumen HTML pratinjau dirender di bingkai tersembunyi, lalu setiap tabel
    & teks disalin ke lembar Excel lengkap dengan lebar kolom, sel gabung, garis, warna, huruf, perataan, format angka.
    Rumus: atribut data-f pada <td>, mis. data-f="{c-1}/{c-6}" atau "SUM({SUM:p1})".
-     {c}, {c±n}  = huruf kolom sel ini (bergeser n);  {r}, {r±n} = nomor baris sel ini;
+     {c}, {c±n}  = alamat sel pada baris ini (kolom bergeser n);  {r}, {r±n} = nomor baris sel ini;
      {SUM:g}     = alamat sel pada kolom yang sama di semua baris <tr data-g="… g …">.
    Setiap <section class="pg"> di tingkat atas menjadi lembar tersendiri. */
 (function () {
@@ -132,7 +132,7 @@
         const L = colL(p.c), out = []; let a = rows[0], b = rows[0];
         for (let i = 1; i <= rows.length; i++) { if (rows[i] === b + 1) { b = rows[i]; continue; } out.push(a === b ? `${L}${a}` : `${L}${a}:${L}${b}`); a = b = rows[i]; }
         return out.join(',');
-      }).replace(/\{c([+-]\d+)?\}/g, (_, d) => colL(p.c + (+d || 0))).replace(/\{r([+-]\d+)?\}/g, (_, d) => String(p.r + (+d || 0)));
+      }).replace(/\{c([+-]\d+)?\}/g, (_, d) => colL(p.c + (+d || 0)) + p.r).replace(/\{r([+-]\d+)?\}/g, (_, d) => String(p.r + (+d || 0)));
       f = f.replace(/^=/, '');
       const cell = ws.getCell(p.r, p.c); cell.value = { formula: f, result: p.res == null ? undefined : p.res };
     });
