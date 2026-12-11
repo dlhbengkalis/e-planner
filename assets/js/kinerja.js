@@ -244,7 +244,7 @@
       });
       main.innerHTML = `${kpis}<div class="md-card"><div class="sp-bar"><b style="font-size:16px">Pengukuran IKU Tahun ${esc(y)}</b><div class="grow" style="flex:1"></div>
           <button class="md-btn" id="kn-prt">${EP.icon('print')} Cetak</button>${ed ? `<button class="md-btn pri" id="kn-add">${EP.icon('plus')} IKU</button>` : ''}</div>
-        <div class="sp-wrap" style="margin:0 20px 16px"><table class="sp-tbl kn-tbl"><thead><tr><th>Kode</th><th>Indikator Kinerja</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th><th class="c">Status</th><th class="c">Tren</th><th class="r">Std. Nasional</th><th></th></tr></thead>
+        <div class="sp-wrap" style="margin:0 20px 16px;max-height:none"><table class="sp-tbl kn-tbl"><thead><tr><th>Kode</th><th>Indikator Kinerja</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th><th class="c">Status</th><th class="c">Tren</th><th class="r">Std. Nasional</th><th></th></tr></thead>
           <tbody>${rows || '<tr><td colspan="9" class="re-empty">Belum ada IKU. Klik “+ IKU”.</td></tr>'}</tbody></table></div>
         <p class="muted" style="font-size:12px;margin:-6px 20px 16px">Capaian = realisasi ÷ target × 100% (indikator “makin kecil makin baik”: target ÷ realisasi). Target kosong diambil dari indikator Cascading yang terhubung; anggaran dari Renja${pPer(y) ? '-P' : ''} dan realisasi dari menu Realisasi.</p></div><div id="kn-ikk"></div>`;
       if (EP.kinIkk) EP.kinIkk(main.querySelector('#kn-ikk'), y, ed, () => { draw(); if (V.sel) drawPanel(); }, (id) => { V.sel = id; drawPanel(); });
