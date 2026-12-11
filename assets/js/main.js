@@ -7,10 +7,10 @@
   const ROUTES = [
     { path: 'dashboard', label: 'Dashboard', icon: 'dashboard', hide: true },
     { path: 'pohon', label: 'Cascading', icon: 'tree', sec: 'Kinerja' },
-    { path: 'matrik', label: 'Renstra', icon: 'table' },
-    { path: 'renja', label: 'Renja', icon: 'table' },
-    { path: 'pk', label: 'PK', icon: 'check' },
+    { path: 'matrik', label: 'Renstra', icon: 'layers' },
+    { path: 'renja', label: 'Renja', icon: 'calendar' },
     { path: 'rka', label: 'RKA', icon: 'wallet' },
+    { path: 'pk', label: 'PK', icon: 'check' },
     { path: 'sakip', label: 'Realisasi', icon: 'chart' },
     { path: 'kinerja', label: 'Kinerja', icon: 'target' },
     { path: 'master', label: 'Nomenklatur', icon: 'db', sec: 'Master' },
@@ -28,6 +28,8 @@
     db: SVG('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'),
     flag: SVG('<path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/>'),
     target: SVG('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'),
+    layers: SVG('<path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>'),
+    calendar: SVG('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="M8 14h2"/><path d="M14 14h2"/><path d="M8 18h2"/>'),
     wallet: SVG('<rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 3h12"/><circle cx="17" cy="15" r="1.2"/>'),
     idcard: SVG('<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2.5"/><path d="M5 17c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4"/><path d="M14 10h5"/><path d="M14 14h4"/>')
   };
