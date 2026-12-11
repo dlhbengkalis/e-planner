@@ -195,16 +195,18 @@
     const akun = new Map(D.akun.map((a) => [a.kode, a.uraian])), m = s.meta || {};
     const tree = new Map(); // prefix → jumlah
     s._reks.forEach((r) => { const seg = r.kode.split('.'); for (let k = 1; k < seg.length; k++) { const p = seg.slice(0, k).join('.'); tree.set(p, (tree.get(p) || 0) + r._pagu); } });
-    const done = new Set(); let rows = '';
+    const done = new Set(); let rows = '', gid = 0;
     s._reks.slice().sort((a, b) => a.kode.localeCompare(b.kode, 'id', { numeric: true })).forEach((r) => {
       const seg = r.kode.split('.');
-      for (let k = 1; k < seg.length; k++) { const p = seg.slice(0, k).join('.'); if (done.has(p)) continue; done.add(p); rows += `<tr class="h${k}"><td>${p}</td><td colspan="5">${esc(akun.get(p) || '')}</td><td class="r">${f2(tree.get(p))}</td></tr>`; }
-      rows += `<tr class="h6"><td>${esc(r.kode)}</td><td colspan="5">${esc(r.uraian)}</td><td class="r">${f2(r._pagu)}</td></tr>`;
+      for (let k = 1; k < seg.length; k++) { const p = seg.slice(0, k).join('.'); if (done.has(p)) continue; done.add(p); rows += `<tr class="h${k}"><td>${p}</td><td colspan="5">${esc(akun.get(p) || '')}</td><td class="r" data-f="SUM({SUM:p:${p}})">${f2(tree.get(p))}</td></tr>`; }
+      rows += `<tr class="h6" data-g="rek ${seg.slice(1).map((_, k) => 'p:' + seg.slice(0, k + 1).join('.')).join(' ')}"><td>${esc(r.kode)}</td><td colspan="5">${esc(r.uraian)}</td><td class="r" data-f="SUM({SUM:r:${esc(r.kode)}})">${f2(r._pagu)}</td></tr>`;
       r._groups.forEach((g) => {
         rows += `<tr class="g"><td></td><td colspan="5">[ # ] ${esc(g.nama || '-')}</td><td class="r">${f2(g.total)}</td></tr>`;
         if (g.sumber) rows += `<tr class="g2"><td></td><td colspan="6">Sumber Dana : ${esc(g.sumber)}</td></tr>`;
-        rows += `<tr class="g"><td></td><td colspan="5">[ - ] ${esc(g.ket || '-')}</td><td class="r">${f2(g.total)}</td></tr>`;
-        g.items.forEach((i) => { rows += `<tr><td></td><td class="it">${esc(i.uraian)}<div class="spk">Spesifikasi : ${esc(i.spek || '-')}</div></td><td>${esc(i.koef || '')}</td><td>${esc(i.satuan || '')}</td><td class="r">${f2(i.harga)}</td><td class="c">${nf(i.ppn)}%</td><td class="r">${f2(i.total)}</td></tr>`; });
+        gid++;
+        rows += `<tr class="g" data-g="r:${esc(r.kode)}"><td></td><td colspan="5">[ - ] ${esc(g.ket || '-')}</td><td class="r" data-f="SUM({SUM:gi:${gid}})">${f2(g.total)}</td></tr>`;
+        g.items.forEach((i) => { const kv = kVal(i.koef), h = +i.harga || 0, pp = +i.ppn || 0, tt = +i.total || 0; const fx = Math.abs(kv * h * (1 + pp / 100) - tt) < 1 ? `ROUND(${kv}*{c-2}*(1+{c-1}),2)` : Math.abs(kv * h - tt) < 1 ? `${kv}*{c-2}` : '';
+          rows += `<tr data-g="gi:${gid}"><td></td><td class="it">${esc(i.uraian)}<div class="spk">Spesifikasi : ${esc(i.spek || '-')}</div></td><td>${esc(i.koef || '')}</td><td>${esc(i.satuan || '')}</td><td class="r">${f2(i.harga)}</td><td class="c">${nf(i.ppn)}%</td><td class="r"${fx ? ` data-f="${fx}"` : ''}>${f2(i.total)}</td></tr>`; });
       });
     });
     const st = EP.state.settings || {}, y0 = +y;
@@ -222,7 +224,7 @@
       <table class="bd rc"><thead><tr><th rowspan="2" style="width:15%">Kode Rekening</th><th rowspan="2">Uraian</th><th colspan="4">Rincian Perhitungan</th><th rowspan="2" style="width:13%">Jumlah (Rp)</th></tr>
         <tr><th style="width:12%">Koefisien</th><th style="width:8%">Satuan</th><th style="width:11%">Harga (Rp)</th><th style="width:5%">PPN</th></tr>
         <tr class="no"><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td></tr></thead>
-        <tbody>${rows || '<tr><td colspan="7" class="c">Belum ada rincian belanja.</td></tr>'}<tr class="h1"><td colspan="6" class="r">Jumlah</td><td class="r">${f2(s._pagu)}</td></tr></tbody></table>
+        <tbody>${rows || '<tr><td colspan="7" class="c">Belum ada rincian belanja.</td></tr>'}<tr class="h1"><td colspan="6" class="r">Jumlah</td><td class="r" data-f="SUM({SUM:rek})">${f2(s._pagu)}</td></tr></tbody></table>
       <div class="ttd">Bengkalis, ............................ ${esc(y)}<br>Kepala ${esc(st.nama_instansi || 'Dinas Lingkungan Hidup')}<br><br><br><br><b><u>${esc(st.kepala_nama || '')}</u></b><br>${st.kepala_nip ? 'NIP. ' + esc(st.kepala_nip) : ''}</div>
     </section>`;
   }
@@ -249,9 +251,9 @@
       <label>Judul <select id="dp-j"><option value="DPA">DPA</option><option value="RKA">RKA</option></select></label>`;
     EP.docViewer({
       title: title(), sub: `TA ${y}${ver ? ' ' + ver : ''} · A4 landscape`, controls: ctl,
-      render: () => docHtml(pick(), y, st.j, ver), onXls: () => exportXlsx(pick(), y, st.j, ver),
+      render: () => docHtml(pick(), y, st.j, ver), fileName: () => `${st.j} Tahun ${y}${ver ? ' ' + ver : ''}${pick().length === 1 ? ' ' + pick()[0].kode : ''}`, onXls: (d, raw, name) => (EP.htmlToXlsx ? EP.htmlToXlsx(raw, name) : exportXlsx(pick(), y, st.j, ver)),
       onMount: (v) => {
-        const re = () => { v.set(docHtml(pick(), y, st.j, ver)); const t = v.el.querySelector('.dv-tt .t'); if (t) t.textContent = title(); v.sub(`TA ${y}${ver ? ' ' + ver : ''} · ${pick().length} sub kegiatan · A4 landscape`); };
+        const re = () => { v.set(docHtml(pick(), y, st.j, ver)); const t = v.el.querySelector('.dv-tt .t'); if (t) t.textContent = `${st.j} Tahun ${y}${ver ? ' ' + ver : ''}${pick().length === 1 ? ' ' + pick()[0].kode : ''}`; v.sub(`TA ${y}${ver ? ' ' + ver : ''} · ${pick().length} sub kegiatan · A4 landscape`); };
         const c = v.el.querySelector('#dp-c'); if (c) c.onchange = () => { st.all = c.value === 'all'; re(); };
         v.el.querySelector('#dp-j').onchange = (e) => { st.j = e.target.value; re(); };
         v.sub(`TA ${y}${ver ? ' ' + ver : ''} · ${pick().length} sub kegiatan · A4 landscape`);
