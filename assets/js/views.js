@@ -71,14 +71,16 @@
   EP.raEditor = function (box, sub, ed, after) {
     const ras = () => { const c = EP.model.byId.get(sub.id); return c ? c.children.filter((x) => x.level === 'rencana_aksi') : []; };
     const vfmt = (v) => (v == null || v === '' ? '' : Number(v).toLocaleString('id-ID', { maximumFractionDigits: 4 }));
-    const VW = 'flex:none;width:96px;text-align:right', SW = 'flex:none;width:130px', ro = ed ? '' : ' readonly';
-    const head = `<div style="display:flex;gap:8px;font-size:11.5px;color:#64748B;font-weight:600;margin:0 0 4px"><span style="width:22px"></span><span style="flex:1">Uraian</span><span style="${VW}">Volume</span><span style="${SW}">Satuan</span>${ed ? '<span style="width:30px"></span>' : ''}</div>`;
+    const ro = ed ? '' : ' readonly';
+    const cells = (r) => `<td><textarea class="input" data-f="kinerja"${r ? ro : ' placeholder="Tulis rencana aksi baru…"'}>${r ? esc(r.kinerja || '') : ''}</textarea></td><td><input class="input mono" data-f="volume" inputmode="decimal"${r ? ` value="${esc(vfmt(r.volume))}"${ro}` : ' placeholder="0"'}></td><td><input class="input" data-f="satuan"${r ? ` value="${esc(r.satuan || '')}"${ro}` : ' placeholder="dokumen, kegiatan…"'}></td>`;
     box.className = 'ra-sec';
-    box.innerHTML = `<div class="ra-sec-h">Rencana Aksi</div>${head}<div data-ra-list></div>` + (ed ? `<div class="ra-it" data-ra-new><span class="ra-no">+</span><textarea class="input" data-f="kinerja" placeholder="Tulis rencana aksi baru…"></textarea><input class="input mono" data-f="volume" inputmode="decimal" placeholder="0" style="${VW}"><input class="input" data-f="satuan" placeholder="dokumen, kegiatan…" style="${SW}"><button type="button" class="btn sm primary" data-ra-add title="Tambah rencana aksi" style="flex:none">${EP.icon('plus')}</button></div><div class="err" data-ra-err></div>` : '');
+    box.innerHTML = `<div class="ra-sec-h">Rencana Aksi</div><div class="ra-tw"><table class="ra-tbl"><thead><tr><th class="ra-c-no">No.</th><th>Uraian Rencana Aksi</th><th class="ra-c-vol">Volume</th><th class="ra-c-sat">Satuan</th>${ed ? '<th class="ra-c-act"></th>' : ''}</tr></thead><tbody data-ra-list></tbody>`
+      + (ed ? `<tfoot><tr class="ra-it ra-new" data-ra-new><td class="ra-no">+</td>${cells(null)}<td class="ra-c-act"><button type="button" class="btn sm primary" data-ra-add title="Tambah rencana aksi">${EP.icon('plus')}</button></td></tr></tfoot>` : '')
+      + `</table></div>` + (ed ? '<div class="err" data-ra-err></div>' : '');
     const list = box.querySelector('[data-ra-list]'), err = box.querySelector('[data-ra-err]');
     const paint = () => {
       const a = ras();
-      list.innerHTML = a.length ? a.map((r, k) => `<div class="ra-it" data-id="${r.id}"><span class="ra-no">${k + 1}.</span><textarea class="input" data-f="kinerja"${ro}>${esc(r.kinerja || '')}</textarea><input class="input mono" data-f="volume" inputmode="decimal" value="${esc(vfmt(r.volume))}" style="${VW}"${ro}><input class="input" data-f="satuan" value="${esc(r.satuan || '')}" style="${SW}"${ro}>${ed ? `<button type="button" class="icon-btn danger" data-rd="${r.id}" title="Hapus rencana aksi">${EP.icon('trash')}</button>` : ''}</div>`).join('') : '<p class="muted" style="font-size:13px;margin:0 0 8px">Belum ada rencana aksi.</p>';
+      list.innerHTML = a.length ? a.map((r, k) => `<tr class="ra-it" data-id="${r.id}"><td class="ra-no">${k + 1}.</td>${cells(r)}${ed ? `<td class="ra-c-act"><button type="button" class="icon-btn danger" data-rd="${r.id}" title="Hapus rencana aksi">${EP.icon('trash')}</button></td>` : ''}</tr>`).join('') : `<tr><td colspan="${ed ? 5 : 4}" class="muted" style="text-align:center;padding:10px;font-size:13px">Belum ada rencana aksi.</td></tr>`;
     };
     const val = (row, f) => row.querySelector(`[data-f="${f}"]`).value.trim();
     const refresh = async () => { await (after ? after() : EP.load()); paint(); };

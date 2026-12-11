@@ -169,3 +169,22 @@ a{color:var(--primary)}
 
 /* Edit Rekening: baris kode rekening + jumlah anggaran di atas rincian, sejajar kolom Total */
 .rk-in tr.rk-hd td{background:#EAF3FF;border-bottom:2px solid #93C5FD;color:#0F3D6E;font-size:13px}
+
+/* ---------- Rencana Aksi: model tabel (semua menu memakai EP.raEditor) ---------- */
+.ra-tw{border:1px solid var(--line-2);border-radius:8px;overflow:auto;margin-bottom:6px}
+.ra-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.ra-tbl th{background:var(--primary-tint,#F5F6F8);color:var(--ink-2);font-weight:600;font-size:12px;text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);border-right:1px solid var(--line-2)}
+.ra-tbl td{border-bottom:1px solid var(--line-2);border-right:1px solid var(--line-2);padding:0;vertical-align:top}
+.ra-tbl th:last-child,.ra-tbl td:last-child{border-right:0}
+.ra-tbl tbody tr:last-child td{border-bottom:1px solid var(--line-2)}
+.ra-tbl tr.ra-it{display:table-row;margin:0}
+.ra-tbl td.ra-no{width:44px;padding:7px 8px;text-align:center;color:var(--muted);font-size:12.5px}
+.ra-c-no{width:44px;text-align:center!important}.ra-c-vol{width:96px}.ra-c-sat{width:150px}.ra-c-act{width:44px;text-align:center}
+.ra-tbl td.ra-c-act{padding:3px;vertical-align:middle}
+.ra-tbl .input{width:100%;border:0!important;border-radius:0;background:transparent;box-shadow:none!important;font-size:13px;padding:6px 8px;display:block}
+.ra-tbl textarea.input{resize:none;min-height:0}
+.ra-tbl td:has(.input:focus){box-shadow:inset 0 0 0 2px var(--primary)}
+.ra-tbl input[data-f=volume]{text-align:right}
+.ra-tbl tbody tr:hover td{background:var(--m-hover)}
+.ra-tbl tfoot tr.ra-new td{background:#FAFBFC}
+.ra-tbl tfoot td.ra-no{color:var(--primary);font-weight:700}
