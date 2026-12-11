@@ -249,3 +249,20 @@ body:has(#nav a.active[data-path="rka"]) .sk-ed:hover{background:#DDD6FE!importa
 .login-card:has(#reg-form:not(.hidden)) #lc-tab-t{font-size:0}.login-card:has(#reg-form:not(.hidden)) #lc-tab-t::after{content:"Daftar";font-size:18px}
 @media (min-width:1300px) and (min-height:860px){.login-hero .lh-art{transform:scale(1.15);margin:22px 0}}
 @media (max-width:980px){.login{grid-template-columns:1fr}.login-hero{min-height:auto}.lh-art{display:none}.lh-wave{height:60px}}
+
+/* ---------- Navigasi bertingkat (kelompok dapat dibuka/ditutup) ---------- */
+.nav-gh{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:#676879;padding:8px 12px;border-radius:4px;cursor:pointer;text-align:left;margin-top:4px}
+.nav-gh svg{width:18px;height:18px;opacity:.8;flex:none}
+.nav-gh:hover{background:#DCDFEC;color:var(--ink)}
+.nav-cv{margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s;opacity:.7}
+.nav-grp.open>.nav-gh .nav-cv{transform:rotate(45deg)}
+.nav-grp:has(a.active)>.nav-gh{color:var(--primary-ink)}
+.nav-sub{display:none;padding-left:14px}
+.nav-grp.open>.nav-sub{display:block}
+.nav-sub a{position:relative;font-size:13.5px;padding:7px 12px}
+.nav-sub a::before{content:"";position:absolute;left:-6px;top:6px;bottom:6px;width:2px;border-radius:2px;background:#E1E4EE}
+.nav-sub a.active::before{background:var(--primary)}
+.side-mini .nav-gh span,.side-mini .nav-cv{display:none}
+.side-mini .nav-gh{justify-content:center;padding:6px 0;margin:6px 0 2px;border-top:1px solid var(--line-2);border-radius:0;pointer-events:none}
+.side-mini .nav-gh svg{display:none}
+.side-mini .nav-sub{display:block;padding-left:0}.side-mini .nav-sub a::before{display:none}

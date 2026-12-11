@@ -46,13 +46,39 @@
     setTimeout(() => $('#lg-user').focus(), 50);
   };
 
+  // Navigasi bertingkat: klik judul kelompok untuk membuka/menutup daftar menunya
+  const NAV_GROUPS = [
+    { k: 'Perencanaan', icon: 'tree', items: ['pohon', 'matrik', 'renja', 'pk'] },
+    { k: 'Penganggaran', icon: 'wallet', items: ['rka'] },
+    { k: 'Evaluasi', icon: 'chart', items: ['sakip'] },
+    { k: 'Pelaporan', icon: 'print', items: ['kinerja', 'data', 'ekspor'] },
+    { k: 'Master', icon: 'db', items: ['master', 'iku', 'pegawai', 'pengaturan'] }
+  ];
+  const navOpen = () => { try { return new Set(JSON.parse(localStorage.getItem('ep_nav_open') || '[]')); } catch (_) { return new Set(); } };
+  const navSave = (set) => { try { localStorage.setItem('ep_nav_open', JSON.stringify([...set])); } catch (_) { } };
   function buildNav() {
     const ok = (r) => !r.hide && (!r.admin || EP.can('admin'));
-    const link = (r) => `${r.sec ? `<div class="nav-sec">${r.sec}</div>` : ''}<a href="#/${r.path}" data-path="${r.path}" title="${r.label}">${icon(r.icon)}<span>${r.label}</span></a>`;
-    $('#nav').innerHTML = ROUTES.filter((r) => ok(r) && !r.bottom).map(link).join('');
+    const byP = new Map(ROUTES.map((r) => [r.path, r]));
+    const link = (r) => `<a href="#/${r.path}" data-path="${r.path}" title="${r.label}">${icon(r.icon)}<span>${r.label}</span></a>`;
+    const open = navOpen(), cur = EP.state.route;
+    const used = new Set(NAV_GROUPS.flatMap((g) => g.items));
+    const groups = NAV_GROUPS.map((g) => {
+      const its = g.items.map((p) => byP.get(p)).filter((r) => r && ok(r)); if (!its.length) return '';
+      const on = open.has(g.k) || its.some((r) => r.path === cur);
+      return `<div class="nav-grp${on ? ' open' : ''}" data-g="${g.k}"><button type="button" class="nav-gh" title="${g.k}">${icon(g.icon)}<span>${g.k}</span><i class="nav-cv"></i></button><div class="nav-sub">${its.map(link).join('')}</div></div>`;
+    }).join('');
+    const rest = ROUTES.filter((r) => ok(r) && !r.bottom && !used.has(r.path)).map(link).join('');
+    $('#nav').innerHTML = groups + rest;
     $('#nav-bottom').innerHTML = ROUTES.filter((r) => ok(r) && r.bottom).map(link).join('')
       + `<a href="#" id="nav-akun" title="Akun">${icon('user')}<span>Akun</span></a>`;
   }
+  // buka kelompok yang memuat menu aktif; klik judul kelompok = buka/tutup
+  EP.navOpenActive = (path) => { const a = document.querySelector(`#nav a[data-path="${path}"]`), g = a && a.closest('.nav-grp'); if (g) g.classList.add('open'); };
+  document.addEventListener('click', (e) => {
+    const h = e.target.closest('#nav .nav-gh'); if (!h) return;
+    const g = h.parentElement, set = navOpen();
+    g.classList.toggle('open'); if (g.classList.contains('open')) set.add(g.dataset.g); else set.delete(g.dataset.g); navSave(set);
+  });
 
   function shell() {
     const u = EP.state.user, s = EP.state.settings;
@@ -116,6 +142,7 @@
     $('#page-title').textContent = r.label;
     document.title = r.label + ' · e-planner';
     EP.$$('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.path === r.path));
+    EP.navOpenActive(r.path);
     $('#side').classList.remove('open');
     $('#drawer').classList.remove('open');
     $('#modal-root').innerHTML = '';
