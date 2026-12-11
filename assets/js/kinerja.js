@@ -193,8 +193,8 @@
         <div class="sp-wrap" style="margin:0 20px 16px"><table class="sp-tbl kn-tbl"><thead><tr><th>Kode</th><th>Indikator Kinerja</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th><th class="c">Status</th><th class="c">Tren</th><th class="r">Std. Nasional</th><th></th></tr></thead>
           <tbody>${rows || '<tr><td colspan="9" class="re-empty">Belum ada IKU. Klik “+ IKU”.</td></tr>'}</tbody></table></div>
         <p class="muted" style="font-size:12px;margin:-6px 20px 16px">Capaian = realisasi ÷ target × 100% (indikator “makin kecil makin baik”: target ÷ realisasi). Target kosong diambil dari indikator Cascading yang terhubung; anggaran dari Renja${pPer(y) ? '-P' : ''} dan realisasi dari menu Realisasi.</p></div>`;
+      if (!R.some((k) => k.id === +V.pk) && R.length) V.pk = (R.find((k) => !k.sub_all) || R[0]).id;
       const opts = R.map((k) => `<option value="${k.id}"${+V.pk === k.id ? ' selected' : ''}>${esc(k.kode + ' · ' + k.indikator)}</option>`).join('');
-      if (!V.pk && R.length) V.pk = (R.find((k) => !k.sub_all) || R[0]).id;
       const kk = R.find((k) => k.id === +V.pk);
       main.insertAdjacentHTML('beforeend', `<div class="md-card" style="margin-top:14px"><div class="sp-bar"><b style="font-size:16px">Pengukuran Program &amp; Kegiatan Pendukung IKU</b><div class="grow" style="flex:1"></div>
           <select class="md-in" id="kn-pk" style="width:auto;max-width:420px">${opts}</select>${ed ? '<button class="md-btn pri" id="kn-pks">Simpan realisasi</button>' : ''}</div>
