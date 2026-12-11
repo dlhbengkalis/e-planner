@@ -13,7 +13,8 @@
     { path: 'rka', label: 'RKA', icon: 'wallet' },
     { path: 'sakip', label: 'Realisasi', icon: 'chart' },
     { path: 'kinerja', label: 'Kinerja', icon: 'target' },
-    { path: 'master', label: 'Master', icon: 'db', sec: 'Sistem' },
+    { path: 'master', label: 'Program Kegiatan', icon: 'db', sec: 'Master' },
+    { path: 'iku', label: 'IKU/IKK', icon: 'flag' },
     { path: 'pegawai', label: 'Pegawai', icon: 'idcard' },
     { path: 'pengaturan', label: 'Pengaturan', icon: 'settings', admin: true },
     { path: 'ekspor', label: 'Cetak', icon: 'print', sec: 'Keluaran' },
@@ -25,6 +26,7 @@
     user: SVG('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
     chart: SVG('<path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/>'),
     db: SVG('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'),
+    flag: SVG('<path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/>'),
     target: SVG('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'),
     wallet: SVG('<rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 3h12"/><circle cx="17" cy="15" r="1.2"/>'),
     idcard: SVG('<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2.5"/><path d="M5 17c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4"/><path d="M14 10h5"/><path d="M14 14h4"/>')
