@@ -730,10 +730,10 @@
     if (!body.length) body = [tplOf()];
     let edMode = false, dirty = false, jHide = [], curW = null, curCol = null;
     const pn = document.createElement('div');
-    pn.innerHTML = CSS + CSS_IN + `<div class="dti-top"><button class="btn sm" id="dt-x" title="Kembali ke daftar data">← Kembali</button><span class="crumb">Data › ${esc(li.grup || t.grup || '')}</span><label class="dti-yr" id="dt-yr" title="Pilih tahun data"><i></i><select id="dt-ys"></select></label><div class="spacer" style="flex:1"></div>
+    pn.innerHTML = CSS + CSS_IN + `<div class="dti-top"><button class="btn sm" id="dt-x" title="Kembali ke daftar data">← Kembali</button><span class="crumb">Data › ${esc(li.grup || t.grup || '')}</span><div class="spacer" style="flex:1"></div>
             <span class="dti-st" id="dt-dirty"></span>
             ${ed ? `<button class="btn sm" id="dt-sv">${EP.icon('check')} Simpan</button>` : ''}
-            <button class="btn sm" id="dt-pv">${EP.icon('eye')} Pratinjau</button><button class="btn sm" id="dt-xls">${EP.icon('download')} Ekspor</button>
+            <button class="btn sm" id="dt-pv">${EP.icon('eye')} Pratinjau</button><button class="btn sm" id="dt-xls">${EP.icon('download')} Ekspor</button></div>
       <div class="dti">
         <div class="dti-doc" id="dt-doc"><div class="dti-badge">${EP.icon('table')}</div>
           <div id="dt-pb"></div></div>
@@ -794,6 +794,7 @@
     const yrPaint = (n) => {
       const e = pn.querySelector('#dt-yr'), sel = pn.querySelector('#dt-ys'), m = D.yrs[key] || {};
       if (m[String(t.tahun)]) m[String(t.tahun)].nrow = n;
+      if (!e || !sel) return;
       e.className = 'dti-yr' + (n > 0 ? ' ok' : '');
       sel.innerHTML = yrList().map((yy) => { const h = m[yy], k = h ? h.nrow : 0; return `<option value="${yy}"${yy === String(t.tahun) ? ' selected' : ''}>Tahun ${yy} · ${k > 0 ? k + ' baris terisi' : 'belum diisi'}</option>`; }).join('');
       e.title = n > 0 ? 'Data tahun ' + t.tahun + ' sudah diinput — klik untuk memilih tahun lain' : 'Data tahun ' + t.tahun + ' belum diinput — klik untuk memilih tahun lain';
@@ -803,11 +804,10 @@
     const switchYear = async (ny) => {
       if (ny === String(t.tahun)) return true;
       const ok = await leave(() => { EP.state.year = ny; if (EP.buildModel) EP.buildModel(); const ys = document.getElementById('year-sel'); if (ys && [...ys.options].some((o) => o.value === ny)) ys.value = ny; openInput(mid, view, ny); });
-      if (!ok) { pn.querySelector('#dt-ys').value = String(t.tahun); const ys = document.getElementById('year-sel'); if (ys) ys.value = String(t.tahun); }
+      if (!ok) { const ys = document.getElementById('year-sel'); if (ys) ys.value = String(t.tahun); }
       return true;
     };
     EP.dtOnYear = (ny) => (pn.isConnected ? switchYear(String(ny)) : false);
-    pn.querySelector('#dt-ys').onchange = async (e) => { await switchYear(e.target.value); };
     const snap = () => { readBack(); return Object.assign({}, t, { grid: head.concat(body.map((r) => r.map((x) => ({ v: x.v, c: x.c })))) }); };
     pn.querySelector('#dt-pv').onclick = () => preview(snap(), (patch) => { readBack(); Object.assign(t, patch); Object.keys(patch).forEach((k) => { if (patch[k] == null) delete t[k]; }); if (patch.colW) paint(); });
     pn.querySelector('#dt-xls').onclick = () => exportXlsx(snap());
