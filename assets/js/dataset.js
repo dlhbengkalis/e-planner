@@ -486,7 +486,7 @@
         ${ed ? `<button class="btn sm" id="dt-imp" title="Isi tabel dari file Excel/Word data dukung">${EP.icon('upload')} Impor File</button><button class="btn sm primary" id="dt-add">${EP.icon('plus')} Tambah Data</button>` : ''}</div>
       <div class="tbl-wrap"><table class="tbl dt-tbl"><thead><tr>${ed ? '<th style="width:28px"></th>' : ''}<th style="width:130px">No. Tabel</th><th>Nama Data</th><th style="width:60px"></th></tr></thead><tbody id="dt-body">
       ${L.map((x, i) => `${!i || L[i - 1].grup !== x.grup ? `<tr class="grp" data-g="${esc(x.grup)}"><td colspan="${nc}">${esc(x.grup)}</td></tr>` : ''}<tr data-id="${x.id}"${ed ? ' draggable="true"' : ''}>${ed ? '<td class="dt-h" title="Seret untuk memindahkan">⋮⋮</td>' : ''}
-        <td>${ed ? `<a href="#" class="dt-kl" data-ef="${x.id}" title="Klik untuk mengedit No. Tabel, nama data, dan bidang">${esc(x.kode || '—')}</a>` : `<b>${esc(x.kode || '')}</b>`}${fgMembers(x).length > 1 ? `<span class="dt-fgk">– ${esc(fgMembers(x).slice(-1)[0].kode || '')}</span>` : ''}</td>
+        <td>${ed ? `<a href="#" class="dt-kl" data-ef="${x.id}" title="Klik untuk mengedit No. Tabel, nama data, dan bidang">${esc(kdOf(x) || '—')}</a>` : `<b>${esc(kdOf(x))}</b>`}</td>
         <td>${fgMembers(x).length > 1 ? `${esc(x.fg)}<span class="dt-fgc" title="${esc(fgMembers(x).map((m) => (m.kode ? m.kode + ' ' : '') + yrTxt(namaOf(m), y)).join('\n'))}">${fgMembers(x).length} tabel · 1 sheet</span>` : esc(yrTxt(namaOf(x), y))}</td>
         <td><div class="dt-acts"><button class="icon-btn" data-in="${x.id}" title="${ed ? 'Input data' : 'Lihat data'}" style="color:var(--primary)">${EP.icon(ed ? 'edit' : 'table')}</button></div></td></tr>`).join('') || `<tr><td colspan="${nc}" class="muted" style="text-align:center;padding:24px">Belum ada data.</td></tr>`}
       </tbody></table></div></div>`;
@@ -1059,6 +1059,8 @@
   // ===== FORM GABUNGAN: beberapa tabel dalam satu form (gaya formulir) =====
   // tabel dengan kunci data.fgrp yang sama ditampilkan sebagai bagian-bagian dari satu form
   const fgMembers = (x) => (x && x.fg ? (D.list || []).filter((r) => r.fg === x.fg) : []);
+  // No. Tabel untuk satu sheet: nomor induk tanpa huruf akhiran (10.1.3.a – 10.1.3.e → 10.1.3)
+  const kdOf = (x) => (fgMembers(x).length > 1 ? String(x.kode || '').replace(/\.?[a-z]$/i, '') : x.kode || '');
   function openAny(mid, view, y) { const x = (D.list || []).find((r) => r.id === mid); return fgMembers(x).length > 1 ? openGroup(mid, view, y) : openInput(mid, view, y); }
   // label isian per kolom terbawah (beserta judul kelompok kolom bertingkat)
   function fieldMeta(head, ncol, tahun) {
