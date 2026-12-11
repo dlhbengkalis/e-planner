@@ -296,13 +296,13 @@
     const main = view.querySelector('#rk-main');
     let P = [], S = [];
     const btn = (a, id, ic, t, cls) => `<button class="sp-ab${cls ? ' ' + cls : ''}" data-a="${a}" data-id="${esc(id)}" title="${t}">${EP.icon(ic)}</button>`;
-    const inner = (r) => {
+    const inner = (r, head) => {
       const rows = r._groups.map((g, gi) => `<tr class="g"><td>${esc(g.nama || '-')}${g.ket && g.ket !== '-' ? `<div class="sp">${esc(g.ket)}</div>` : ''}${g.sumber ? `<div class="sp">Sumber Dana: ${esc(g.sumber)}</div>` : ''}</td><td></td><td></td><td></td><td class="n">${f2(g.total)}</td>
           <td class="sp-act">${ed ? btn('add-g', r.id + ':' + gi, 'plus', 'Tambah rincian pada kelompok ini') + btn('ed-g', r.id + ':' + gi, 'edit', 'Edit kelompok') + btn('del-g', r.id + ':' + gi, 'trash', 'Hapus kelompok', 'del') : ''}</td></tr>`
         + g.items.map((i) => `<tr class="i"><td>${esc(i.uraian)}<div class="sp">Spesifikasi: ${esc(i.spek || '-')}</div></td><td>${esc(i.koef || '')}</td><td>${esc(i.satuan || '')}</td><td class="n">${f2(i.harga)}${+i.ppn ? `<div class="sp">PPN ${esc(nf(i.ppn))}%</div>` : ''}</td><td class="n">${f2(i.total)}</td>
           <td class="sp-act">${ed ? btn('ed-i', i.id, 'edit', 'Edit rincian') + btn('del-i', i.id, 'trash', 'Hapus rincian', 'del') : ''}</td></tr>`).join('')).join('');
       return `<table class="rk-in"><thead><tr><th>Rincian Belanja / Rincian Objek Belanja</th><th>Koefisien</th><th>Satuan</th><th class="n">Harga Satuan (Rp)</th><th class="n">Total (Rp)</th><th class="sp-act">${ed ? btn('add-r', r.id, 'plus', 'Tambah rincian') : ''}</th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="6" class="muted" style="text-align:center;padding:12px">Belum ada rincian belanja.</td></tr>'}</tbody></table>`;
+        <tbody>${head ? `<tr class="rk-hd"><td colspan="4"><b>${esc(r.kode)}</b> ${esc(r.uraian)}<div class="sp">Anggaran (jumlah rincian)</div></td><td class="n"><b>Rp ${f2(r._pagu)}</b></td><td class="sp-act"></td></tr>` : ''}${rows || '<tr><td colspan="6" class="muted" style="text-align:center;padding:12px">Belum ada rincian belanja.</td></tr>'}</tbody></table>`;
     };
     const draw = () => {
       P = build(); S = P.flatMap((p) => p.subs);
@@ -467,14 +467,13 @@
           .concat([y0 - 1, y0, y0 + 1].map((t2) => ({ k: 'm:Alokasi ' + t2, l: 'Alokasi ' + t2, v: m['Alokasi ' + t2], dis, ph: 'Rp 0,00' })));
       } else {
         lab = 'Rekening Belanja'; kode = r.kode; nama = r.uraian;
-        fl = [{ k: 'akun', l: 'Kode Rekening / Uraian Rekening', w: 1, v: r.kode + ' — ' + r.uraian, list: 'rk-dl-ak', dis, after: ed ? `<button type="button" class="btn sm" id="rk-am" style="margin-top:6px">${EP.icon('plus')} Master kode rekening</button>` : '' },
-          { k: 'pagu', l: 'Anggaran (jumlah rincian)', v: 'Rp ' + f2(r._pagu), ro: 1 }];
-        extra = akunDl(); body2 = `<div style="margin-top:14px">${inner(r)}</div>`;
+        fl = [];
+        body2 = `<div>${inner(r, 1)}</div>`;
       }
       const col = s ? EP.LEVEL_COLOR.subkegiatan : '#0369A1';
       panel.innerHTML = `<div class="card-h"><h3 style="font-size:16px;font-weight:700;color:${col};margin:0">Edit ${lab} · RKA ${esc(yl)}</h3><div class="spacer"></div><button class="btn sm green" id="rkp-x">← Kembali</button>${ed ? `${r ? `<button class="btn sm primary" id="rkp-add" style="margin-left:8px">${EP.icon('plus')} Tambah Rincian</button>` : ''}<button class="btn sm primary" id="rkp-sv" style="margin-left:8px">Simpan</button><button class="btn sm danger" id="rkp-del" style="margin-left:8px">${EP.icon('trash')} Hapus</button>` : ''}</div>
-        <div class="card-b" style="overflow:auto"><div class="ra-head"><b>${esc(kode)}</b> ${esc(nama)}</div>
-          <div id="rkp-f" style="margin-top:12px">${fieldsHtml(fl)}</div>${extra}${body2}<div class="err" id="rkp-e"></div></div>`;
+        <div class="card-b" style="overflow:auto">${s ? `<div class="ra-head"><b>${esc(kode)}</b> ${esc(nama)}</div>` : ''}
+          <div id="rkp-f"${s ? ' style="margin-top:12px"' : ''}>${s ? fieldsHtml(fl) : ''}</div>${extra}${body2}<div class="err" id="rkp-e"></div></div>`;
       const $ = (x) => panel.querySelector(x);
       $('#rkp-x').onclick = closePanel;
       panel.querySelectorAll('.rk-in').forEach((t2) => t2.addEventListener('click', onAct));
@@ -487,7 +486,7 @@
           if (s) {
             const meta = Object.assign({}, s.meta || {}); Object.keys(v).filter((x) => x.startsWith('m:')).forEach((x) => { const kk = x.slice(2); if (v[x]) meta[kk] = v[x]; else delete meta[kk]; });
             await q(EP.sb.from('ep_rka_sub').update({ nama: v.nama, meta, updated_at: new Date().toISOString() }).eq('id', s.id));
-          } else {
+          } else if (v.akun !== undefined) {
             const a = parseAkun(v.akun); if (!a || a.kode.split('.').length !== 6) throw new Error('Pilih kode rekening dari daftar master (atau tambahkan ke master).');
             await q(EP.sb.from('ep_rka_rek').update({ kode: a.kode, uraian: a.uraian }).eq('id', r.id));
           }
