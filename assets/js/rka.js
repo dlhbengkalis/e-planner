@@ -315,9 +315,8 @@
       const L = S.filter(hit);
       if (!L.some((s) => s.id === V.sub)) V.sub = L.length ? L[0].id : null;
       const ix = L.findIndex((s) => s.id === V.sub), s = L[ix];
-      const top = `<div class="rk-top"><input class="rk-q" id="rk-q" placeholder="Cari sub kegiatan, rekening, rincian belanja" title="Cari sub kegiatan, rekening belanja, atau rincian rekening belanja" value="${esc(V.q)}" autocomplete="off"><span class="muted" style="font-size:12px">${L.length} dari ${S.length} sub kegiatan</span><div class="grow" style="flex:1"></div>
-        <button class="btn sm" id="rk-xls">${EP.icon('download')} Ekspor</button><button class="btn sm" id="rk-prt">${EP.icon('print')} Cetak ▾</button>
-        ${ed ? `<button class="btn sm primary" id="rk-add">${EP.icon('plus')} Tambah ▾</button>` : ''}</div>`;
+      const top = `<div class="rk-top">${ed ? `<button class="btn sm primary" id="rk-add">${EP.icon('plus')} Tambah ▾</button>` : ''}<span class="muted" style="font-size:12px">${S.length} sub kegiatan</span><div class="grow" style="flex:1"></div>
+        <button class="btn sm" id="rk-xls">${EP.icon('download')} Ekspor</button><button class="btn sm" id="rk-prt">${EP.icon('print')} Cetak ▾</button></div>`;
       if (!s) { main.innerHTML = top + `<p class="muted" style="padding:20px 0">${qs ? 'Tidak ada sub kegiatan yang cocok.' : `Belum ada RKA ${esc(yl)}. Klik “+ Tambah” untuk menambah program / sub kegiatan.`}</p>`; return bind(); }
       let tA = 0;
       const RS = !qs || subHit(s) ? s._reks : s._reks.filter(rekHit);
@@ -342,15 +341,18 @@
     };
     const bind = (L, ix, s) => {
       const $ = (x) => main.querySelector(x);
-      let tq; $('#rk-q').addEventListener('input', (e) => { clearTimeout(tq); tq = setTimeout(() => { V.q = e.target.value; draw(); const i = main.querySelector('#rk-q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); });
       $('#rk-xls').onclick = () => scope('Ekspor', s, exportXlsx);
       $('#rk-prt').onclick = (ev) => {
         ev.stopPropagation();
-        const it = (j, one) => ({ label: `${j} — ${one ? 'Sub kegiatan ini' : 'Semua sub kegiatan'}`, ket: one ? `${s.kode} ${s.nama}` : `${S.length} sub kegiatan · TA ${y}${per.v ? ' ' + per.v : ''}`, group: j === 'RKA' ? 'Rencana Kerja dan Anggaran' : 'Dokumen Pelaksanaan Anggaran', run: () => printDoc(one ? [s] : S, y, j, per.v, one ? { cur: s, all: S } : { all: S }) });
-        const items = [it('RKA', 1), it('RKA', 0), it('DPA', 1), it('DPA', 0)].filter((x, i) => s || i % 2);
-        EP.dropMenu($('#rk-prt'), items.map((x) => ({ label: esc(x.label), fn: x.run })));
+        // RKA & DPA periode ini; RKA-P & DPA-P bila ada versi Perubahan pada tahun yang sama
+        const isP = (v) => /perubahan|^p$|-p$/i.test(v || ''), base = perList().find((p) => p.t === y && !p.v), pv = perList().find((p) => p.t === y && isP(p.v));
+        const go = (j, pp) => () => { if (pp.t === per.t && pp.v === per.v) return printDoc(s ? [s] : S, y, j, per.v, s ? { cur: s, all: S } : { all: S }); V.pend = j; V.per = pp; V.sub = null; V.sel = null; EP.route(); };
+        const cp = isP(per.v) ? (base || per) : per;
+        const items = [{ label: 'RKA', fn: go('RKA', cp) }, { label: 'DPA', fn: go('DPA', cp) }].concat(pv ? [{ label: 'RKA-P', fn: go('RKA', pv) }, { label: 'DPA-P', fn: go('DPA', pv) }] : []);
+        EP.dropMenu($('#rk-prt'), items);
       };
       if ($('#rk-add')) $('#rk-add').onclick = (e) => { e.stopPropagation(); EP.dropMenu($('#rk-add'), [{ label: '+ Program', fn: () => addSub('program') }, { label: '+ Sub Kegiatan', fn: () => addSub('sub') }].concat(s ? [{ label: '+ Rekening Belanja', fn: () => addRek(s) }] : [])); };
+      if (V.pend) { const j = V.pend; V.pend = null; setTimeout(() => printDoc(s ? [s] : S, y, j, per.v, s ? { cur: s, all: S } : { all: S }), 0); }
       if (!s) return;
       $('#sk-prev').onclick = () => { V.sub = L[ix - 1].id; draw(); };
       $('#sk-next').onclick = () => { V.sub = L[ix + 1].id; draw(); };
