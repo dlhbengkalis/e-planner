@@ -238,7 +238,7 @@
     const tmp = { id: null, level: parLv, kode: '', nomenklatur: '', kinerja: '', children: [] };
     const m = EP.views.editNode(null, tmp, { onSaved });
     if (!m || !m.el) return m;
-    const $ = (s) => m.el.querySelector(s);
+    const $ = (s) => m.el.querySelector(s), fp = $('#f-parent');
     const h = m.el.querySelector('.modal-h h3'); if (h) h.textContent = 'Tambah ' + EP.LEVEL_LABEL[level];
     const fld = fp.closest('.field');
     fld.querySelector('label').textContent = 'Induk (' + EP.LEVEL_LABEL[parLv] + ')';
