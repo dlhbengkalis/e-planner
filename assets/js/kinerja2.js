@@ -133,7 +133,7 @@
     const frac = (top, bot) => `<table class="fr"><tr><td class="nu">${top}</td></tr><tr><td>${bot}</td></tr></table>`;
     const capFrac = (k, two) => {
       const n = nil(k, y), a = K.num(n.a), b = K.num(n.b), f = two ? nf2 : nfv, r = b ? (a / b) * 100 : null;
-      return `<td class="c cf">${frac(f(a), b ? f(b) : '')}</td><td class="c x">x 100 % =</td><td class="c">${r == null ? '-' : pc2(r)}</td>`;
+      return `<td class="c cf">${frac(f(a), b ? f(b) : '')}</td><td class="c x">x 100 % =</td><td class="c"${b ? ` data-f="${a || 0}/${b}" data-z="0.00%"` : ''}>${r == null ? '-' : pc2(r)}</td>`;
     };
     const val = (k) => { const v = K.real(k, y); return v == null ? '-' : nf2(v) + (k.satuan === '%' ? '%' : ''); };
     // A. IKK outcome
@@ -205,21 +205,21 @@
     let kgNo = 0, sbNo = 0, TP = 0, TR = 0;
     progs.forEach((p, pi) => {
       const sb = under(p, 'subkegiatan').filter((n) => subs.has(n.id)), P = sb.reduce((a, n) => a + K.paguOf(n, y), 0), R = sb.reduce((a, n) => a + (K.reaRp(n, y) || 0), 0); TP += P; TR += R;
-      html += `<tr class="pg-r">${L}<td class="lc"></td><td class="lc"></td><td class="c b g">${roman(pi + 1)}.</td><td colspan="8" class="b g">${esc(String(p.nomenklatur || '').toUpperCase())}</td><td class="r b g">${K.rp(P)}</td><td class="g"></td><td class="g"></td><td class="g"></td><td class="g"></td><td class="r b g">${K.rp(R)}</td><td class="g"></td><td class="lc"></td><td class="lc"></td></tr>`;
+      html += `<tr class="pg-r" data-g="prog">${L}<td class="lc"></td><td class="lc"></td><td class="c b g">${roman(pi + 1)}.</td><td colspan="8" class="b g">${esc(String(p.nomenklatur || '').toUpperCase())}</td><td class="r b g" data-f="SUM({SUM:p${pi}})">${K.rp(P)}</td><td class="g"></td><td class="g"></td><td class="g"></td><td class="g"></td><td class="r b g" data-f="SUM({SUM:p${pi}})">${K.rp(R)}</td><td class="g"></td><td class="lc"></td><td class="lc"></td></tr>`;
       html += `<tr class="km">${L}<td class="lc"></td><td class="lc"></td><td class="bl"></td><td colspan="8" class="lt">Kegiatannya meliputi :</td><td class="bl" colspan="7"></td><td class="lc"></td><td class="lc"></td></tr>`;
       under(p, 'kegiatan').forEach((kg) => {
         const ss = under(kg, 'subkegiatan').filter((n) => subs.has(n.id)); if (!ss.length) return; kgNo++;
         ss.forEach((n, j) => {
           const d = lp(y, n.id), i0 = (n.inds || [])[0], P1 = K.paguOf(n, y), R1 = K.reaRp(n, y) || 0; sbNo++;
           const out = d.out || (i0 ? i0.nama : ''), tk = d.tk || (i0 && (i0.targets || {})[y] != null ? `${i0.targets[y]} ${i0.satuan || ''}` : '');
-          html += `<tr class="sb">${L}<td class="lc"></td><td class="lc"></td><td class="bl"></td><td class="c${j ? ' nt' : ''}">${j ? '' : kgNo + '.'}</td><td class="${j ? 'nt' : ''}">${j ? '' : esc(kegNm(kg.nomenklatur || ''))}</td><td class="c">${sbNo}.</td><td class="m">${esc(n.nomenklatur || '')}</td>
+          html += `<tr class="sb" data-g="p${pi}">${L}<td class="lc"></td><td class="lc"></td><td class="bl"></td><td class="c${j ? ' nt' : ''}">${j ? '' : kgNo + '.'}</td><td class="${j ? 'nt' : ''}">${j ? '' : esc(kegNm(kg.nomenklatur || ''))}</td><td class="c">${sbNo}.</td><td class="m">${esc(n.nomenklatur || '')}</td>
             <td>${esc(out)}</td><td class="c">${esc(tk)}</td><td>${esc(d.hasil || '')}</td><td class="c">${p0(d.th)}</td><td class="r">${K.rp(P1)}</td>
-            <td class="c">${esc(d.rk || '')}</td><td class="c">${p0(d.pk)}</td><td class="c">${p0(d.rh)}</td><td class="c">${p0(d.ph)}</td><td class="r">${rpx(R1)}</td><td class="c">${P1 ? pc2((R1 / P1) * 100) : ''}</td>
+            <td class="c">${esc(d.rk || '')}</td><td class="c">${p0(d.pk)}</td><td class="c">${p0(d.rh)}</td><td class="c"${d.th ? ' data-f="IF({c-5}=0,0,{c-1}/{c-5})"' : ''}>${p0(d.ph)}</td><td class="r">${rpx(R1)}</td><td class="c"${P1 ? ' data-f="IF({c-6}=0,0,{c-1}/{c-6})" data-z="0.00%"' : ''}>${P1 ? pc2((R1 / P1) * 100) : ''}</td>
             <td>${esc(d.masalah || '')}</td><td>${esc(d.solusi || '')}</td></tr>`;
         });
       });
     });
-    html += `<tr class="tt">${L}<td class="lc"></td><td class="lc"></td><td colspan="9" class="bx"></td><td class="r b bx">${K.rp(TP)}</td><td colspan="4" class="bx"></td><td class="r b bx">${K.rp(TR)}</td><td class="c b bx">${TP ? pc2((TR / TP) * 100) : ''}</td><td class="lc"></td><td class="lc"></td></tr>`;
+    html += `<tr class="tt">${L}<td class="lc"></td><td class="lc"></td><td colspan="9" class="bx"></td><td class="r b bx" data-f="SUM({SUM:prog})">${K.rp(TP)}</td><td colspan="4" class="bx"></td><td class="r b bx" data-f="SUM({SUM:prog})">${K.rp(TR)}</td><td class="c b bx" data-f="IF({c-6}=0,0,{c-1}/{c-6})" data-z="0.00%">${TP ? pc2((TR / TP) * 100) : ''}</td><td class="lc"></td><td class="lc"></td></tr>`;
     const W = [4, 7.5, 7.5, 2.6, 11.5, 3.2, 3, 17.5, 3.2, 18, 18, 7.7, 17.5, 6, 12.5, 7.7, 5, 6, 5.2, 12.5, 6.2, 22.5, 22.5], SW = W.reduce((a, b) => a + b, 0);
     const cols = '<colgroup>' + W.map((w) => `<col style="width:${((w / SW) * 100).toFixed(2)}%">`).join('') + '</colgroup>';
     const titles = ['3.1.2 PELAKSANAAN URUSAN WAJIB YANG TIDAK BERKAITAN PELAYANAN DASAR', 'Tahun ' + y];

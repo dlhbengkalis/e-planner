@@ -29,7 +29,8 @@
     const indRows = (n) => (n.inds.length ? n.inds : [null]).map((i) => ({ nama: i ? i.nama : '', target: i ? withUnit((i.targets || {})[y], i.satuan) : '' }));
     let sas = [], list = [], subs = [];
     if (pk.lampiran === 'program') {
-      sas = EP.flat((n) => n.level === 'sasaran').map((n) => ({ text: n.kinerja, inds: indRows(n) }));
+      const ik = EP.ikuSas ? EP.ikuSas(y) : [], iR = (ii) => (ii.length ? ii : [null]).map((i) => ({ nama: i ? i.nama : '', target: i ? withUnit(i.target == null ? '' : String(i.target).replace('.', ','), i.satuan) : '' }));
+      sas = ik.length ? ik.flatMap((t) => t.sas).map((x) => ({ text: x.text, inds: iR(x.inds) })) : EP.flat((n) => n.level === 'sasaran').map((n) => ({ text: n.kinerja, inds: indRows(n) }));
       list = EP.flat((n) => n.level === 'program').map((n) => ({ name: nameOf(n), amount: EP.renjaEff(n, ya) })).filter((r) => r.amount > 0);
     } else {
       subs = subsOf(pk, y);
@@ -85,6 +86,13 @@
   const lampRows = (pk, y, d) => {
     const ir = (n) => (n.inds.length ? n.inds : [null]).map((i) => ({ nama: i ? i.nama : '', target: i ? withUnit((i.targets || {})[y], i.satuan) : '' }));
     if (pk.lampiran === 'program') {
+      const ik = EP.ikuSas ? EP.ikuSas(y) : [];
+      if (ik.length) {
+        const iR = (ii) => (ii.length ? ii : [null]).map((i) => ({ nama: i ? i.nama : '', target: i ? withUnit(i.target == null ? '' : String(i.target).replace('.', ','), i.satuan) : '' }));
+        const o2 = []; let k2 = 0;
+        ik.forEach((t, ti) => { if (t.inds.length) o2.push({ no: (ROM[ti] || ti + 1) + '.', text: t.text, inds: iR(t.inds) }); t.sas.forEach((x) => o2.push({ no: ++k2 + '.', text: x.text, inds: iR(x.inds) })); });
+        return o2;
+      }
       const tuj = EP.flat((n) => n.level === 'tujuan'), out = []; let k = 0;
       if (tuj.length) tuj.forEach((t, ti) => { out.push({ no: (ROM[ti] || ti + 1) + '.', text: t.kinerja, inds: ir(t) }); t.children.filter((c) => c.level === 'sasaran').forEach((s) => out.push({ no: ++k + '.', text: s.kinerja, inds: ir(s) })); });
       EP.flat((n) => n.level === 'sasaran' && !(n.parent && n.parent.level === 'tujuan')).forEach((s) => out.push({ no: ++k + '.', text: s.kinerja, inds: ir(s) }));
@@ -122,7 +130,7 @@
   };
   const docHtml = (pks, y, auto) => `<!doctype html><html><head><meta charset="utf-8"><title>Perjanjian Kinerja ${esc(y)}</title><style>${CSS}</style></head><body>${pks.map((p) => EP.pkPagesHtml(p, y)).join('')}<script>(function(){var P=96/72,lim=(782-160)*P;function fit(){document.querySelectorAll('.c2').forEach(function(c){c.style.transform='';var pr=c.querySelector('.pr'),sg=c.querySelector('.sg2');if(c.scrollHeight>lim){if(pr)pr.style.marginTop='16pt';if(sg)sg.style.marginTop='12pt';}if(c.scrollHeight>lim){var k=lim/c.scrollHeight;c.style.transformOrigin='top center';c.style.transform='scale('+k+')';}});}window.onload=function(){fit();${auto ? 'setTimeout(function(){window.print()},400);' : ''}};})();<\/script></body></html>`;
   const printPks = (pks, y) => { const w = window.open('', '_blank'); if (!w) return EP.toast('Pop-up diblokir browser.', true); w.document.write(docHtml(pks, y, true)); w.document.close(); };
-  const previewPk = (pk, y) => EP.docViewer({ title: 'Perjanjian Kinerja — ' + (who(pk, 'p1').jabatan || ''), sub: 'Tahun ' + y + ' · ' + (who(pk, 'p1').nama || ''), render: () => docHtml([pk], y, false) });
+  const previewPk = (pk, y) => EP.docViewer({ title: 'Perjanjian Kinerja — ' + (who(pk, 'p1').jabatan || ''), sub: 'Tahun ' + y + ' · ' + (who(pk, 'p1').nama || ''), render: () => docHtml([pk], y, false), fileName: () => `PK ${String(who(pk, 'p1').jabatan || '').trim()} Tahun ${y}`.replace(/\s+/g, ' '), onXls: (d, raw, name) => EP.htmlToXlsx && EP.htmlToXlsx(raw, name) });
 
   /* ---------- Menu PK ---------- */
   const infoPeg = (g) => g ? `NIP ${esc(g.nip || '—')} · ${esc(EP.pegPangkat(g) || '—')} · ${esc(g.jabatan || '')}` : 'NIP, pangkat/gol, dan jabatan terisi otomatis setelah pegawai dipilih. Tambah pegawai di menu Pegawai.';
