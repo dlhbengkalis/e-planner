@@ -360,8 +360,8 @@
   function docPengukuran(y, auto) {
     const st = EP.state.settings || {};
     const R = active(y).filter((k) => k.kategori !== 'IKK');
-    const body = R.map((k, i) => { const c = cap(k, y), [s] = status(c), sn = num((k.standar || {})[y]); return `<tr><td class="c">${i + 1}</td><td>${esc(k.jenis === 'tujuan' ? 'Tujuan: ' + k.sasaran : k.sasaran)}</td><td>${esc(k.kode)} ${esc(k.indikator)}</td><td class="c">${esc(k.satuan)}</td><td class="r">${nf(tgt(k, y))}</td><td class="r">${nf(real(k, y))}</td><td class="r">${pf(c)}</td><td class="c">${s}</td><td class="r">${nf(sn)}</td></tr>`; }).join('');
-    const eff = R.map((k) => { const sp = support(k, y), c = cap(k, y); return `<tr><td>${esc(k.kode)} ${esc(k.indikator)}</td><td class="r">${rp(sp.P)}</td><td class="r">${rp(sp.R)}</td><td class="r">${pf(sp.ser)}</td><td class="r">${pf(c)}</td><td class="r">${pf(sp.eff)}</td></tr>`; }).join('');
+    const body = R.map((k, i) => { const c = cap(k, y), [s] = status(c), sn = num((k.standar || {})[y]); return `<tr><td class="c">${i + 1}</td><td>${esc(k.jenis === 'tujuan' ? 'Tujuan: ' + k.sasaran : k.sasaran)}</td><td>${esc(k.kode)} ${esc(k.indikator)}</td><td class="c">${esc(k.satuan)}</td><td class="r">${nf(tgt(k, y))}</td><td class="r">${nf(real(k, y))}</td><td class="r"${c != null ? ` data-f="${k.polaritas < 0 ? 'IF({c-1}=0,0,{c-2}/{c-1})' : 'IF({c-2}=0,0,{c-1}/{c-2})'}" data-z="0.00%"` : ''}>${pf(c)}</td><td class="c">${s}</td><td class="r">${nf(sn)}</td></tr>`; }).join('');
+    const eff = R.map((k) => { const sp = support(k, y), c = cap(k, y); return `<tr><td>${esc(k.kode)} ${esc(k.indikator)}</td><td class="r">${rp(sp.P)}</td><td class="r">${rp(sp.R)}</td><td class="r"${sp.ser != null ? ' data-f="IF({c-2}=0,0,{c-1}/{c-2})" data-z="0.00%"' : ''}>${pf(sp.ser)}</td><td class="r">${pf(c)}</td><td class="r"${sp.eff != null ? ' data-f="IF({c-2}=0,0,{c-1}/{c-2})" data-z="0.00%"' : ''}>${pf(sp.eff)}</td></tr>`; }).join('');
     const caps = R.filter((k) => k.jenis === 'sasaran' && k.kategori !== 'IKK').map((k) => cap(k, y)).filter((c) => c != null), avg = caps.length ? caps.reduce((a, c) => a + c, 0) / caps.length : null;
     const CSS = '@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;font-size:9.5pt;color:#000;margin:0}h3,h4{text-align:center;margin:0 0 4px}h4{font-weight:400}table{border-collapse:collapse;width:100%;margin-top:10px}th,td{border:1px solid #000;padding:4px 6px;vertical-align:top}th{background:#eee}thead{display:table-header-group}.c{text-align:center}.r{text-align:right;white-space:nowrap}.ttd{margin:24px 0 0 64%;text-align:center;line-height:1.5;page-break-inside:avoid}p{margin:8px 0}';
     const titles = ['PENGUKURAN KINERJA TAHUN ' + y, st.nama_instansi || 'Dinas Lingkungan Hidup Kabupaten Bengkalis'];
@@ -420,5 +420,18 @@
     draw();
   };
   EP.kinerjaReady = () => K.ok;
+  // Master IKU untuk dokumen lain (PK, Renstra, RKT, Capaian Sasaran): tujuan → sasaran → indikator
+  EP.ikuSas = (y) => {
+    if (!K.ok) return [];
+    const R = active(y).filter((k) => k.kategori !== 'IKK'); if (!R.length) return [];
+    const ind = (k) => { const t = tgt(k, y), r = real(k, y), ys = Object.keys(Object.assign({}, k.target || {}, (indOf(k) || {}).targets || {})).sort();
+      const ka = String(+k.berlaku_dari - 1); return { kode: k.kode, nama: k.indikator, satuan: k.satuan || '', target: t, realisasi: r, capaian: cap(k, y), formula: k.formula || '', sumber: k.sumber || '', polaritas: k.polaritas,
+        kondisiAwal: real(k, ka) != null ? real(k, ka) : tgt(k, ka), targets: Object.fromEntries(ys.map((t2) => [t2, tgt(k, t2)])), sub_ids: k.sub_ids || [], sub_all: !!k.sub_all, iku: k }; };
+    const out = [];
+    const tj = (txt) => { let o = out.find((x) => x.text === txt); if (!o) { o = { text: txt, inds: [], sas: [] }; out.push(o); } return o; };
+    R.filter((k) => k.jenis === 'tujuan').forEach((k) => tj(k.sasaran).inds.push(ind(k)));
+    R.filter((k) => k.jenis !== 'tujuan').forEach((k) => { const t = tj(k.tujuan || (out[0] && out[0].text) || ''); let sa = t.sas.find((x) => x.text === k.sasaran); if (!sa) { sa = { text: k.sasaran, inds: [] }; t.sas.push(sa); } sa.inds.push(ind(k)); });
+    return out;
+  };
   EP.kin = { K, q, num, nf, pf, rp, active, tgt, tgtSrc, real, realSrc, cap, status, predikat, lbl, bar, years, defYear, loadK, paguOf, reaRp, pPer, lastR, sakipOf, indOf, ikuForm };
 })();
