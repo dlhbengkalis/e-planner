@@ -10,41 +10,57 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="assets/css/app.css?v=143">
-<link rel="stylesheet" href="assets/css/monday.css?v=164">
+<link rel="stylesheet" href="assets/css/monday.css?v=165">
 </head>
 <body>
 
 <!-- LOGIN -->
 <section id="login" class="login hidden">
   <div class="login-hero">
-    <div class="brand"><span class="brand-mark"><img src="assets/img/logo.svg?v=1" alt="Logo e-planner"></span> e-planner</div>
-    <div>
-      <h1>Perencanaan &amp; Pohon Kinerja dalam satu tempat</h1>
-      <p>Susun cascading tujuan, sasaran, program, kegiatan, dan sub kegiatan beserta indikator, target, dan pagu — lalu uji keselarasannya sebelum masuk Renstra dan Renja.</p>
+    <div class="lh-txt">
+      <h1>Rencanakan kinerja dalam satu aplikasi</h1>
+      <p>Susun cascading, Renstra, Renja, RKA, dan Perjanjian Kinerja, lalu pantau realisasi dan capaian kinerja — semuanya selaras dalam satu tempat.</p>
     </div>
-    <div style="font-size:13px;opacity:.85" id="login-instansi">Dinas Lingkungan Hidup Kabupaten Bengkalis</div>
-    <svg class="deco" viewBox="0 0 400 300" fill="none" stroke="#fff" stroke-width="3"><circle cx="40" cy="150" r="22"/><circle cx="190" cy="70" r="18"/><circle cx="190" cy="230" r="18"/><circle cx="340" cy="30" r="14"/><circle cx="340" cy="110" r="14"/><circle cx="340" cy="190" r="14"/><circle cx="340" cy="270" r="14"/><path d="M62 150C120 150 120 70 172 70M62 150C120 150 120 230 172 230M208 70C270 70 270 30 326 30M208 70C270 70 270 110 326 110M208 230C270 230 270 190 326 190M208 230C270 230 270 270 326 270"/></svg>
+    <div class="lh-art" aria-hidden="true">
+      <div class="la-main">
+        <div class="la-bar"><i></i><i></i><i></i><span>e-planner · Pohon Kinerja</span></div>
+        <svg viewBox="0 0 300 150" fill="none"><g stroke="#93B4E0" stroke-width="2"><path d="M150 34v14H60v14M150 48h90v14M150 48v14M60 92v10H30v10M60 102h30v10M240 92v10h-30v10M240 102h30v10"/></g>
+          <rect x="105" y="8" width="90" height="26" rx="6" fill="#0B4F9C"/><rect x="18" y="62" width="84" height="30" rx="6" fill="#E8F0FB" stroke="#9DB9E3"/><rect x="108" y="62" width="84" height="30" rx="6" fill="#E8F0FB" stroke="#9DB9E3"/><rect x="198" y="62" width="84" height="30" rx="6" fill="#E8F0FB" stroke="#9DB9E3"/>
+          <g fill="#fff" stroke="#C9D6E8"><rect x="6" y="112" width="48" height="24" rx="5"/><rect x="66" y="112" width="48" height="24" rx="5"/><rect x="186" y="112" width="48" height="24" rx="5"/><rect x="246" y="112" width="48" height="24" rx="5"/></g>
+          <g fill="#fff"><rect x="118" y="18" width="64" height="5" rx="2.5"/></g><g fill="#7C9CC8"><rect x="28" y="72" width="60" height="4" rx="2"/><rect x="118" y="72" width="60" height="4" rx="2"/><rect x="208" y="72" width="60" height="4" rx="2"/></g><g fill="#B7C6DB"><rect x="28" y="81" width="40" height="4" rx="2"/><rect x="118" y="81" width="40" height="4" rx="2"/><rect x="208" y="81" width="40" height="4" rx="2"/><rect x="12" y="122" width="34" height="4" rx="2"/><rect x="72" y="122" width="34" height="4" rx="2"/><rect x="192" y="122" width="34" height="4" rx="2"/><rect x="252" y="122" width="34" height="4" rx="2"/></g></svg>
+      </div>
+      <div class="la-card la-c1"><b>Capaian Kinerja</b><small>Indikator sasaran</small><div class="la-v">Triwulan IV <em>▲</em></div></div>
+      <div class="la-card la-c2"><b>Renja &amp; RKA</b><small>Program · kegiatan · sub kegiatan</small><div class="la-bars"><i style="height:40%"></i><i style="height:65%"></i><i style="height:52%"></i><i style="height:80%"></i><i style="height:70%"></i><i style="height:92%"></i></div></div>
+      <div class="la-card la-c3"><b>Perjanjian Kinerja</b><small>Eselon II · III · IV</small><div class="la-lines"><i></i><i></i><i style="width:60%"></i></div></div>
+    </div>
+    <div class="lh-stats">
+      <div><span>Perencanaan</span><b>Renstra · Renja</b><em>RKA / DPA</em></div>
+      <div><span>Akuntabilitas</span><b>PK · SAKIP</b><em>LKjIP / LPPD</em></div>
+    </div>
   </div>
   <div class="login-form-wrap">
-    <form class="login-card" id="login-form" autocomplete="on">
-      <h2>Masuk</h2>
-      <p class="muted">Gunakan akun yang diberikan administrator.</p>
-      <div class="field"><label for="lg-user">Email</label><input class="input" id="lg-user" name="email" type="email" autocomplete="username" required></div>
-      <div class="field"><label for="lg-pass">Kata sandi</label><input class="input" id="lg-pass" name="password" type="password" autocomplete="current-password" required></div>
-      <div class="err" id="lg-err"></div>
-      <button class="btn primary block" type="submit" id="lg-btn">Masuk</button>
-      <p class="muted" style="margin:16px 0 0;font-size:13px">Belum punya akun? <a href="#" id="to-reg">Daftar</a> — akun aktif setelah disetujui admin.</p>
-    </form>
-    <form class="login-card hidden" id="reg-form" autocomplete="on">
-      <h2>Daftar akun</h2>
-      <p class="muted">Setelah mendaftar, minta administrator e-planner mengaktifkan akun Anda.</p>
-      <div class="field"><label for="rg-nama">Nama lengkap</label><input class="input" id="rg-nama" autocomplete="name" required></div>
-      <div class="field"><label for="rg-email">Email</label><input class="input" id="rg-email" type="email" autocomplete="email" required></div>
-      <div class="field"><label for="rg-pass">Kata sandi (min. 8 karakter)</label><input class="input" id="rg-pass" type="password" minlength="8" autocomplete="new-password" required></div>
-      <div class="err" id="rg-err"></div>
-      <button class="btn primary block" type="submit" id="rg-btn">Daftar</button>
-      <p class="muted" style="margin:16px 0 0;font-size:13px">Sudah punya akun? <a href="#" id="to-login">Masuk</a></p>
-    </form>
+    <div class="login-card">
+      <div class="lc-logo"><img src="assets/img/logo.svg?v=1" alt=""><span>e-planner</span></div>
+      <h2 class="lc-title">Masuk ke e-planner</h2>
+      <div class="lc-seg" role="tablist"><a href="#" id="to-login" role="tab">Masuk</a><a href="#" id="to-reg" role="tab">Daftar</a></div>
+      <form id="login-form" autocomplete="on">
+        <div class="field"><label for="lg-user">Email</label><input class="input" id="lg-user" name="email" type="email" autocomplete="username" placeholder="nama@email.com" required></div>
+        <div class="field"><label for="lg-pass">Kata sandi</label><div class="lg-pw"><input class="input" id="lg-pass" name="password" type="password" autocomplete="current-password" required><button type="button" class="lg-eye" aria-label="Tampilkan kata sandi" onclick="var i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.classList.toggle('on')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M3 3l18 18"/></svg></button></div></div>
+        <p class="lc-hint">Akun diberikan oleh administrator e-planner.</p>
+        <div class="err" id="lg-err"></div>
+        <button class="btn primary block lc-go" type="submit" id="lg-btn">Masuk</button>
+      </form>
+      <form class="hidden" id="reg-form" autocomplete="on">
+        <div class="field"><label for="rg-nama">Nama lengkap</label><input class="input" id="rg-nama" autocomplete="name" required></div>
+        <div class="field"><label for="rg-email">Email</label><input class="input" id="rg-email" type="email" autocomplete="email" required></div>
+        <div class="field"><label for="rg-pass">Kata sandi (min. 8 karakter)</label><div class="lg-pw"><input class="input" id="rg-pass" type="password" minlength="8" autocomplete="new-password" required><button type="button" class="lg-eye" aria-label="Tampilkan kata sandi" onclick="var i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.classList.toggle('on')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M3 3l18 18"/></svg></button></div></div>
+        <p class="lc-hint">Akun aktif setelah disetujui administrator.</p>
+        <div class="err" id="rg-err"></div>
+        <button class="btn primary block lc-go" type="submit" id="rg-btn">Daftar</button>
+      </form>
+      <p class="lc-note">Dengan masuk, Anda menggunakan data perencanaan dan kinerja sesuai kewenangan akun Anda.</p>
+      <div class="lc-foot" id="login-instansi">Dinas Lingkungan Hidup Kabupaten Bengkalis</div>
+    </div>
   </div>
 </section>
 
