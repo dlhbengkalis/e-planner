@@ -512,21 +512,21 @@
         ${ed ? `<button class="btn sm" id="dt-imp" title="Isi tabel dari file Excel/Word data dukung">${EP.icon('upload')} Impor File</button><button class="btn sm primary" id="dt-add">${EP.icon('plus')} Tambah Data</button>` : ''}</div>
       <div class="tbl-wrap"><table class="tbl dt-tbl"><thead><tr>${ed ? '<th style="width:28px"></th>' : ''}<th style="width:130px">No. Tabel</th><th>Nama Data</th><th style="width:60px"></th></tr></thead><tbody id="dt-body">
       ${L.map((x, i) => `${!i || L[i - 1].grup !== x.grup ? `<tr class="grp" data-g="${esc(x.grup)}"><td colspan="${nc}">${esc(x.grup)}</td></tr>` : ''}<tr data-id="${x.id}"${ed ? ' draggable="true"' : ''}>${ed ? '<td class="dt-h" title="Seret untuk memindahkan">⋮⋮</td>' : ''}
-        <td>${ed ? `<a href="#" class="dt-kl" data-ef="${x.id}" title="Klik untuk mengedit No. Tabel, nama data, dan bidang">${esc(kdOf(x) || '—')}</a>` : `<b>${esc(kdOf(x))}</b>`}</td>
+        <td><a href="#" class="dt-kl" data-in="${x.id}" title="${ed ? 'Buka tabel input data' : 'Lihat data'}">${esc(kdOf(x) || '—')}</a></td>
         <td>${fgMembers(x).length > 1 ? `${esc(x.fg)}<span class="dt-fgc" title="${esc(fgMembers(x).map((m) => (m.kode ? m.kode + ' ' : '') + yrTxt(namaOf(m), y)).join('\n'))}">${fgMembers(x).length} tabel · 1 sheet</span>` : esc(yrTxt(namaOf(x), y))}</td>
-        <td><div class="dt-acts"><button class="icon-btn" data-in="${x.id}" title="${ed ? 'Input data' : 'Lihat data'}" style="color:var(--primary)">${EP.icon(ed ? 'edit' : 'table')}</button></div></td></tr>`).join('') || `<tr><td colspan="${nc}" class="muted" style="text-align:center;padding:24px">Belum ada data.</td></tr>`}
+        <td><div class="dt-acts">${ed ? `<button class="icon-btn" data-ef="${x.id}" title="Ubah nama tabel (No. Tabel, nama data, bidang)" style="color:var(--primary)">${EP.icon('edit')}</button>` : `<button class="icon-btn" data-in="${x.id}" title="Lihat data" style="color:var(--primary)">${EP.icon('table')}</button>`}</div></td></tr>`).join('') || `<tr><td colspan="${nc}" class="muted" style="text-align:center;padding:24px">Belum ada data.</td></tr>`}
       </tbody></table></div></div>`;
     const tb = view.querySelector('#dt-body');
     // kembali dari form input: arahkan ke baris tabel yang terakhir dibuka
     if (D.lastId) {
       const tr = tb.querySelector(`tr[data-id="${D.lastId}"]`); D.lastId = null;
-      if (tr) requestAnimationFrame(() => { tr.scrollIntoView({ block: 'center' }); tr.classList.add('dt-last'); const bt = tr.querySelector('[data-in]'); if (bt) bt.focus({ preventScroll: true }); setTimeout(() => tr.classList.remove('dt-last'), 2500); });
+      if (tr) requestAnimationFrame(() => { tr.scrollIntoView({ block: 'center' }); tr.classList.add('dt-last'); const bt = tr.querySelector('[data-in],[data-ef]'); if (bt) bt.focus({ preventScroll: true }); setTimeout(() => tr.classList.remove('dt-last'), 2500); });
     }
     view.querySelector('#dt-fg').onchange = (e) => { D.grup = e.target.value; EP.views.data(view); };
     tb.addEventListener('click', async (e) => {
       const pv = e.target.closest('[data-pv]'), inb = e.target.closest('[data-in]'), del = e.target.closest('[data-del]');
       if (pv) { try { preview(await loadOne(+pv.dataset.pv)); } catch (er) { EP.toast(er.message, true); } }
-      if (inb) openAny(+inb.dataset.in, view, curY());
+      if (inb) { e.preventDefault(); openAny(+inb.dataset.in, view, curY()); }
       if (del) {
         const x = D.list.find((r) => r.id === +del.dataset.del);
         if (!x || !(await dtAsk({ kind: 'danger', title: 'Hapus data?', msg: `"${(x.kode ? 'Tabel ' + x.kode + ' ' : '') + namaOf(x)}" tahun ${y} akan dihapus dan tidak dapat dibatalkan.`, buttons: [{ v: 1, label: 'Hapus', cls: 'red' }] }))) return;
