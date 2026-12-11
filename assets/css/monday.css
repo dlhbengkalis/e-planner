@@ -188,3 +188,8 @@ a{color:var(--primary)}
 .ra-tbl tbody tr:hover td{background:var(--m-hover)}
 .ra-tbl tfoot tr.ra-new td{background:#FAFBFC}
 .ra-tbl tfoot td.ra-no{color:var(--primary);font-weight:700}
+
+/* ---------- RKA: blok pilihan sub kegiatan & tombol edit rekening merah (bukan biru) ---------- */
+body:has(#nav a.active[data-path="rka"]) .sk-pick{border-color:#FCA5A5!important;background:#FEE2E2!important;color:#B91C1C!important}
+body:has(#nav a.active[data-path="rka"]) .sk-ed{border-color:#FCA5A5!important;background:#FEE2E2!important;color:#B91C1C!important}
+body:has(#nav a.active[data-path="rka"]) .sk-ed:hover{background:#FECACA!important;border-color:#F87171!important}
