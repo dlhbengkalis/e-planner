@@ -178,11 +178,44 @@
   const GO = ['Bidang Tata Lingkungan', 'Bidang PPKLH', 'Bidang PSLB3', 'Bidang TPKLH', 'IKK (LPPD)', 'Tabel Renstra (Gambaran Pelayanan)', 'Statistik Sektoral', 'Lainnya'];
   const gi = (g) => { const i = GO.indexOf(g); return i < 0 ? 50 : i; };
   const curY = () => String(EP.state.year || new Date().getFullYear());
+  // Tabel sama untuk semua tahun: daftar & format diambil dari tahun induk; isian disimpan per tahun (kunci = file|sheet)
+  const keyOf = (x) => x.file + '|' + x.sheet;
+  const masterY = () => String((EP.state.settings || {}).data_master || (EP.state.settings || {}).tahun_aktif || curY());
   async function loadList() {
-    const y = curY();
-    const { data, error } = await EP.sb.from(TB).select('id,grup,file,sheet,kode,judul,urut,nrow,ncol,tahun').eq('tahun', +y).order('urut');
-    if (error) { D.list = null; D.err = error.message; return; }
-    D.list = (data || []).sort((a, b) => (a.urut || 0) - (b.urut || 0) || gi(a.grup) - gi(b.grup)); D.y = y; D.err = '';
+    const M = masterY();
+    const [r1, r2] = await Promise.all([
+      EP.sb.from(TB).select('id,grup,file,sheet,kode,judul,urut,nrow,ncol,tahun').eq('tahun', +M).order('urut'),
+      EP.sb.from(TB).select('id,tahun,file,sheet,nrow')]);
+    if (r1.error) { D.list = null; D.err = r1.error.message; return; }
+    D.list = (r1.data || []).sort((a, b) => (a.urut || 0) - (b.urut || 0) || gi(a.grup) - gi(b.grup)); D.y = M; D.err = '';
+    D.yrs = {}; (r2.data || []).forEach((r) => { ((D.yrs[keyOf(r)] = D.yrs[keyOf(r)] || {}))[String(r.tahun)] = { id: r.id, nrow: r.nrow || 0 }; });
+  }
+  const FMT = ['judul', 'foot', 'footEdited', 'colW', 'orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY'];
+  // id baris tabel untuk tahun y; bila belum ada, dibuat dari format tabel induk (isian kosong)
+  async function rowFor(mid, y) {
+    const m = (D.list || []).find((x) => x.id === mid); if (!m) throw new Error('Tabel tidak ditemukan.');
+    const k = keyOf(m), have = (D.yrs[k] || {})[y]; if (have) return have.id;
+    const { data: src, error: e1 } = await EP.sb.from(TB).select('data,ncol').eq('id', mid).single(); if (e1) throw new Error(e1.message);
+    const d = src.data || {}, head = d.head || 1, hd = (d.grid || []).slice(0, head), body = (d.grid || []).slice(head), data = { head, grid: hd };
+    FMT.forEach((f) => { if (d[f] != null) data[f] = d[f]; });
+    data.blank = { rows: Math.max(5, Math.min(15, d.blank ? d.blank.rows : body.length)), tpl: leafTpl(hd, src.ncol || m.ncol || 1) };
+    const { data: ins, error } = await EP.sb.from(TB).insert({ tahun: +y, grup: m.grup, file: m.file, sheet: m.sheet, kode: m.kode, judul: m.judul, urut: m.urut, nrow: 0, ncol: src.ncol || m.ncol, data }).select('id').single();
+    if (error) throw new Error(error.message);
+    ((D.yrs[k] = D.yrs[k] || {}))[y] = { id: ins.id, nrow: 0 }; return ins.id;
+  }
+  // semua id baris (semua tahun) milik tabel yang sama
+  const idsOf = (x) => { const m = D.yrs[keyOf(x)] || {}; const ids = Object.values(m).map((v) => v.id); if (!ids.includes(x.id)) ids.push(x.id); return ids; };
+  // format (judul, kepala tabel, catatan, lebar kolom, pengaturan cetak) disamakan ke tahun lain; isian tahun lain tetap
+  async function propagateFmt(t, head, ncol) {
+    const others = idsOf(t).filter((id) => id !== t.id); if (!others.length) return;
+    const { data: rows, error } = await EP.sb.from(TB).select('id,data').in('id', others); if (error) throw new Error(error.message);
+    for (const r of rows || []) {
+      const o = r.data || {}, body = (o.grid || []).slice(o.head || 1), nd = Object.assign({}, o, { head: head.length, grid: head.concat(body) });
+      FMT.forEach((f) => { if (t[f] != null) nd[f] = t[f]; else delete nd[f]; });
+      if (o.blank) nd.blank = { rows: o.blank.rows, tpl: leafTpl(head, ncol) };
+      const { error: e2 } = await EP.sb.from(TB).update({ data: nd, ncol, kode: t.kode || null, grup: t.grup, judul: (t.judul || []).join(' · ').slice(0, 500) }).eq('id', r.id); if (e2) throw new Error(e2.message);
+      D.cache.delete(r.id);
+    }
   }
   // tahun pada judul mengikuti tahun data (kecuali rentang seperti "2017 - 2024")
   const yrTxt = (s, y) => String(s || '').replace(/(\btahun\s+)(20\d\d)\b(?!\s*[-–]\s*\d)/gi, (m, a) => a + y);
@@ -306,11 +339,14 @@
       ${land ? '' : `<img class="kop" src="${esc(new URL('assets/img/kop-dlh.png', location.href).href)}" alt="Kop Dinas Lingkungan Hidup Kabupaten Bengkalis">`}${t.judul.map((x) => `<h4>${esc(yrTxt(x, t.tahun))}</h4>`).join('')}${tableHtml(t)}${t.foot.length ? `<div class="ft">${t.foot.map(esc).join('\n')}</div>` : ''}<div class="ttd">${t.ttd ? cleanTtd(t.ttd).replace(/(\.{3,}\s*)20\d\d\b/, '$1' + t.tahun) : ttdHtml(t.tahun)}</div></body></html>`;
   };
   // simpan pengaturan cetak langsung ke database (tanpa menyentuh isian tabel yang belum disimpan)
-  async function savePrefs(id, patch) {
-    const { data: row, error: e1 } = await EP.sb.from(TB).select('data').eq('id', id).single(); if (e1) throw new Error(e1.message);
-    const data = Object.assign({}, row.data, patch); Object.keys(patch).forEach((k) => { if (patch[k] == null) delete data[k]; });
-    const { error } = await EP.sb.from(TB).update({ data }).eq('id', id); if (error) throw new Error(error.message);
-    D.cache.delete(id);
+  async function savePrefs(id, patch, t) {
+    const ids = t && t.file ? idsOf(t) : [id];
+    for (const i of ids) {
+      const { data: row, error: e1 } = await EP.sb.from(TB).select('data').eq('id', i).single(); if (e1) throw new Error(e1.message);
+      const data = Object.assign({}, row.data, patch); Object.keys(patch).forEach((k) => { if (patch[k] == null) delete data[k]; });
+      const { error } = await EP.sb.from(TB).update({ data }).eq('id', i); if (error) throw new Error(error.message);
+      D.cache.delete(i);
+    }
   }
   const namaFile = (t) => `${t.kode ? 'Tabel ' + t.kode + ' ' : ''}${namaOf({ judul: t.judul.join(' · '), sheet: t.sheet })} ${t.tahun}`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
   function preview(t, onPrefs) {
@@ -324,7 +360,7 @@
       Object.assign(t, patch); Object.keys(patch).forEach((k) => { if (patch[k] == null) delete t[k]; });
       if (onPrefs) onPrefs(patch);
       if (!ed || !t.id) return;
-      try { await savePrefs(t.id, patch); } catch (e) { EP.toast('Pengaturan cetak gagal disimpan: ' + e.message, true); }
+      try { await savePrefs(t.id, patch, t); } catch (e) { EP.toast('Pengaturan cetak gagal disimpan: ' + e.message, true); }
     };
     const AL_IC = { left: '<path d="M3 6h18M3 10h12M3 14h18M3 18h12"/>', center: '<path d="M3 6h18M6 10h12M3 14h18M6 18h12"/>', right: '<path d="M3 6h18M9 10h12M3 14h18M9 18h12"/>' };
     const svg = (p2) => `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${p2}</svg>`;
@@ -423,7 +459,7 @@
   // ===== daftar data (bergaya menu Cetak) =====
   const namaOf = (x) => { const j = String(x.judul || '').split(' · ').filter((s) => !/^tabel[\s-]*[\d.a-z]+\.?$/i.test(s.trim())); return j.join(' — ') || x.sheet; };
   EP.views.data = async function (view) {
-    const ed = EP.canEdit(), y = curY();
+    const ed = EP.canEdit(), y = masterY();
     if (D.list === null || D.y !== y) { view.innerHTML = '<div class="card card-b">Memuat data…</div>'; await loadList(); }
     if (D.list && !D.list.length && ed && !D.seeded[y]) {
       D.seeded[y] = true; view.innerHTML = `<div class="card card-b">Menyiapkan format tabel data tahun ${esc(y)}…</div>`;
@@ -434,7 +470,7 @@
     if (D.grup && !grups.includes(D.grup)) D.grup = '';
     const L = D.list.filter((x) => !D.grup || x.grup === D.grup);
     const nc = ed ? 4 : 3;
-    view.innerHTML = CSS + `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Data Tahun ${esc(y)}</h3><div class="spacer"></div>
+    view.innerHTML = CSS + `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Data</h3><div class="spacer"></div>
         <select class="input" id="dt-fg" style="width:250px;height:32px;padding:0 8px" title="Filter bidang"><option value="">Semua Bidang (${D.list.length})</option>${grups.map((g) => `<option${g === D.grup ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>
         ${ed ? `<button class="btn sm primary" id="dt-add">${EP.icon('plus')} Tambah Data</button>` : ''}</div>
       <div class="tbl-wrap"><table class="tbl dt-tbl"><thead><tr>${ed ? '<th style="width:28px"></th>' : ''}<th style="width:130px">No. Tabel</th><th>Nama Data</th><th style="width:60px"></th></tr></thead><tbody id="dt-body">
@@ -448,7 +484,7 @@
     tb.addEventListener('click', async (e) => {
       const pv = e.target.closest('[data-pv]'), inb = e.target.closest('[data-in]'), del = e.target.closest('[data-del]');
       if (pv) { try { preview(await loadOne(+pv.dataset.pv)); } catch (er) { EP.toast(er.message, true); } }
-      if (inb) openInput(+inb.dataset.in, view);
+      if (inb) openInput(+inb.dataset.in, view, curY());
       if (del) {
         const x = D.list.find((r) => r.id === +del.dataset.del);
         if (!x || !(await dtAsk({ kind: 'danger', title: 'Hapus data?', msg: `"${(x.kode ? 'Tabel ' + x.kode + ' ' : '') + namaOf(x)}" tahun ${y} akan dihapus dan tidak dapat dibatalkan.`, buttons: [{ v: 1, label: 'Hapus', cls: 'red' }] }))) return;
@@ -476,7 +512,7 @@
       if (src.grup !== grup) { src.grup = grup; chg.push(src); }
       arr.forEach((r, i) => { if (r.urut !== i + 1) { r.urut = i + 1; if (!chg.includes(r)) chg.push(r); } });
       D.list = arr; EP.views.data(view);
-      try { for (const r of chg) { const { error } = await EP.sb.from(TB).update({ urut: r.urut, grup: r.grup }).eq('id', r.id); if (error) throw new Error(error.message); } }
+      try { for (const r of chg) { const { error } = await EP.sb.from(TB).update({ urut: r.urut, grup: r.grup }).in('id', idsOf(r)); if (error) throw new Error(error.message); } }
       catch (er) { EP.toast(er.message, true); await loadList(); EP.views.data(view); }
     });
     view.querySelector('#dt-add').onclick = () => addData(view, grups);
@@ -505,8 +541,12 @@
               const { data: row, error: e1 } = await EP.sb.from(TB).select('data').eq('id', id).single(); if (e1) throw new Error(e1.message);
               upd.judul = judul.join(' · ').slice(0, 500); upd.data = Object.assign({}, row.data, { judul });
             }
-            const { error } = await EP.sb.from(TB).update(upd).eq('id', id); if (error) throw new Error(error.message);
-            x.kode = upd.kode || ''; x.grup = gr; if (upd.judul) x.judul = upd.judul; D.cache.delete(id);
+            for (const i of idsOf(x)) {
+              const u = Object.assign({}, upd);
+              if (upd.data) { const { data: rw, error: e3 } = await EP.sb.from(TB).select('data').eq('id', i).single(); if (e3) throw new Error(e3.message); u.data = Object.assign({}, rw.data, { judul: upd.data.judul }); }
+              const { error } = await EP.sb.from(TB).update(u).eq('id', i); if (error) throw new Error(error.message); D.cache.delete(i);
+            }
+            x.kode = upd.kode || ''; x.grup = gr; if (upd.judul) x.judul = upd.judul;
             m.close(); EP.toast('Data disimpan'); EP.views.data(view);
           } catch (er) { q('#ef-e').textContent = er.message; b.disabled = false; }
         };
@@ -533,7 +573,7 @@
           const judul = (kd ? ['Tabel ' + kd] : []).concat(nm.split('\n').map((x) => x.trim()).filter(Boolean));
           const rows = Math.max(1, Math.min(200, +$('#ad-r').value || 10)), grup = $('#ad-g').value.trim() || 'Lainnya';
           const urut = (D.list || []).reduce((a, r) => Math.max(a, r.urut || 0), 0) + 1;
-          const { error } = await EP.sb.from(TB).insert({ tahun: +y, grup, file: grup, sheet: kd || nm.slice(0, 40), kode: kd || null, judul: judul.join(' · ').slice(0, 500), urut, nrow: 0, ncol: cols.length,
+          const { error } = await EP.sb.from(TB).insert({ tahun: +masterY(), grup, file: grup, sheet: kd || nm.slice(0, 40), kode: kd || null, judul: judul.join(' · ').slice(0, 500), urut, nrow: 0, ncol: cols.length,
             data: { judul, foot: [], footEdited: true, head: 1, grid: [cols.map((v) => ({ v }))], blank: { rows, tpl: cols.map(() => 1) } } });
           if (error) { $('#ad-e').textContent = error.message; return; }
           m.close(); D.grup = ''; await loadList(); EP.toast('Data ditambahkan'); EP.views.data(view);
@@ -546,7 +586,7 @@
   // ===== dialog konfirmasi di tengah layar (tema input data) =====
   const ASK_CSS = `<style id="dti-ask-css">
   .dti-ov{position:fixed;inset:0;background:rgba(15,23,42,.38);backdrop-filter:blur(2px);z-index:200;display:grid;place-items:center;padding:20px;animation:dtiF .15s ease-out}
-  .dti-dlg{position:relative;width:min(480px,100%);background:#fff;border-radius:16px;box-shadow:0 20px 50px rgba(15,23,42,.25);padding:44px 26px 22px;text-align:center;animation:dtiP .18s ease-out}
+  .dti-dlg{position:relative;width:min(540px,100%);background:#fff;border-radius:16px;box-shadow:0 20px 50px rgba(15,23,42,.25);padding:44px 26px 22px;text-align:center;animation:dtiP .18s ease-out}
   .dti-dlg .ic{position:absolute;top:-26px;left:50%;transform:translateX(-50%);width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(15,23,42,.14);display:grid;place-items:center}
   .dti-dlg .ic svg{width:22px;height:22px}.dti-dlg .ic.warn{color:#D97706}.dti-dlg .ic.danger{color:#DC2626}
   .dti-dlg h4{margin:0 0 6px;font-size:16px;color:#1E293B}.dti-dlg p{margin:0;font-size:13px;color:#475569;line-height:1.5}
@@ -588,6 +628,8 @@
   .dti-yr i{width:8px;height:8px;border-radius:50%;background:#94A3B8}
   .dti-yr.ok{background:#DCFCE7;border-color:#86EFAC;color:#166534}.dti-yr.ok i{background:#16A34A}
   .dti-yr span{font-weight:500;opacity:.85}
+  .dti-yr{cursor:pointer;padding-right:6px}.dti-yr select{border:0;background:transparent;font:inherit;font-weight:700;color:inherit;cursor:pointer;outline:none;padding:0 2px;height:28px}
+  .dti-yr select option{color:#0f172a;font-weight:400}
   .dti-links{justify-content:flex-start;align-items:center}
   .dti-links .sp{flex:1}.dti-links .cnt{font-size:12.5px;color:#64748B}.dti-links .dti-tg{gap:8px}
   .dti-meta span b{color:#0F172A}
@@ -647,9 +689,15 @@
     while (c < ncol) { const o = last[c]; let k = 1; while (o && c + k < ncol && last[c + k] === o) k++; tpl.push(k); c += k; }
     return tpl;
   };
-  async function openInput(id, view) {
-    const ed = EP.canEdit();
-    let t; try { t = await loadOne(id); } catch (e) { return EP.toast(e.message, true); }
+  async function openInput(mid, view, y) {
+    const ed = EP.canEdit(); y = String(y || curY());
+    const li = (D.list || []).find((x) => x.id === mid) || {}, key = keyOf(li);
+    let id, t;
+    try {
+      if (ed) id = await rowFor(mid, y); else { const h = (D.yrs[key] || {})[y]; id = h ? h.id : mid; }
+      t = await loadOne(id);
+    } catch (e) { return EP.toast(e.message, true); }
+    if (!ed && String(t.tahun) !== y) { t = Object.assign({}, t, { tahun: +y, grid: t.grid.slice(0, t.head) }); }
     t = JSON.parse(JSON.stringify(t)); // salinan kerja
     let head = t.grid.slice(0, t.head), body = flatBody(t);
     const tplOf = () => leafTpl(head, t.ncol).map((c) => (c > 1 ? { v: '', c } : { v: '' }));
@@ -657,9 +705,8 @@
     body = body.map((r) => (r.every((x) => !x.v) ? tplOf() : r));
     if (!body.length) body = [tplOf()];
     let edMode = false, dirty = false, jHide = [], curW = null, curCol = null;
-    const li = (D.list || []).find((x) => x.id === id) || {};
     const pn = document.createElement('div');
-    pn.innerHTML = CSS + CSS_IN + `<div class="dti-top"><button class="btn sm" id="dt-x" title="Kembali ke daftar data">← Kembali</button><span class="crumb">Data › ${esc(li.grup || t.grup || '')}</span><span class="dti-yr" id="dt-yr"></span><div class="spacer" style="flex:1"></div>
+    pn.innerHTML = CSS + CSS_IN + `<div class="dti-top"><button class="btn sm" id="dt-x" title="Kembali ke daftar data">← Kembali</button><span class="crumb">Data › ${esc(li.grup || t.grup || '')}</span><label class="dti-yr" id="dt-yr" title="Pilih tahun data"><i></i><select id="dt-ys"></select></label><div class="spacer" style="flex:1"></div>
             <span class="dti-st" id="dt-dirty"></span>
             ${ed ? `<button class="btn sm" id="dt-sv">${EP.icon('check')} Simpan</button>` : ''}
             <button class="btn sm" id="dt-pv">${EP.icon('eye')} Pratinjau</button><button class="btn sm" id="dt-xls">${EP.icon('download')} Ekspor</button>
@@ -714,8 +761,17 @@
     const mark = () => { dirty = true; const d = pn.querySelector('#dt-dirty'); d.textContent = '● Perubahan belum disimpan'; d.classList.add('dirty'); };
     pn.querySelector('#dt-x').onclick = () => leave(() => EP.views.data(view));
     // tombol tahun: hijau bila tabel tahun ini sudah berisi data tersimpan
-    const yrPaint = (n) => { const e = pn.querySelector('#dt-yr'); e.className = 'dti-yr' + (n > 0 ? ' ok' : ''); e.innerHTML = `<i></i>Tahun ${esc(t.tahun)} <span>· ${n > 0 ? n + ' baris terisi' : 'belum diisi'}</span>`; e.title = n > 0 ? 'Data tahun ' + t.tahun + ' sudah diinput' : 'Data tahun ' + t.tahun + ' belum diinput'; };
-    yrPaint(li.nrow != null ? li.nrow : (t.nrow || 0));
+    // pilihan tahun: tabel sama, isian berbeda per tahun
+    const yrList = () => [...new Set(EP.dataYears().concat(Object.keys(D.yrs[key] || {})).concat([String(t.tahun)]))].sort();
+    const yrPaint = (n) => {
+      const e = pn.querySelector('#dt-yr'), sel = pn.querySelector('#dt-ys'), m = D.yrs[key] || {};
+      if (m[String(t.tahun)]) m[String(t.tahun)].nrow = n;
+      e.className = 'dti-yr' + (n > 0 ? ' ok' : '');
+      sel.innerHTML = yrList().map((yy) => { const h = m[yy], k = h ? h.nrow : 0; return `<option value="${yy}"${yy === String(t.tahun) ? ' selected' : ''}>Tahun ${yy} · ${k > 0 ? k + ' baris terisi' : 'belum diisi'}</option>`; }).join('');
+      e.title = n > 0 ? 'Data tahun ' + t.tahun + ' sudah diinput — klik untuk memilih tahun lain' : 'Data tahun ' + t.tahun + ' belum diinput — klik untuk memilih tahun lain';
+    };
+    yrPaint(t.nrow || 0);
+    pn.querySelector('#dt-ys').onchange = async (e) => { const ny = e.target.value; if (!(await leave(() => { EP.state.year = ny; const ys = document.getElementById('year-sel'); if (ys && [...ys.options].some((o) => o.value === ny)) ys.value = ny; openInput(mid, view, ny); }))) e.target.value = String(t.tahun); };
     const snap = () => { readBack(); return Object.assign({}, t, { grid: head.concat(body.map((r) => r.map((x) => ({ v: x.v, c: x.c })))) }); };
     pn.querySelector('#dt-pv').onclick = () => preview(snap(), (patch) => { readBack(); Object.assign(t, patch); Object.keys(patch).forEach((k) => { if (patch[k] == null) delete t[k]; }); if (patch.colW) paint(); });
     pn.querySelector('#dt-xls').onclick = () => exportXlsx(snap());
@@ -778,9 +834,18 @@
     pb.addEventListener('click', (e) => { if (e.target.closest('.dti-rz')) e.stopPropagation(); }, true);
     pb.addEventListener('change', (e) => { if (e.target.id !== 'dt-edt') return; readBack(); edMode = e.target.checked; paint(); });
     pn.querySelector('#dt-del').onclick = async () => {
-      if (!(await dtAsk({ kind: 'danger', title: 'Hapus data?', msg: `"${(t.kode ? 'Tabel ' + t.kode + ' ' : '') + namaOf({ judul: t.judul.join(' · '), sheet: t.sheet })}" tahun ${t.tahun} akan dihapus dan tidak dapat dibatalkan.`, buttons: [{ v: 1, label: 'Hapus', cls: 'red' }] }))) return;
-      const { error } = await EP.sb.from(TB).delete().eq('id', t.id); if (error) return EP.toast(error.message, true);
-      D.cache.delete(t.id); D.list = (D.list || []).filter((r) => r.id !== t.id); dirty = false; EP.toast('Dihapus'); EP.views.data(view);
+      const nm = (t.kode ? 'Tabel ' + t.kode + ' ' : '') + namaOf({ judul: t.judul.join(' · '), sheet: t.sheet });
+      const v = await dtAsk({ kind: 'danger', title: 'Hapus data?', msg: `"${nm}". Kosongkan isian tahun ${t.tahun} saja, atau hapus tabel ini dari semua tahun? Tindakan ini tidak dapat dibatalkan.`, buttons: [{ v: 'yr', label: `Kosongkan ${t.tahun}` }, { v: 'all', label: 'Hapus tabel (semua tahun)', cls: 'red' }] });
+      if (!v) return;
+      if (v === 'yr') {
+        const data = { judul: t.judul, foot: t.foot, footEdited: true, head: head.length, grid: head.slice(), blank: { rows: Math.max(5, body.length), tpl: tplOf().map((x) => x.c || 1) } };
+        FMT.forEach((f) => { if (t[f] != null && data[f] == null) data[f] = t[f]; });
+        const { error } = await EP.sb.from(TB).update({ data, nrow: 0 }).eq('id', t.id); if (error) return EP.toast(error.message, true);
+        D.cache.delete(t.id); dirty = false; EP.toast(`Isian tahun ${t.tahun} dikosongkan`); return openInput(mid, view, String(t.tahun));
+      }
+      const ids = idsOf(t);
+      const { error } = await EP.sb.from(TB).delete().in('id', ids); if (error) return EP.toast(error.message, true);
+      ids.forEach((i) => D.cache.delete(i)); delete D.yrs[key]; D.list = (D.list || []).filter((r) => r.id !== mid); dirty = false; EP.toast('Tabel dihapus dari semua tahun'); EP.views.data(view);
     };
     async function save() {
       readBack();
@@ -795,7 +860,8 @@
       b.disabled = false;
       if (error) { EP.toast(error.message, true); return false; }
       D.cache.delete(t.id); dirty = false; const d = pn.querySelector('#dt-dirty'); d.textContent = 'Tersimpan'; d.classList.remove('dirty');
-      if (li.id) { li.nrow = rows.length; li.judul = t.judul.join(' · '); }
+      if (li.id) { li.judul = t.judul.join(' · '); li.ncol = t.ncol; }
+      try { await propagateFmt(t, head, t.ncol); } catch (er) { EP.toast('Isian tersimpan, tetapi format tahun lain gagal disamakan: ' + er.message, true); }
       t.nrow = rows.length; yrPaint(rows.length); EP.toast('Tersimpan (' + rows.length + ' baris)');
       return true;
     }
