@@ -252,4 +252,4 @@ body:has(#nav a.active[data-path="rka"]) .sk-ed:hover{background:#DDD6FE!importa
 .la-c2{right:0;bottom:0;width:170px}.la-bars{display:flex;align-items:flex-end;gap:5px;height:46px;margin-top:6px}.la-bars i{flex:1;background:linear-gradient(#0B4A8E 0 55%,#F2A33A 55%);border-radius:2px 2px 0 0}
 .la-c3{left:4%;bottom:14px}.la-lines i{display:block;height:5px;border-radius:3px;background:#DCE4EF;margin-top:6px}
 
-.login-hero .lh-art{transform:scale(clamp(1,.0009 * 100vw + .05,1.5));transform-origin:center}
+.login-hero .lh-art{transform-origin:center}@media (min-width:1300px){.login-hero .lh-art{transform:scale(1.15)}}@media (min-width:1700px){.login-hero .lh-art{transform:scale(1.35)}}
