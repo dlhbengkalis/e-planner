@@ -340,9 +340,9 @@
     return `<html><head><meta charset="utf-8"><title>${esc(namaFile(t))}</title><style>@page{size:A4 ${land ? 'landscape' : 'portrait'};margin:12mm 12mm 14mm}
       body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#000;margin:0}h4{text-align:center;margin:0 0 2px;font-size:${fsJ}pt}h4+h4{font-weight:bold;font-size:${fsJ - 0.5}pt}
       table{border-collapse:collapse;width:100%;margin-top:10px;font-size:${fsT}pt}th,td{border:1px solid #000;padding:3px 5px;vertical-align:top;white-space:pre-line}th{background:#E8E8E8;text-align:center;vertical-align:middle;padding-top:.5em;padding-bottom:.5em;line-height:1.25}tr.no th{padding-top:1px;padding-bottom:1px;line-height:1.1;font-size:.9em}td.n{text-align:right}thead{display:table-header-group}tr{page-break-inside:avoid}
-      .kop{display:block;width:100%;height:auto;margin:0 0 14px}td:empty::after{content:"\\00a0"}.ft{margin-top:10px;white-space:pre-line;font-size:${fsT}pt}.ttd{font-size:${fsS}pt;margin:${pos};margin-top:calc(24px + ${num(t.ttdY)}mm);position:relative;left:${num(t.ttdX)}mm;width:max-content;min-width:62mm;max-width:100%;text-align:${TTD_AL.includes(t.ttdAlign) ? t.ttdAlign : 'center'};line-height:1.45;page-break-inside:avoid}
+      .sp{height:22px}tr,h4{page-break-after:auto}h4{page-break-after:avoid}.kop{display:block;width:100%;height:auto;margin:0 0 14px}td:empty::after{content:"\\00a0"}.ft{margin-top:10px;white-space:pre-line;font-size:${fsT}pt}.ttd{font-size:${fsS}pt;margin:${pos};margin-top:calc(24px + ${num(t.ttdY)}mm);position:relative;left:${num(t.ttdX)}mm;width:max-content;min-width:62mm;max-width:100%;text-align:${TTD_AL.includes(t.ttdAlign) ? t.ttdAlign : 'center'};line-height:1.45;page-break-inside:avoid}
       @media screen{.ttd.mv{cursor:move;border-radius:4px}.ttd.mv:hover{outline:2px dashed #93C5FD;outline-offset:4px}.ttd.drag{outline:2px solid #2F80D8;outline-offset:4px;background:#F5F9FF;user-select:none}.ttd[contenteditable]{outline:2px dashed #2F80D8;outline-offset:4px;background:#F5F9FF;cursor:text}.ttd[contenteditable]:focus{outline-style:solid}}</style></head><body>
-      ${land ? '' : `<img class="kop" src="${esc(new URL('assets/img/kop-dlh.png', location.href).href)}" alt="Kop Dinas Lingkungan Hidup Kabupaten Bengkalis">`}${t.judul.map((x) => `<h4>${esc(yrTxt(x, t.tahun))}</h4>`).join('')}${tableHtml(t)}${t.foot.length ? `<div class="ft">${t.foot.map(esc).join('\n')}</div>` : ''}<div class="ttd">${t.ttd ? cleanTtd(t.ttd).replace(/(\.{3,}\s*)20\d\d\b/, '$1' + t.tahun) : ttdHtml(t.tahun)}</div></body></html>`;
+      ${land ? '' : `<img class="kop" src="${esc(new URL('assets/img/kop-dlh.png', location.href).href)}" alt="Kop Dinas Lingkungan Hidup Kabupaten Bengkalis">`}${(t.parts || [t]).map((p, i) => `${i ? '<div class="sp"></div>' : ''}${(p.judul || []).map((x) => `<h4>${esc(yrTxt(x, p.tahun))}</h4>`).join('')}${tableHtml(p)}${(p.foot || []).length ? `<div class="ft">${p.foot.map(esc).join('\n')}</div>` : ''}`).join('')}<div class="ttd">${t.ttd ? cleanTtd(t.ttd).replace(/(\.{3,}\s*)20\d\d\b/, '$1' + t.tahun) : ttdHtml(t.tahun)}</div></body></html>`;
   };
   // simpan pengaturan cetak langsung ke database (tanpa menyentuh isian tabel yang belum disimpan)
   async function savePrefs(id, patch, t) {
@@ -354,7 +354,7 @@
       D.cache.delete(i);
     }
   }
-  const namaFile = (t) => `${t.kode ? 'Tabel ' + t.kode + ' ' : ''}${namaOf({ judul: t.judul.join(' · '), sheet: t.sheet })} ${t.tahun}`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+  const namaFile = (t) => t.fname ? String(t.fname).replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 120) : `${t.kode ? 'Tabel ' + t.kode + ' ' : ''}${namaOf({ judul: t.judul.join(' · '), sheet: t.sheet })} ${t.tahun}`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
   function preview(t, onPrefs) {
     if (!EP.docViewer) { const w = window.open('', '_blank'); w.document.write(docHtml(t)); w.document.close(); return; }
     const ed = EP.canEdit(), sub = () => `Tahun ${t.tahun} · A4 ${orientOf(t) === 'landscape' ? 'mendatar' : 'tegak'}`;
@@ -414,7 +414,7 @@
     };
     // lebar kolom di pratinjau: seret garis tepi kanan kepala kolom (lebar total tabel tetap selebar halaman)
     const colHook = () => {
-      const d = api.el.querySelector('#dv-if').contentDocument; if (!d || !ed || d._cw) return; d._cw = 1;
+      const d = api.el.querySelector('#dv-if').contentDocument; if (!d || !ed || d._cw || t.parts) return; d._cw = 1;
       const st = d.createElement('style'); st.textContent = '@media screen{th[data-ce]{position:relative}.cw-h{position:absolute;top:0;right:-4px;width:8px;height:100%;cursor:col-resize;z-index:3}.cw-h:hover,.cw-h.on{background:rgba(47,128,216,.35)}body.cw-on{cursor:col-resize;user-select:none}}@media print{.cw-h{display:none}}';
       d.head.appendChild(st);
       d.querySelectorAll('th[data-ce]').forEach((th) => { const k = +th.dataset.ce; if (k >= t.ncol - 1) return; const h = d.createElement('span'); h.className = 'cw-h'; h.dataset.k = k; h.title = 'Seret untuk mengubah lebar kolom'; th.appendChild(h); });
@@ -440,7 +440,7 @@
       }, true);
     };
     const reload = () => { api.set(docHtml(t)); api.sub(sub()); };
-    api = EP.docViewer({ title: (t.kode ? 'Tabel ' + t.kode : t.sheet) + ' · ' + namaOf({ judul: t.judul.join(' · '), sheet: t.sheet }).slice(0, 80), sub: sub(), controls: ctl, render: () => docHtml(t), fileName: () => namaFile(t), onXls: () => exportXlsx(t),
+    api = EP.docViewer({ title: t.parts ? t.fname : (t.kode ? 'Tabel ' + t.kode : t.sheet) + ' · ' + namaOf({ judul: t.judul.join(' · '), sheet: t.sheet }).slice(0, 80), sub: sub(), controls: ctl, render: () => docHtml(t), fileName: () => namaFile(t), onXls: () => exportXlsx(t),
       onMount: (a) => {
         const $ = (q) => a.el.querySelector(q);
         a.el.querySelector('#dv-if').addEventListener('load', () => { hook(); colHook(); });
@@ -1096,7 +1096,8 @@
     const titleOf = (t) => (t.judul || []).filter((x) => !/^tabel[\s-]*[\d.a-z]+\.?$/i.test(String(x).trim())).map((x) => yrTxt(x, y)).join(' ');
     const pn = document.createElement('div');
     pn.innerHTML = CSS + CSS_IN + CSS_G + `<div class="dti-top"><button class="btn sm" id="dt-x" title="Kembali ke daftar data">← Kembali</button><span class="crumb">Data › ${esc(li0.grup || '')}</span><div class="spacer" style="flex:1"></div>
-        <span class="dti-st" id="dt-dirty"></span>${ed ? `<button class="btn sm" id="dt-sv">${EP.icon('check')} Simpan</button>` : ''}</div>
+        <span class="dti-st" id="dt-dirty"></span>${ed ? `<button class="btn sm" id="dt-sv">${EP.icon('check')} Simpan</button>` : ''}
+        <button class="btn sm" id="dt-pv">${EP.icon('eye')} Pratinjau</button><button class="btn sm" id="dt-xls">${EP.icon('download')} Ekspor</button></div>
       <div class="dti"><div class="dti-doc dtg"><div class="dti-badge">${EP.icon('table')}</div><div id="dt-pb"></div></div></div>`;
     view.innerHTML = ''; view.appendChild(pn); window.scrollTo(0, 0);
     const pb = pn.querySelector('#dt-pb');
@@ -1109,18 +1110,18 @@
     }).join('')}</div>`; };
     const secHtml = (s, si) => {
       const t = s.t, open = fe && fe.s === si;
-      const tools = `<span class="dtg-tools">${ed && !s.single ? `<button type="button" class="dtf-add" data-gadd="${si}">+ Tambah data</button>` : ''}<button type="button" class="icon-btn" data-gpv="${si}" title="Pratinjau / cetak tabel ini">${EP.icon('eye')}</button><button type="button" class="icon-btn" data-gx="${si}" title="Ekspor Excel tabel ini">${EP.icon('download')}</button>${ed ? `<button type="button" class="icon-btn" data-gt="${si}" title="Buka sebagai tabel (ubah kolom, judul, catatan)">${EP.icon('table')}</button>` : ''}</span>`;
+      const tools = `<span class="dtg-tools">${ed && !s.single ? `<button type="button" class="dtf-add" data-gadd="${si}">+ Tambah data</button>` : ''}${ed ? `<button type="button" class="icon-btn dtg-tb" data-gt="${si}" title="Ubah struktur tabel ini (kolom, judul, catatan)">${EP.icon('table')}</button>` : ''}</span>`;
       let body;
       if (s.single) body = fields(s, si, s.rows[0], 0, 'dtf-grid');
       else body = (s.rows.length ? '' : `<div class="dtg-empty">Belum ada data${ed ? ' — klik <b>+ Tambah data</b>' : ''}.</div>`) + s.rows.map((row, ri) => open && fe.r === ri
         ? `<div class="dtf-edit">${fields(s, si, row, ri, 'dtf-grid dtf-g3')}<div class="dtf-act"><button type="button" class="dtf-cancel" data-gcancel>Batal</button><button type="button" class="dtf-save" data-gok>Simpan</button></div></div>`
         : `<div class="dtf-row"><div class="dtf-sum">${s.m.fl.map((f, k) => k === s.noCol ? '' : `<div${isLongF(f.lab, row[k] && row[k].v) ? ' class="w"' : ''}><small>${esc(f.lab)}</small><b>${esc((row[k] && row[k].v) || '—')}</b></div>`).join('')}</div>${ed ? `<div class="dtf-ic"><button type="button" class="icon-btn" data-gedit="${si},${ri}" title="Ubah">${EP.icon('edit')}</button><button type="button" class="icon-btn" data-gdel="${si},${ri}" title="Hapus">${EP.icon('trash')}</button></div>` : ''}</div>`).join('');
       const foot = (t.foot || []).filter((x) => String(x).trim());
-      return `<section class="dtg-sec" data-sec="${s.li.id}"><div class="dtf-sh"><div class="dtg-ttl"><b>${esc(t.kode ? 'Tabel ' + t.kode : t.sheet || '')}</b><span>${esc(titleOf(t))}</span></div>${tools}</div>${body}${foot.length ? `<div class="dtg-foot">${esc(foot.join('\n'))}</div>` : ''}</section>`;
+      return `<section class="dtg-sec" data-sec="${s.li.id}"><div class="dtf-sh"><div class="dtg-ttl"><b>${esc(titleOf(t) || t.sheet || '')}</b>${t.kode ? `<span>Tabel ${esc(t.kode)}</span>` : ''}</div>${tools}</div>${body}${foot.length ? `<div class="dtg-foot">${esc(foot.join('\n'))}</div>` : ''}</section>`;
     };
     const paint = () => {
-      pb.innerHTML = `<div class="dti-h">${esc(G)}</div><div class="dtg-sub">Tahun ${esc(y)} · ${S.length} tabel dalam satu sheet</div><hr class="dti-hr">`
-        + S.map(secHtml).join('<hr class="dti-hr">') + (ed ? `<div class="dtg-bot"><button type="button" class="dtf-save" id="dt-sv2">Simpan</button></div>` : '');
+      pb.innerHTML = `<div class="dti-h">${esc(G)}</div><div class="dtg-sub">Tahun ${esc(y)}</div>`
+        + S.map(secHtml).join('') + (ed ? `<div class="dtg-bot"><button type="button" class="dtf-save" id="dt-sv2">Simpan</button></div>` : '');
     };
     paint();
     const sec0 = pb.querySelector(`[data-sec="${mid}"]`); if (sec0 && S[0].li.id !== mid) requestAnimationFrame(() => sec0.scrollIntoView({ block: 'start' }));
@@ -1141,7 +1142,11 @@
       leave(() => { EP.state.year = ny; if (EP.buildModel) EP.buildModel(); openGroup(mid, view, ny); }).then((ok) => { if (!ok) { const ys = document.getElementById('year-sel'); if (ys) ys.value = y; } });
       return true;
     };
-    const snapOf = (s) => { readBack(); return Object.assign({}, s.t, { grid: s.head.concat(s.rows.map((r) => r.map((x) => ({ v: x.v, c: x.c })))) }); };
+    const snapOf = (s) => { readBack(); const rs = s.rows.length ? s.rows : [blankOf(s), blankOf(s), blankOf(s)]; return Object.assign({}, s.t, { grid: s.head.concat(rs.map((r) => r.map((x) => ({ v: x.v, c: x.c })))) }); };
+    // pratinjau, cetak & ekspor: satu dokumen berisi semua tabel dalam sheet (pengaturan cetak disimpan pada tabel pertama)
+    const allDoc = () => { const t0 = S[0].t; return Object.assign({}, t0, { parts: S.map(snapOf), judul: [], foot: [], tahun: +y, ncol: Math.max(...S.map((s) => s.t.ncol || 1)), fname: `${G} ${y}` }); };
+    pn.querySelector('#dt-pv').onclick = () => preview(allDoc(), (patch) => { Object.assign(S[0].t, patch); Object.keys(patch).forEach((k) => { if (patch[k] == null) delete S[0].t[k]; }); });
+    pn.querySelector('#dt-xls').onclick = () => exportXlsx(allDoc());
     pb.addEventListener('click', (e) => {
       const q = (a) => e.target.closest('[' + a + ']');
       let b;
@@ -1186,8 +1191,9 @@
   }
   const CSS_G = `<style>
   .dtg .dti-h{margin-top:4px}.dtg-sub{text-align:center;font-size:12.5px;color:#64748B;margin-top:2px}
-  .dtg-sec{scroll-margin-top:80px}
-  .dtg-ttl{display:flex;flex-direction:column;gap:2px;min-width:0}.dtg-ttl b{font-size:15px;color:#0F172A}.dtg-ttl span{font-size:12.5px;color:#64748B}
+  .dtg-sec{scroll-margin-top:80px;margin-top:30px}.dtg-sec:first-of-type{margin-top:26px}
+  .dtg-tb{opacity:0;transition:opacity .15s}.dtg-sec:hover .dtg-tb,.dtg-tb:focus{opacity:1}
+  .dtg-ttl{display:flex;flex-direction:column;gap:2px;min-width:0}.dtg-ttl b{font-size:15.5px;color:#0F172A}.dtg-ttl span{font-size:11.5px;color:#94A3B8;font-weight:500}
   .dtg-tools{display:flex;align-items:center;gap:4px;flex:none}.dtg-tools .dtf-add{margin-right:8px}.dtg-tools .icon-btn{color:#94A3B8}.dtg-tools .icon-btn:hover{color:var(--primary)}
   .dtg-empty{background:#F8FAFC;border:1px dashed #D5DCE6;border-radius:14px;padding:16px;text-align:center;font-size:12.5px;color:#94A3B8}
   .dtg-foot{margin-top:12px;font-size:11.5px;color:#94A3B8;white-space:pre-line;padding-left:6px}
