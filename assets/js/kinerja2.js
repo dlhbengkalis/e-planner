@@ -34,7 +34,7 @@
         <td class="c" style="white-space:nowrap"><button class="sp-ab" data-an="${k.id}" title="Analisis capaian">${EP.icon('eye')}</button>${ed ? `<button class="sp-ab" data-kq="${k.id}" title="Edit nilai ${esc(y)}">${EP.icon('edit')}</button>` : ''}</td></tr>`;
     }).join('');
     box.innerHTML = `${CSS}<div class="md-card" style="margin-top:16px"><div class="sp-bar"><b style="font-size:16px">Pengukuran IKK Tahun ${esc(y)}</b><div class="grow" style="flex:1"></div>
-        <button class="md-btn" id="kq-prt">${EP.icon('print')} Cetak IKK</button><button class="md-btn" id="kq-t31">${EP.icon('print')} Tabel 3.1</button>${ed ? `<button class="md-btn" id="kq-lp">${EP.icon('edit')} Data Tabel 3.1</button><button class="md-btn pri" id="kq-add">${EP.icon('plus')} IKK</button>` : ''}</div>
+        <button class="md-btn" id="kq-prt">${EP.icon('print')} Cetak IKK</button><button class="md-btn" id="kq-t31">${EP.icon('print')} Tabel 3.1</button>${ed ? `<button class="md-btn pri" id="kq-add">${EP.icon('plus')} IKK</button>` : ''}</div>
       <div class="sp-wrap" style="margin:0 20px 16px;max-height:none"><table class="sp-tbl kn-tbl kq-tbl"><thead><tr><th>No</th><th>IKK Outcome / Output</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th><th></th></tr></thead>
         <tbody>${body || `<tr><td colspan="6" class="re-empty">Belum ada IKK yang berlaku tahun ${esc(y)}.</td></tr>`}</tbody></table></div>
       <p class="muted" style="font-size:12px;margin:-6px 20px 16px">IKK mengikuti LPPD (Tabel 10: IKK outcome &amp; output). Untuk IKK berumus, target = b (penyebut), realisasi = a (pembilang) dan capaian = a ÷ b × 100%; IKK indeks: capaian = realisasi ÷ target. IKLH dihitung dari komponennya (IKA, IKU, IKL). IKK tidak masuk rata-rata capaian IKU.</p></div>`;
@@ -43,7 +43,6 @@
     $('#kq-t31').onclick = () => EP.cetakPreview && EP.cetakPreview('tabel31');
     if (ed) {
       $('#kq-add').onclick = () => K.ikuForm(null, redraw, { kategori: 'IKK', kode: 'IKK.', berlaku_dari: 2025, berlaku_sampai: 2030 });
-      $('#kq-lp').onclick = () => editLppd(y, null, redraw);
     }
     box.querySelector('tbody').addEventListener('click', (e) => {
       const a = e.target.closest('[data-an]'), b = e.target.closest('[data-kq]');
