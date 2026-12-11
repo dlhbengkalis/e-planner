@@ -28,15 +28,15 @@
       const T = K.tgtSrc(k, y), R = K.realSrc(k, y), n = nil(k, y), na = K.num(n.a), nb = K.num(n.b), ab = na != null || nb != null;
       const c = ab ? (nb ? (na / nb) * 100 : null) : K.cap(k, y);
       const tv = ab ? K.nf(nb) : K.nf(T.v), rv = ab ? K.nf(na) : R.v == null ? '-' : K.nf(R.v);
-      return `<tr class="${lv ? 'p' : 'o'}"><td class="no">${esc(no)}</td><td class="ind">${lv ? '' : '<b>'}${esc(k.indikator)}${lv ? '' : '</b>'}<div class="m">${esc(k.kode)} · ${lv ? 'Output' : 'Outcome'} · ${esc(k.satuan || '')}${R.src === 'Rumus' ? ' · dihitung a ÷ b' : R.src === 'Komposit' ? ' · dihitung dari komponen' : ''}</div></td>
-        <td class="rm">${rumus(k)}</td><td class="r">${tv}${ab ? '<div class="m">b</div>' : ''}</td><td class="r"><b>${rv}</b>${ab ? '<div class="m">a</div>' : ''}</td>
+      return `<tr class="${lv ? 'p' : 'o'}"><td class="no">${esc(no)}</td><td class="ind">${lv ? '' : '<b>'}${esc(k.indikator)}${lv ? '' : '</b>'}</td>
+        <td class="r">${tv}</td><td class="r"><b>${rv}</b></td>
         <td class="r" style="min-width:110px"><b>${K.pf(c)}</b>${c != null ? K.bar(c) : ''}</td>
         <td class="c" style="white-space:nowrap"><button class="sp-ab" data-an="${k.id}" title="Analisis capaian">${EP.icon('eye')}</button>${ed ? `<button class="sp-ab" data-kq="${k.id}" title="Edit nilai ${esc(y)}">${EP.icon('edit')}</button>` : ''}</td></tr>`;
     }).join('');
-    box.innerHTML = `${CSS}<div class="md-card" style="margin-top:16px"><div class="sp-bar"><b style="font-size:16px">Pengukuran Kinerja IKK Tahun ${esc(y)}</b><div class="grow" style="flex:1"></div>
+    box.innerHTML = `${CSS}<div class="md-card" style="margin-top:16px"><div class="sp-bar"><b style="font-size:16px">Pengukuran IKK Tahun ${esc(y)}</b><div class="grow" style="flex:1"></div>
         <button class="md-btn" id="kq-prt">${EP.icon('print')} Cetak IKK</button><button class="md-btn" id="kq-t31">${EP.icon('print')} Tabel 3.1</button>${ed ? `<button class="md-btn" id="kq-lp">${EP.icon('edit')} Data Tabel 3.1</button><button class="md-btn pri" id="kq-add">${EP.icon('plus')} IKK</button>` : ''}</div>
-      <div class="sp-wrap" style="margin:0 20px 16px"><table class="sp-tbl kn-tbl kq-tbl"><thead><tr><th>No</th><th>IKK Outcome / Output</th><th>Rumus (a ÷ b)</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th><th></th></tr></thead>
-        <tbody>${body || `<tr><td colspan="7" class="re-empty">Belum ada IKK yang berlaku tahun ${esc(y)}.</td></tr>`}</tbody></table></div>
+      <div class="sp-wrap" style="margin:0 20px 16px;max-height:none"><table class="sp-tbl kn-tbl kq-tbl"><thead><tr><th>No</th><th>IKK Outcome / Output</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th><th></th></tr></thead>
+        <tbody>${body || `<tr><td colspan="6" class="re-empty">Belum ada IKK yang berlaku tahun ${esc(y)}.</td></tr>`}</tbody></table></div>
       <p class="muted" style="font-size:12px;margin:-6px 20px 16px">IKK mengikuti LPPD (Tabel 10: IKK outcome &amp; output). Untuk IKK berumus, target = b (penyebut), realisasi = a (pembilang) dan capaian = a ÷ b × 100%; IKK indeks: capaian = realisasi ÷ target. IKLH dihitung dari komponennya (IKA, IKU, IKL). IKK tidak masuk rata-rata capaian IKU.</p></div>`;
     const $ = (s) => box.querySelector(s);
     $('#kq-prt').onclick = () => EP.cetakPreview && EP.cetakPreview('ikk');
