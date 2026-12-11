@@ -311,7 +311,7 @@ const lines = (d, more, own, kind) => {
     let qt; view.querySelector('#re-q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(apply, 180); });
     view.querySelector('#re-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') apply(); });
     view.querySelector('#re-xls').onclick = exportXlsx;
-    view.querySelector('#re-prt').onclick = () => (EP.cetakPreview ? EP.cetakPreview('renstra', false, { side: true }) : printIt());
+    view.querySelector('#re-prt').onclick = () => (EP.cetakPreview ? EP.cetakMenu(['renstra', 'matriks', 'renaksi', 'sk_renstra'], false, { title: 'Cetak — Renstra' }) : printIt());
     const ap = view.querySelector('#re-addprog');
     if (ap) ap.onclick = (e) => {
       e.stopPropagation();

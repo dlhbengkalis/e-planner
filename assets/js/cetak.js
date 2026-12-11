@@ -224,6 +224,48 @@
     });
   };
 
+  // Tombol Cetak di menu: jendela kanan berisi pilihan dokumen cetak sesuai menu (seperti menu Cetak)
+  EP.cetakMenu = function (keys, P0, opt) {
+    opt = opt || {};
+    const all = docList(), list = all.filter(([k]) => keys.includes(k)).sort((a, b) => keys.indexOf(a[0]) - keys.indexOf(b[0]));
+    if (!list.length) return EP.toast('Belum ada dokumen cetak untuk menu ini.', true);
+    if (!document.getElementById('ck-side-css')) {
+      const cs = document.createElement('style'); cs.id = 'ck-side-css';
+      cs.textContent = `.ck-side{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:#fff;z-index:58;border-left:1px solid #DADCE0;box-shadow:-12px 0 32px rgba(15,23,42,.18);display:flex;flex-direction:column;animation:ckIn .18s ease-out}
+        @keyframes ckIn{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+        .ck-side-h{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line-2,#E6E9EF);border-top:4px solid var(--primary)}
+        .ck-side-h>svg{flex:none;width:20px;height:20px;color:var(--primary)}.ck-side-h .icon-btn svg{width:16px;height:16px}
+        .ck-side-h h3{margin:0;font-size:16px;font-weight:700;color:var(--primary-ink,#0F172A);flex:1}
+        .ck-side-b{overflow:auto;flex:1;padding:6px 0}
+        .ck-side-g{padding:10px 16px 4px;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--primary)}
+        .ck-side-i{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:0;background:none;padding:9px 16px;cursor:pointer;font:inherit;border-left:3px solid transparent}
+        .ck-side-i:hover{background:var(--primary-tint,#F5F6F8);border-left-color:var(--primary)}
+        .ck-side-i.on{background:var(--primary-soft,#E6F0FF);border-left-color:var(--primary)}
+        .ck-side-i .no{flex:none;width:24px;color:#94A3B8;font-size:12px;padding-top:2px;text-align:right}
+        .ck-side-i b{display:block;font-size:13.5px;color:#0F172A}.ck-side-i span{display:block;font-size:12px;color:#64748B;line-height:1.4;margin-top:2px}
+        .ck-side-i svg{flex:none;width:18px;height:18px;color:var(--primary);margin-top:1px}
+        .ck-side-f{padding:10px 16px;border-top:1px solid var(--line-2,#E6E9EF);font-size:12px;color:#64748B}
+        @media (min-width:1100px){body:has(.ck-side) .dv.dv-side{right:min(440px,100vw);width:min(1040px,calc(100vw - 440px))}}`;
+      document.head.appendChild(cs);
+    }
+    document.querySelectorAll('.ck-side').forEach((x) => x.remove());
+    const el = document.createElement('aside'); el.className = 'ck-side'; el.setAttribute('role', 'dialog');
+    el.innerHTML = `<div class="ck-side-h">${EP.icon('print')}<h3>${esc(opt.title || 'Cetak')}</h3><button class="icon-btn" data-ck-x title="Tutup" aria-label="Tutup">✕</button></div>
+      <div class="ck-side-b">${list.map(([k, d], i) => `${!i || list[i - 1][1].group !== d.group ? `<div class="ck-side-g">${esc(d.group || 'Lainnya')}</div>` : ''}<button type="button" class="ck-side-i" data-ck="${k}"><span class="no">${all.findIndex((x) => x[0] === k) + 1}.</span><div style="flex:1;min-width:0"><b>${esc(d.label)}</b><span>${esc(d.ket || '')}</span></div>${EP.icon('eye')}</button>`).join('')}</div>
+      <div class="ck-side-f">Pilih dokumen untuk membuka pratinjau, lalu cetak / unduh PDF atau Excel.</div>`;
+    document.body.appendChild(el);
+    const close = () => { el.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.dv')) close(); };
+    document.addEventListener('keydown', onKey);
+    el.querySelector('[data-ck-x]').onclick = close;
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ck]'); if (!b) return;
+      el.querySelectorAll('.ck-side-i').forEach((x) => x.classList.toggle('on', x === b));
+      EP.cetakPreview(b.dataset.ck, P0, { side: true, ex: opt.ex || {} });
+    });
+    if (list.length === 1) el.querySelector('[data-ck]').click();
+  };
+
   // Menu Cetak & Ekspor: satu baris per dokumen
   EP.views.ekspor = function (view) {
     const list = docList();
