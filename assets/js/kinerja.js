@@ -242,7 +242,7 @@
           <td class="r">${nf(T.v)}</td><td class="r"><b>${nf(Rl.v)}</b></td><td class="r" style="min-width:110px">${pf(c)}${bar(c)}</td><td class="c">${lbl(st, sc)}</td><td class="c">${spark(k, y)}</td><td class="r">${nf(sn)}</td>
           <td class="c" style="white-space:nowrap"><button class="sp-ab" data-an="${k.id}" title="Analisis capaian">${EP.icon('eye')}</button>${ed ? `<button class="sp-ab" data-ed="${k.id}" title="Edit IKU">${EP.icon('edit')}</button>` : ''}</td></tr>`;
       });
-      main.innerHTML = `${kpis}<div class="md-card"><div class="sp-bar"><b style="font-size:16px">Pengukuran Kinerja Tahun ${esc(y)}</b><div class="grow" style="flex:1"></div>
+      main.innerHTML = `${kpis}<div class="md-card"><div class="sp-bar"><b style="font-size:16px">Pengukuran IKU Tahun ${esc(y)}</b><div class="grow" style="flex:1"></div>
           <button class="md-btn" id="kn-prt">${EP.icon('print')} Cetak</button>${ed ? `<button class="md-btn pri" id="kn-add">${EP.icon('plus')} IKU</button>` : ''}</div>
         <div class="sp-wrap" style="margin:0 20px 16px"><table class="sp-tbl kn-tbl"><thead><tr><th>Kode</th><th>Indikator Kinerja</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th><th class="c">Status</th><th class="c">Tren</th><th class="r">Std. Nasional</th><th></th></tr></thead>
           <tbody>${rows || '<tr><td colspan="9" class="re-empty">Belum ada IKU. Klik “+ IKU”.</td></tr>'}</tbody></table></div>
@@ -270,8 +270,8 @@
         <div class="card-b" style="overflow:auto">
           <div class="kn-note">${k.rpjmd ? `<b>Keterkaitan RPJMD:</b> ${esc(k.rpjmd)}<br>` : ''}${k.tujuan && k.jenis !== 'tujuan' ? `<b>Tujuan:</b> ${esc(k.tujuan)}<br>` : ''}<b>${esc(k.jenis === 'tujuan' ? 'Tujuan' : 'Sasaran strategis')}:</b> ${esc(k.sasaran)} · <b>${esc(k.kategori || 'IKU')}</b> berlaku ${esc(k.berlaku_dari)}–${esc(k.berlaku_sampai)}<br><b>Formulasi:</b> ${esc(k.formula || '-')} · <b>Sumber data:</b> ${esc(k.sumber || '-')}${ind ? `<br><b>Terhubung ke Cascading:</b> ${esc(ind.nama)}` : ''}</div>
           <div class="kn-sec">a) Target dan realisasi kinerja tahun ${esc(y)}</div>
-          <table class="kn-sm"><thead><tr><th>Indikator</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Selisih</th><th class="r">Capaian</th><th>Status</th><th>Predikat</th>${ed ? '<th></th>' : ''}</tr></thead>
-            <tbody><tr><td>${esc(k.indikator)} (${esc(k.satuan)})</td><td class="r">${nf(T)}</td><td class="r"><b>${nf(Rl)}</b></td><td class="r">${sgn(sel)}</td><td class="r">${pf(c)}</td><td>${lbl(st, sc)}</td><td>${pr}</td>${ed ? `<td class="c" style="width:40px"><button class="sp-ab" data-ey="${esc(y)}" title="Edit target, realisasi & standar">${EP.icon('edit')}</button></td>` : ''}</tr></tbody></table>
+          <table class="kn-sm"><thead><tr><th>Indikator</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th><th>Status</th><th>Predikat</th>${ed ? '<th></th>' : ''}</tr></thead>
+            <tbody><tr><td>${esc(k.indikator)} (${esc(k.satuan)})</td><td class="r">${nf(T)}</td><td class="r"><b>${nf(Rl)}</b></td><td class="r">${pf(c)}</td><td>${lbl(st, sc)}</td><td>${pr}</td>${ed ? `<td class="c" style="width:40px"><button class="sp-ab" data-ey="${esc(y)}" title="Edit target, realisasi & standar">${EP.icon('edit')}</button></td>` : ''}</tr></tbody></table>
           <div class="kn-sec">b) Perbandingan dengan tahun-tahun sebelumnya</div>
           ${chart(k, y)}
           <table class="kn-sm"><thead><tr><th>Tahun</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th>${ed ? '<th></th>' : ''}</tr></thead>
