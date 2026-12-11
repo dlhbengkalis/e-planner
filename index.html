@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="assets/css/app.css?v=143">
-<link rel="stylesheet" href="assets/css/monday.css?v=165">
+<link rel="stylesheet" href="assets/css/monday.css?v=166">
 </head>
 <body>
 
@@ -42,13 +42,13 @@
     <div class="login-card">
       <div class="lc-logo"><img src="assets/img/logo.svg?v=1" alt=""><span>e-planner</span></div>
       <h2 class="lc-title">Masuk ke e-planner</h2>
-      <div class="lc-seg" role="tablist"><a href="#" id="to-login" role="tab">Masuk</a><a href="#" id="to-reg" role="tab">Daftar</a></div>
       <form id="login-form" autocomplete="on">
         <div class="field"><label for="lg-user">Email</label><input class="input" id="lg-user" name="email" type="email" autocomplete="username" placeholder="nama@email.com" required></div>
         <div class="field"><label for="lg-pass">Kata sandi</label><div class="lg-pw"><input class="input" id="lg-pass" name="password" type="password" autocomplete="current-password" required><button type="button" class="lg-eye" aria-label="Tampilkan kata sandi" onclick="var i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.classList.toggle('on')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M3 3l18 18"/></svg></button></div></div>
         <p class="lc-hint">Akun diberikan oleh administrator e-planner.</p>
         <div class="err" id="lg-err"></div>
         <button class="btn primary block lc-go" type="submit" id="lg-btn">Masuk</button>
+        <p class="lc-alt">Belum punya akun? <a href="#" id="to-reg">Daftar</a></p>
       </form>
       <form class="hidden" id="reg-form" autocomplete="on">
         <div class="field"><label for="rg-nama">Nama lengkap</label><input class="input" id="rg-nama" autocomplete="name" required></div>
@@ -57,6 +57,7 @@
         <p class="lc-hint">Akun aktif setelah disetujui administrator.</p>
         <div class="err" id="rg-err"></div>
         <button class="btn primary block lc-go" type="submit" id="rg-btn">Daftar</button>
+        <p class="lc-alt">Sudah punya akun? <a href="#" id="to-login">Masuk</a></p>
       </form>
       <p class="lc-note">Dengan masuk, Anda menggunakan data perencanaan dan kinerja sesuai kewenangan akun Anda.</p>
       <div class="lc-foot" id="login-instansi">Dinas Lingkungan Hidup Kabupaten Bengkalis</div>
