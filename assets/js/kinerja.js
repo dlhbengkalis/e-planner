@@ -259,9 +259,9 @@
     const eff = R.map((k) => { const sp = support(k, y), c = cap(k, y); return `<tr><td>${esc(k.kode)} ${esc(k.indikator)}</td><td class="r">${rp(sp.P)}</td><td class="r">${rp(sp.R)}</td><td class="r">${pf(sp.ser)}</td><td class="r">${pf(c)}</td><td class="r">${pf(sp.eff)}</td></tr>`; }).join('');
     const caps = R.filter((k) => k.jenis === 'sasaran').map((k) => cap(k, y)).filter((c) => c != null), avg = caps.length ? caps.reduce((a, c) => a + c, 0) / caps.length : null;
     const CSS = '@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;font-size:9.5pt;color:#000;margin:0}h3,h4{text-align:center;margin:0 0 4px}h4{font-weight:400}table{border-collapse:collapse;width:100%;margin-top:10px}th,td{border:1px solid #000;padding:4px 6px;vertical-align:top}th{background:#eee}thead{display:table-header-group}.c{text-align:center}.r{text-align:right;white-space:nowrap}.ttd{margin:24px 0 0 64%;text-align:center;line-height:1.5;page-break-inside:avoid}p{margin:8px 0}';
-    const titles = ['PENGUKURAN KINERJA TAHUN ' + y, (st.nama_instansi || 'Dinas Lingkungan Hidup') + ' ' + (st.nama_pemda || 'Kabupaten Bengkalis')];
+    const titles = ['PENGUKURAN KINERJA TAHUN ' + y, st.nama_instansi || 'Dinas Lingkungan Hidup Kabupaten Bengkalis'];
     const html = `<!doctype html><html><head><meta charset="utf-8"><title>Pengukuran Kinerja ${esc(y)}</title><style>${CSS}</style></head><body>
-      <h3>PENGUKURAN KINERJA TAHUN ${esc(y)}</h3><h4>${esc(st.nama_instansi || 'Dinas Lingkungan Hidup')} ${esc(st.nama_pemda || 'Kabupaten Bengkalis')}</h4>
+      <h3>PENGUKURAN KINERJA TAHUN ${esc(y)}</h3><h4>${esc(st.nama_instansi || 'Dinas Lingkungan Hidup Kabupaten Bengkalis')}</h4>
       <table><thead><tr><th style="width:3%">No</th><th style="width:27%">Sasaran Strategis / Tujuan</th><th>Indikator Kinerja</th><th style="width:7%">Satuan</th><th style="width:8%">Target</th><th style="width:8%">Realisasi</th><th style="width:8%">Capaian</th><th style="width:9%">Status</th><th style="width:8%">Standar Nasional</th></tr></thead><tbody>${body}</tbody></table>
       <p>Rata-rata capaian IKU sasaran: <b>${pf(avg)}</b> (predikat <b>${predikat(avg)[0]}</b>).</p>
       <h4 style="text-align:left;font-weight:700;margin-top:14px">Efisiensi Penggunaan Sumber Daya (Anggaran)</h4>
