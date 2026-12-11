@@ -272,7 +272,7 @@
 
   const tableHtml = (t) => {
     const head = t.grid.slice(0, t.head), body = t.grid.slice(t.head);
-    const tr = (row, isH) => `<tr>${row.map((x) => x ? `<${isH ? 'th' : 'td'}${x.c > 1 ? ` colspan="${x.c}"` : ''}${x.r > 1 ? ` rowspan="${x.r}"` : ''}${!isH && (x.n || isNumTxt(x.v)) ? ' class="n"' : ''}>${esc(isH ? yrTxt(x.v, t.tahun) : x.v)}</${isH ? 'th' : 'td'}>` : '').join('')}</tr>`;
+    const tr = (row, isH) => `<tr>${row.map((x, j) => x ? `<${isH ? 'th' : 'td'}${isH ? ` data-ce="${j + (x.c || 1) - 1}"` : ''}${x.c > 1 ? ` colspan="${x.c}"` : ''}${x.r > 1 ? ` rowspan="${x.r}"` : ''}${!isH && (x.n || isNumTxt(x.v)) ? ' class="n"' : ''}>${esc(isH ? yrTxt(x.v, t.tahun) : x.v)}</${isH ? 'th' : 'td'}>` : '').join('')}</tr>`;
     const cw = Array.isArray(t.colW) && t.colW.length === t.ncol ? t.colW : null, tot = cw ? cw.reduce((a, b) => a + b, 0) : 0;
     return `<table${cw ? ' style="table-layout:fixed"' : ''}>${cw ? `<colgroup>${cw.map((w) => `<col style="width:${(w / tot * 100).toFixed(2)}%">`).join('')}</colgroup>` : ''}<thead>${head.map((r) => tr(r, true)).join('')}</thead><tbody>${body.map((r) => tr(r, false)).join('')}</tbody></table>`;
   };
@@ -362,11 +362,38 @@
       });
       el.addEventListener('input', () => { typed = true; clearTimeout(tmr); tmr = setTimeout(() => { const h = cleanTtd(el.innerHTML); if (h !== (t.ttd || '')) persist({ ttd: h }); }, 700); });
     };
+    // lebar kolom di pratinjau: seret garis tepi kanan kepala kolom (lebar total tabel tetap selebar halaman)
+    const colHook = () => {
+      const d = api.el.querySelector('#dv-if').contentDocument; if (!d || !ed || d._cw) return; d._cw = 1;
+      const st = d.createElement('style'); st.textContent = '@media screen{th[data-ce]{position:relative}.cw-h{position:absolute;top:0;right:-4px;width:8px;height:100%;cursor:col-resize;z-index:3}.cw-h:hover,.cw-h.on{background:rgba(47,128,216,.35)}body.cw-on{cursor:col-resize;user-select:none}}@media print{.cw-h{display:none}}';
+      d.head.appendChild(st);
+      d.querySelectorAll('th[data-ce]').forEach((th) => { const k = +th.dataset.ce; if (k >= t.ncol - 1) return; const h = d.createElement('span'); h.className = 'cw-h'; h.dataset.k = k; h.title = 'Seret untuk mengubah lebar kolom'; th.appendChild(h); });
+      const measure = (tbl) => {
+        const tb = tbl.tBodies[0] || tbl.createTBody(), r = tb.insertRow(0);
+        for (let c = 0; c < t.ncol; c++) { const td = r.insertCell(); td.style.cssText = 'padding:0;border:0;height:0'; }
+        const w = [...r.cells].map((c) => c.getBoundingClientRect().width); r.remove(); return w;
+      };
+      d.addEventListener('mousedown', (e) => {
+        const h = e.target.closest('.cw-h'); if (!h || e.button !== 0) return; e.preventDefault(); e.stopPropagation();
+        const k = +h.dataset.k, tbl = h.closest('table'), zm = parseFloat(d.body.style.zoom) || 1, x0 = e.clientX;
+        const W0 = Array.isArray(t.colW) && t.colW.length === t.ncol ? t.colW.slice() : measure(tbl);
+        const sum = W0.reduce((a, b) => a + b, 0), pxW = tbl.getBoundingClientRect().width, f = sum / pxW, minW = 40 * f;
+        let W = W0.slice(); h.classList.add('on'); d.body.classList.add('cw-on');
+        const apply = () => d.querySelectorAll('table').forEach((tb) => {
+          if (!tb.querySelector('th[data-ce]')) return; tb.style.tableLayout = 'fixed';
+          let cg = tb.querySelector(':scope > colgroup'); if (!cg) { cg = d.createElement('colgroup'); W.forEach(() => cg.appendChild(d.createElement('col'))); tb.insertBefore(cg, tb.firstChild); }
+          [...cg.children].forEach((c, i) => { c.style.width = (W[i] / sum * 100).toFixed(2) + '%'; });
+        });
+        const mv = (ev) => { const dx = (ev.clientX - x0) * f; let a = W0[k] + dx, b = W0[k + 1] - dx; if (a < minW) { b -= minW - a; a = minW; } if (b < minW) { a -= minW - b; b = minW; } W = W0.slice(); W[k] = a; W[k + 1] = b; apply(); };
+        const up = () => { d.removeEventListener('mousemove', mv); d.removeEventListener('mouseup', up); h.classList.remove('on'); d.body.classList.remove('cw-on'); if (W[k] !== W0[k]) persist({ colW: W.map((x) => Math.round(x * 10) / 10) }); };
+        d.addEventListener('mousemove', mv); d.addEventListener('mouseup', up);
+      }, true);
+    };
     const reload = () => { api.set(docHtml(t)); api.sub(sub()); };
     api = EP.docViewer({ title: (t.kode ? 'Tabel ' + t.kode : t.sheet) + ' · ' + namaOf({ judul: t.judul.join(' · '), sheet: t.sheet }).slice(0, 80), sub: sub(), controls: ctl, render: () => docHtml(t), fileName: () => namaFile(t), onXls: () => exportXlsx(t),
       onMount: (a) => {
         const $ = (q) => a.el.querySelector(q);
-        a.el.querySelector('#dv-if').addEventListener('load', hook);
+        a.el.querySelector('#dv-if').addEventListener('load', () => { hook(); colHook(); });
         $('#dvo-or').value = orientOf(t);
         $('#dvo-or').onchange = (e) => { persist({ orient: e.target.value }); reload(); };
         if (!ed) return;
@@ -690,7 +717,7 @@
     const yrPaint = (n) => { const e = pn.querySelector('#dt-yr'); e.className = 'dti-yr' + (n > 0 ? ' ok' : ''); e.innerHTML = `<i></i>Tahun ${esc(t.tahun)} <span>· ${n > 0 ? n + ' baris terisi' : 'belum diisi'}</span>`; e.title = n > 0 ? 'Data tahun ' + t.tahun + ' sudah diinput' : 'Data tahun ' + t.tahun + ' belum diinput'; };
     yrPaint(li.nrow != null ? li.nrow : (t.nrow || 0));
     const snap = () => { readBack(); return Object.assign({}, t, { grid: head.concat(body.map((r) => r.map((x) => ({ v: x.v, c: x.c })))) }); };
-    pn.querySelector('#dt-pv').onclick = () => preview(snap(), (patch) => { Object.assign(t, patch); Object.keys(patch).forEach((k) => { if (patch[k] == null) delete t[k]; }); });
+    pn.querySelector('#dt-pv').onclick = () => preview(snap(), (patch) => { readBack(); Object.assign(t, patch); Object.keys(patch).forEach((k) => { if (patch[k] == null) delete t[k]; }); if (patch.colW) paint(); });
     pn.querySelector('#dt-xls').onclick = () => exportXlsx(snap());
     if (!ed) return;
     pb.addEventListener('input', mark);
