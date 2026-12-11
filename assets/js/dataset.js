@@ -206,7 +206,7 @@
       const { data, error } = await EP.sb.from(TB).select('grup,file,sheet,kode,judul,urut,ncol,data').eq('tahun', ys[0].tahun).order('urut');
       if (error) throw new Error(error.message);
       src = (data || []).map((r) => { const d = r.data || {}, head = d.head || 1, body = (d.grid || []).slice(head); const tpl = d.blank ? d.blank : { rows: Math.max(5, Math.min(15, body.length)), tpl: body[0] ? body[0].filter((x) => x).map((x) => x.c || 1) : [] };
-        return Object.assign({}, r, { nrow: 0, data: { judul: d.judul, foot: d.foot, footEdited: d.footEdited, colW: d.colW, orient: d.orient, ttd: d.ttd, ttdPos: d.ttdPos, head, grid: (d.grid || []).slice(0, head), blank: tpl } }); });
+        return Object.assign({}, r, { nrow: 0, data: { judul: d.judul, foot: d.foot, footEdited: d.footEdited, colW: d.colW, orient: d.orient, ttd: d.ttd, ttdPos: d.ttdPos, ttdAlign: d.ttdAlign, ttdX: d.ttdX, ttdY: d.ttdY, head, grid: (d.grid || []).slice(0, head), blank: tpl } }); });
     } else src = await fetch('assets/data/data-format.json?v=2').then((r) => r.json());
     const rows = src.map((r, i) => Object.assign({}, r, { tahun: +y, urut: i + 1, nrow: 0 }));
     for (let i = 0; i < rows.length; i += 20) { const { error } = await EP.sb.from(TB).insert(rows.slice(i, i + 20)); if (error) throw new Error(error.message); }
@@ -279,7 +279,9 @@
   EP.dsTableHtml = (t) => ({ html: tableHtml(t) });
   // pengaturan cetak per tabel: orientasi, teks & posisi tanda tangan
   const orientOf = (t) => (t.orient === 'portrait' || t.orient === 'landscape' ? t.orient : (t.ncol || 0) > 6 ? 'landscape' : 'portrait');
-  const TTD_POS = { kiri: '24px auto 0 0', tengah: '24px auto 0', kanan: '24px 0 0 auto' };
+  const TTD_POS = { kiri: '0 auto 0 0', tengah: '0 auto', kanan: '0 0 0 auto' };
+  const TTD_AL = ['left', 'center', 'right'];
+  const num = (v) => (isFinite(+v) ? +v : 0);
   // teks tanda tangan hasil edit: hanya format sederhana (tebal, garis bawah, miring, baris baru)
   const cleanTtd = (html) => {
     const src = new DOMParser().parseFromString('<div>' + String(html || '') + '</div>', 'text/html').body.firstChild, out = document.createElement('div');
@@ -299,8 +301,8 @@
     return `<html><head><meta charset="utf-8"><title>${esc(namaFile(t))}</title><style>@page{size:A4 ${land ? 'landscape' : 'portrait'};margin:12mm 12mm 14mm}
       body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#000;margin:0}h4{text-align:center;margin:0 0 2px;font-size:11pt}h4+h4{font-weight:bold;font-size:10.5pt}
       table{border-collapse:collapse;width:100%;margin-top:10px;font-size:9pt}th,td{border:1px solid #000;padding:3px 5px;vertical-align:top;white-space:pre-line}th{background:#E8E8E8;text-align:center;vertical-align:middle}td.n{text-align:right}thead{display:table-header-group}tr{page-break-inside:avoid}
-      td:empty::after{content:"\\00a0"}.ft{margin-top:10px;white-space:pre-line;font-size:9pt}.ttd{margin:${pos};width:max-content;min-width:62mm;max-width:100%;text-align:center;line-height:1.45;page-break-inside:avoid}
-      @media screen{.ttd[contenteditable]{outline:2px dashed #2F80D8;outline-offset:4px;background:#F5F9FF;cursor:text}.ttd[contenteditable]:focus{outline-style:solid}}</style></head><body>
+      td:empty::after{content:"\\00a0"}.ft{margin-top:10px;white-space:pre-line;font-size:9pt}.ttd{margin:${pos};margin-top:calc(24px + ${num(t.ttdY)}mm);position:relative;left:${num(t.ttdX)}mm;width:max-content;min-width:62mm;max-width:100%;text-align:${TTD_AL.includes(t.ttdAlign) ? t.ttdAlign : 'center'};line-height:1.45;page-break-inside:avoid}
+      @media screen{.ttd.mv{cursor:move;border-radius:4px}.ttd.mv:hover{outline:2px dashed #93C5FD;outline-offset:4px}.ttd.drag{outline:2px solid #2F80D8;outline-offset:4px;background:#F5F9FF;user-select:none}.ttd[contenteditable]{outline:2px dashed #2F80D8;outline-offset:4px;background:#F5F9FF;cursor:text}.ttd[contenteditable]:focus{outline-style:solid}}</style></head><body>
       ${t.judul.map((x) => `<h4>${esc(yrTxt(x, t.tahun))}</h4>`).join('')}${tableHtml(t)}${t.foot.length ? `<div class="ft">${t.foot.map(esc).join('\n')}</div>` : ''}<div class="ttd">${t.ttd ? cleanTtd(t.ttd).replace(/(\.{3,}\s*)20\d\d\b/, '$1' + t.tahun) : ttdHtml(t.tahun)}</div></body></html>`;
   };
   // simpan pengaturan cetak langsung ke database (tanpa menyentuh isian tabel yang belum disimpan)
@@ -316,6 +318,7 @@
     const ed = EP.canEdit(), sub = () => `Tahun ${t.tahun} · A4 ${orientOf(t) === 'landscape' ? 'mendatar' : 'tegak'}`;
     const ctl = `<label>Kertas <select id="dvo-or"><option value="portrait">Tegak</option><option value="landscape">Mendatar</option></select></label>
       ${ed ? `<label>Tanda tangan <select id="dvo-tp"><option value="kiri">Kiri</option><option value="tengah">Tengah</option><option value="kanan">Kanan</option></select></label>
+      <label>Rata <select id="dvo-al"><option value="left">Kiri</option><option value="center">Tengah</option><option value="right">Kanan</option></select></label>
       <button class="dv-pill" id="dvo-et" style="height:34px;padding:0 14px;font-size:13px" title="Ubah teks tanda tangan langsung di halaman">${EP.icon('edit')} Edit teks TTD</button>
       <button class="dv-pill" id="dvo-rs" style="height:34px;padding:0 14px;font-size:13px;display:none" title="Kembalikan teks tanda tangan bawaan (dari data Pegawai)">Default</button>` : ''}`;
     let editing = false, tmr = 0, api;
@@ -326,8 +329,30 @@
       try { await savePrefs(t.id, patch); } catch (e) { EP.toast('Pengaturan cetak gagal disimpan: ' + e.message, true); }
     };
     const hook = () => {
-      const d = api.el.querySelector('#dv-if').contentDocument, el = d && d.querySelector('.ttd'); if (!el || !editing) return;
-      el.contentEditable = 'true'; el.focus();
+      const d = api.el.querySelector('#dv-if').contentDocument, el = d && d.querySelector('.ttd'); if (!el || !ed) return;
+      if (!editing) {
+        // geser blok tanda tangan dengan menyeret (posisi tersimpan dalam mm)
+        el.classList.add('mv'); el.title = 'Seret untuk menggeser tanda tangan';
+        if (el._mv) return; el._mv = 1;
+        el.addEventListener('mousedown', (e) => {
+          if (editing || e.button !== 0) return; e.preventDefault();
+          const zm = parseFloat(d.body.style.zoom) || 1, mm = 96 / 25.4, x0 = e.clientX, y0 = e.clientY, X0 = num(t.ttdX), Y0 = num(t.ttdY);
+          const pg = el.closest('.pg') || d.body, r0 = el.getBoundingClientRect(), pr = pg.getBoundingClientRect(), pad = (parseFloat(d.defaultView.getComputedStyle(pg).paddingLeft) || 0) * zm;
+          const minDx = (pr.left + pad - r0.left) / zm / mm, maxDx = (pr.right - pad - r0.right) / zm / mm;
+          let X = X0, Y = Y0; el.classList.add('drag');
+          const mv = (ev) => {
+            const dx = Math.max(Math.min(minDx, 0), Math.min(Math.max(maxDx, 0), (ev.clientX - x0) / zm / mm)), dy = (ev.clientY - y0) / zm / mm;
+            X = Math.round((X0 + dx) * 2) / 2; Y = Math.max(-20, Math.round((Y0 + dy) * 2) / 2);
+            el.style.left = X + 'mm'; el.style.marginTop = `calc(24px + ${Y}mm)`;
+          };
+          const up = () => { d.removeEventListener('mousemove', mv); d.removeEventListener('mouseup', up); el.classList.remove('drag'); if (X !== X0 || Y !== Y0) persist({ ttdX: Math.round(X * 10) / 10, ttdY: Math.round(Y * 10) / 10 }); };
+          d.addEventListener('mousemove', mv); d.addEventListener('mouseup', up);
+        });
+        return;
+      }
+      el.classList.remove('mv');
+      el.title = ''; el.contentEditable = 'true'; el.focus();
+      if (el._in) return; el._in = 1;
       el.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(() => { const h = cleanTtd(el.innerHTML); if (h !== (t.ttd || '')) persist({ ttd: h }); }, 700); });
     };
     const reload = () => { api.set(docHtml(t)); api.sub(sub()); };
@@ -339,13 +364,15 @@
         $('#dvo-or').onchange = (e) => { persist({ orient: e.target.value }); reload(); };
         if (!ed) return;
         $('#dvo-tp').value = TTD_POS[t.ttdPos] ? t.ttdPos : 'kanan';
-        $('#dvo-tp').onchange = (e) => { persist({ ttdPos: e.target.value }); reload(); };
+        $('#dvo-tp').onchange = (e) => { persist({ ttdPos: e.target.value, ttdX: null, ttdY: null }); reload(); };
+        $('#dvo-al').value = TTD_AL.includes(t.ttdAlign) ? t.ttdAlign : 'center';
+        $('#dvo-al').onchange = (e) => { persist({ ttdAlign: e.target.value }); reload(); };
         const eb = $('#dvo-et'), rs = $('#dvo-rs');
         eb.onclick = () => {
           const d = $('#dv-if').contentDocument, el = d && d.querySelector('.ttd');
           if (editing && el) { clearTimeout(tmr); const h = cleanTtd(el.innerHTML); if (h !== (t.ttd || '')) persist({ ttd: h }); }
           editing = !editing; eb.innerHTML = editing ? `${EP.icon('check')} Selesai` : `${EP.icon('edit')} Edit teks TTD`; rs.style.display = editing ? '' : 'none';
-          if (editing) hook(); else if (el) el.removeAttribute('contenteditable');
+          if (!editing && el) el.removeAttribute('contenteditable'); hook();
         };
         rs.onclick = () => { clearTimeout(tmr); persist({ ttd: null }); reload(); };
       } });
@@ -732,7 +759,7 @@
       const grid = head.concat(rows.map((r) => r.map((x) => { const o = { v: x.v }; if (x.c > 1) o.c = x.c; if (isNumTxt(x.v)) o.n = 1; return o; })));
       const data = { judul: t.judul, foot: t.foot, footEdited: true, head: head.length, grid };
       if (Array.isArray(t.colW) && t.colW.length === t.ncol) data.colW = t.colW;
-      ['orient', 'ttd', 'ttdPos'].forEach((k) => { if (t[k]) data[k] = t[k]; });
+      ['orient', 'ttd', 'ttdPos', 'ttdAlign', 'ttdX', 'ttdY'].forEach((k) => { if (t[k]) data[k] = t[k]; });
       if (!rows.length) data.blank = { rows: Math.max(1, body.length), tpl: tplOf().map((x) => x.c || 1) };
       const { error } = await EP.sb.from(TB).update({ data, nrow: rows.length, ncol: t.ncol, judul: t.judul.join(' · ').slice(0, 500), updated_at: new Date().toISOString() }).eq('id', t.id);
       b.disabled = false;
