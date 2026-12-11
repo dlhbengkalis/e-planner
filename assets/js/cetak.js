@@ -227,7 +227,8 @@
   // Tombol Cetak di menu: jendela kanan berisi pilihan dokumen cetak sesuai menu (seperti menu Cetak)
   EP.cetakMenu = function (keys, P0, opt) {
     opt = opt || {};
-    const all = docList(), list = all.filter(([k]) => keys.includes(k)).sort((a, b) => keys.indexOf(a[0]) - keys.indexOf(b[0]));
+    const all = docList(), cust = keys.filter((k) => typeof k === 'object');
+    const list = cust.length ? cust.map((d, i) => ['c' + i, d]) : all.filter(([k]) => keys.includes(k)).sort((a, b) => keys.indexOf(a[0]) - keys.indexOf(b[0]));
     if (!list.length) return EP.toast('Belum ada dokumen cetak untuk menu ini.', true);
     if (!document.getElementById('ck-side-css')) {
       const cs = document.createElement('style'); cs.id = 'ck-side-css';
@@ -251,8 +252,8 @@
     document.querySelectorAll('.ck-side').forEach((x) => x.remove());
     const el = document.createElement('aside'); el.className = 'ck-side'; el.setAttribute('role', 'dialog');
     el.innerHTML = `<div class="ck-side-h">${EP.icon('print')}<h3>${esc(opt.title || 'Cetak')}</h3><button class="icon-btn" data-ck-x title="Tutup" aria-label="Tutup">✕</button></div>
-      <div class="ck-side-b">${list.map(([k, d], i) => `${!i || list[i - 1][1].group !== d.group ? `<div class="ck-side-g">${esc(d.group || 'Lainnya')}</div>` : ''}<button type="button" class="ck-side-i" data-ck="${k}"><span class="no">${all.findIndex((x) => x[0] === k) + 1}.</span><div style="flex:1;min-width:0"><b>${esc(d.label)}</b><span>${esc(d.ket || '')}</span></div>${EP.icon('eye')}</button>`).join('')}</div>
-      <div class="ck-side-f">Pilih dokumen untuk membuka pratinjau, lalu cetak / unduh PDF atau Excel.</div>`;
+      <div class="ck-side-b">${list.map(([k, d], i) => `${!i || list[i - 1][1].group !== d.group ? `<div class="ck-side-g">${esc(d.group || 'Lainnya')}</div>` : ''}<button type="button" class="ck-side-i" data-ck="${k}"><span class="no">${cust.length ? +k.slice(1) + 1 : all.findIndex((x) => x[0] === k) + 1}.</span><div style="flex:1;min-width:0"><b>${esc(d.label)}</b><span>${esc(d.ket || '')}</span></div>${EP.icon('print')}</button>`).join('')}</div>
+      <div class="ck-side-f">Klik nama dokumen yang ingin dicetak.</div>`;
     document.body.appendChild(el);
     const close = () => { el.remove(); document.removeEventListener('keydown', onKey); };
     const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.dv')) close(); };
@@ -261,9 +262,9 @@
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-ck]'); if (!b) return;
       el.querySelectorAll('.ck-side-i').forEach((x) => x.classList.toggle('on', x === b));
-      EP.cetakPreview(b.dataset.ck, P0, { side: true, ex: opt.ex || {} });
+      const ck = b.dataset.ck; if (cust.length) return cust[+ck.slice(1)].run();
+      EP.cetakPreview(ck, P0, { side: true, ex: opt.ex || {} });
     });
-    if (list.length === 1) el.querySelector('[data-ck]').click();
   };
 
   // Menu Cetak & Ekspor: satu baris per dokumen
