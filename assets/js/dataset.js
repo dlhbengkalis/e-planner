@@ -489,7 +489,7 @@
   .dti .dt-t td.x,.dti .dt-t th.x{background:none!important;box-shadow:none!important;width:26px;padding:0;text-align:center}
   .dti .dt-t td.g{color:#B6BDC9;cursor:grab;font-size:13px;letter-spacing:-2px}
   .dti .dt-t .icon-btn{color:#A6AFBD}.dti .dt-t .icon-btn:hover{color:#DC2626}
-  .dti-mode .dt-t th{background:#FFF7E0;box-shadow:inset 0 0 0 1px #F0C46B;border-radius:6px}
+  .dti-mode .dt-t th{text-transform:none;letter-spacing:0;font-size:12px;background:#FFF7E0;box-shadow:inset 0 0 0 1px #F0C46B;border-radius:6px}
   .dti-links{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 0}
   .dti-link{background:none;border:0;padding:0;font:inherit;font-size:13px;font-weight:600;color:var(--primary);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
   .dti-link svg{width:14px;height:14px}.dti-link:hover{text-decoration:underline}.dti-link.danger{color:#DC2626}
@@ -538,12 +538,12 @@
     // baris kosong yang susunannya tidak sejajar dengan kepala tabel disusun ulang
     body = body.map((r) => (r.every((x) => !x.v) ? tplOf() : r));
     if (!body.length) body = [tplOf()];
-    let edMode = false, dirty = false, jHide = [], curW = null;
+    let edMode = false, dirty = false, jHide = [], curW = null, curCol = null;
     const li = (D.list || []).find((x) => x.id === id) || {};
     const pn = document.createElement('div');
     pn.innerHTML = CSS + CSS_IN + `<div class="dti-top"><button class="btn sm" id="dt-x" title="Kembali ke daftar data">← Kembali</button><span class="crumb">Data › ${esc(li.grup || t.grup || '')}</span><span class="dti-yr" id="dt-yr"></span><div class="spacer" style="flex:1"></div>
             <span class="dti-st" id="dt-dirty"></span>
-            ${ed ? `<button class="btn primary sm" id="dt-sv">${EP.icon('check')} Simpan</button>` : ''}
+            ${ed ? `<button class="btn sm" id="dt-sv">${EP.icon('check')} Simpan</button>` : ''}
             <button class="btn sm" id="dt-pv">${EP.icon('eye')} Pratinjau</button><button class="btn sm" id="dt-xls">${EP.icon('download')} Ekspor</button>
             ${ed ? `<button class="btn sm danger" id="dt-del" style="color:#DC2626">${EP.icon('trash')} Hapus</button>` : ''}</div>
       <div class="dti">
@@ -585,7 +585,7 @@
         <hr class="dti-hr">
         ${edMode ? `<div class="muted" style="font-size:12px;margin:-6px 0 10px">Mode edit struktur: klik kepala kolom untuk mengubah teks, atau tambah/hapus kolom.</div>` : ''}
         <div class="dti-wrap"><table class="dt-t${cw ? ' fx' : ''}"${cw ? ` style="width:${cw.reduce((a, b) => a + b, 0) + (ed ? 26 + 34 : 0) + 6 * (t.ncol + (ed ? 3 : 1))}px"` : ''}>${cw ? `<colgroup>${ed ? '<col style="width:26px">' : ''}${cw.map((w) => `<col style="width:${w}px">`).join('')}${ed ? '<col style="width:34px">' : ''}</colgroup>` : ''}<thead>${head.map(th).join('')}</thead><tbody>${cw ? '' : `<tr class="dti-sz">${ed ? '<td class="x"></td>' : ''}${Array.from({ length: t.ncol }, (_, c) => `<td data-sz="${c}"></td>`).join('')}${ed ? '<td class="x"></td>' : ''}</tr>`}${body.map((row, i) => `<tr data-r="${i}"${ed ? ' draggable="true"' : ''}>${ed ? '<td class="x g" title="Seret untuk memindahkan baris">⋮⋮</td>' : ''}${row.map((x, j) => `<td data-j="${j}"${x.c > 1 ? ` colspan="${x.c}"` : ''}${isNumTxt(x.v) ? ' class="n"' : ''}${ed && row.length === tplL && ph[j] ? ` data-ph="${esc(ph[j])}"` : ''}${ce}>${esc(x.v)}</td>`).join('')}${ed ? `<td class="x"><button class="icon-btn" data-dr="${i}" title="Hapus baris">${EP.icon('trash')}</button></td>` : ''}</tr>`).join('')}</tbody></table></div>
-        <div class="dti-links">${ed ? `<button class="dti-link" id="dt-addr">${EP.icon('plus')} Tambah baris</button>${edMode ? `<button class="dti-link" id="dt-addc">${EP.icon('plus')} Tambah kolom</button><button class="dti-link danger" id="dt-delc">${EP.icon('trash')} Hapus kolom terakhir</button>` : ''}` : ''}<span class="sp"></span><span class="cnt">${body.length} baris</span>${ed ? `<label class="dti-tg" title="Ubah kepala kolom, catatan, tambah/hapus kolom"><span>Edit struktur tabel</span><input type="checkbox" id="dt-edt"${edMode ? ' checked' : ''}><i></i></label>` : ''}</div>
+        <div class="dti-links">${ed ? `<button class="dti-link" id="dt-addr">${EP.icon('plus')} Tambah baris</button>${edMode ? `<button class="dti-link" id="dt-addc">${EP.icon('plus')} Tambah kolom</button><button class="dti-link danger" id="dt-delc" title="Hapus kolom tempat kursor berada">${EP.icon('trash')} Hapus kolom</button>` : ''}` : ''}<span class="sp"></span><span class="cnt">${body.length} baris</span>${ed ? `<label class="dti-tg" title="Ubah kepala kolom, catatan, tambah/hapus kolom"><span>Edit struktur tabel</span><input type="checkbox" id="dt-edt"${edMode ? ' checked' : ''}><i></i></label>` : ''}</div>
         ${footOn ? `<hr class="dti-hr"><div class="dti-lbl">Catatan</div><div class="dt-foot"${ed ? ' contenteditable="true"' : ''}>${esc(t.foot.join('\n'))}</div>` : ''}`;
       if (!cw) { const m = [...pb.querySelectorAll('.dti-sz td[data-sz]')].map((x) => Math.max(40, Math.round(x.getBoundingClientRect().width))); if (m.length === t.ncol && m.every((w) => w > 0)) { t.colW = m; return paint(); } }
       let top = 0; pb.querySelectorAll('.dti-wrap thead tr').forEach((tr) => { tr.querySelectorAll('th').forEach((x) => (x.style.top = top + 'px')); top += tr.getBoundingClientRect().height + 6; });
@@ -603,6 +603,10 @@
     pn.querySelector('#dt-xls').onclick = () => exportXlsx(snap());
     if (!ed) return;
     pb.addEventListener('input', mark);
+    pb.addEventListener('focusin', (e) => {
+      const th = e.target.closest('th[data-h]'); if (th) { const [i, j] = th.dataset.h.split(',').map(Number); curCol = { s: j, n: (head[i][j] && head[i][j].c) || 1 }; return; }
+      const td = e.target.closest('td[data-j]'); if (!td) return; const r = body[+td.parentElement.dataset.r], j = +td.dataset.j; let c = 0; for (let i = 0; i < j; i++) c += r[i].c || 1; curCol = { s: c, n: r[j].c || 1 };
+    });
     pb.addEventListener('paste', (e) => { if (!e.target.closest('[contenteditable]')) return; e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
     pb.addEventListener('keydown', (e) => {
       const jl = e.target.closest('[data-jl]');
@@ -620,11 +624,21 @@
         body.forEach((row) => row.push({ v: '' })); t.ncol++; if (t.colW) t.colW.push(120); mark(); paint(); return;
       }
       if (e.target.closest('#dt-delc')) {
-        if (t.ncol <= 1) return; readBack();
-        const L = t.ncol - 1;
-        head.forEach((row) => { const x = row[L]; if (x) { if (x.c > 1) { x.c--; row.splice(L, 1); } else row.splice(L, 1); } else { let k = L - 1; while (k >= 0 && !row[k]) k--; if (k >= 0 && row[k].c > 1 && k + row[k].c - 1 >= L) row[k].c--; row.splice(L, 1); } });
-        body.forEach((row) => { const x = row[row.length - 1]; if (x.c > 1) x.c--; else row.pop(); });
-        t.ncol--; if (t.colW) t.colW.pop(); mark(); paint();
+        if (t.ncol <= 1) return EP.toast('Tabel minimal harus memiliki satu kolom.', true);
+        if (!curCol || curCol.s >= t.ncol) return EP.toast('Klik dulu sel atau kepala kolom yang ingin dihapus, lalu klik Hapus kolom.', true);
+        if (curCol.n >= t.ncol) return EP.toast('Tabel minimal harus memiliki satu kolom.', true);
+        readBack();
+        for (let q = 0; q < curCol.n; q++) { const L = curCol.s;
+        head.forEach((row) => {
+          const x = row[L];
+          if (x) { if (x.c > 1) { const y = Object.assign({}, x, { c: x.c - 1 }); if (y.c === 1) delete y.c; row[L + 1] = y; } row.splice(L, 1); return; }
+          let k = L - 1; while (k >= 0 && !row[k]) k--;
+          if (k >= 0 && (row[k].c || 1) > 1 && k + row[k].c - 1 >= L) { row[k].c--; if (row[k].c === 1) delete row[k].c; }
+          row.splice(L, 1);
+        });
+        body.forEach((row) => { let c = 0; for (let i = 0; i < row.length; i++) { const w = row[i].c || 1; if (L < c + w) { if (w > 1) { row[i].c = w - 1; if (row[i].c === 1) delete row[i].c; } else row.splice(i, 1); break; } c += w; } if (!row.length) row.push({ v: '' }); });
+        t.ncol--; if (t.colW) t.colW.splice(L, 1); }
+        curCol = null; mark(); paint();
       }
     });
     // seret baris isian
