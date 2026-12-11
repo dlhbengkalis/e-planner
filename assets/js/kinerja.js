@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const EP = window.EP, esc = EP.esc;
-  const K = { rows: [], sakip: [], ok: false, err: '' };
+  const K = { rows: [], sakip: [], lppd: [], ok: false, err: '' };
   const V = { y: null, sel: null, pk: null };
   const q = async (p) => { const { data, error } = await p; if (error) throw new Error(error.message); return data; };
 
@@ -13,7 +13,9 @@
     K.rows = await q(EP.sb.from('ep_iku').select('*').order('urutan').order('id'));
     const out = []; let from = 0;
     for (;;) { const r = await q(EP.sb.from('ep_sakip').select('tahun,node_id,ind_id,r').range(from, from + 999)); out.push(...r); if (r.length < 1000) break; from += 1000; }
-    K.sakip = out; K.ok = true; K.err = '';
+    K.sakip = out;
+    try { K.lppd = await q(EP.sb.from('ep_lppd').select('*')); } catch (e) { K.lppd = []; }
+    K.ok = true; K.err = '';
   }
   if (EP.load && !EP.load._kinerja) {
     const base = EP.load;
@@ -36,6 +38,7 @@
   // realisasi: isian IKU, bila kosong & komposit → dihitung dari komponennya (mis. IKLH)
   const realSrc = (k, y, depth = 0) => {
     const r = num((k.realisasi || {})[y]); if (r != null) return { v: r, src: 'IKU' };
+    const nv = (k.nilai || {})[y]; if (nv && num(nv.a) != null && num(nv.b)) return { v: Math.round((num(nv.a) / num(nv.b)) * 10000) / 100, src: 'Rumus' };
     const kp = k.komposit || {}, keys = Object.keys(kp); if (!keys.length || depth > 3) return { v: null, src: '' };
     let s = 0; for (const kd of keys) { const c = byKode(kd, y); const v = c && realSrc(c, y, depth + 1).v; if (v == null) return { v: null, src: '' }; s += v * num(kp[kd]); }
     return { v: Math.round(s * 100) / 100, src: 'Komposit' };
@@ -229,7 +232,7 @@
         <div class="kn-kpi" style="--c:#FDAB3D"><div class="l">Serapan anggaran OPD ${esc(y)}${pPer(y) ? ' (Renja-P)' : ''}</div><div class="v">${TP ? pf((TR / TP) * 100) : '-'}</div><div class="s">Rp ${rp(TR)} dari Rp ${rp(TP)}</div></div></div>`;
       let rows = '', last = null;
       let lastT = null;
-      R.forEach((k) => {
+      R.filter((k) => k.kategori !== 'IKK').forEach((k) => {
         const tj = k.kategori === 'IKK' ? 'Indikator Kinerja Kunci (IKK)' : k.jenis === 'tujuan' ? null : k.tujuan ? 'Tujuan: ' + k.tujuan : null;
         if (tj && tj !== lastT) { rows += `<tr class="grp tj"><td colspan="10">${esc(tj)}</td></tr>`; lastT = tj; last = null; }
         const g = k.jenis === 'tujuan' ? 'Tujuan: ' + k.sasaran : (k.kategori === 'IKK' ? 'Mendukung: ' : 'Sasaran: ') + k.sasaran;
@@ -243,7 +246,8 @@
           <button class="md-btn" id="kn-prt">${EP.icon('print')} Cetak</button>${ed ? `<button class="md-btn pri" id="kn-add">${EP.icon('plus')} IKU</button>` : ''}</div>
         <div class="sp-wrap" style="margin:0 20px 16px"><table class="sp-tbl kn-tbl"><thead><tr><th>Kode</th><th>Indikator Kinerja</th><th class="r">Target</th><th class="r">Realisasi</th><th class="r">Capaian</th><th class="c">Status</th><th class="c">Tren</th><th class="r">Std. Nasional</th><th></th></tr></thead>
           <tbody>${rows || '<tr><td colspan="9" class="re-empty">Belum ada IKU. Klik “+ IKU”.</td></tr>'}</tbody></table></div>
-        <p class="muted" style="font-size:12px;margin:-6px 20px 16px">Capaian = realisasi ÷ target × 100% (indikator “makin kecil makin baik”: target ÷ realisasi). Target kosong diambil dari indikator Cascading yang terhubung; anggaran dari Renja${pPer(y) ? '-P' : ''} dan realisasi dari menu Realisasi.</p></div>`;
+        <p class="muted" style="font-size:12px;margin:-6px 20px 16px">Capaian = realisasi ÷ target × 100% (indikator “makin kecil makin baik”: target ÷ realisasi). Target kosong diambil dari indikator Cascading yang terhubung; anggaran dari Renja${pPer(y) ? '-P' : ''} dan realisasi dari menu Realisasi.</p></div><div id="kn-ikk"></div>`;
+      if (EP.kinIkk) EP.kinIkk(main.querySelector('#kn-ikk'), y, ed, () => { draw(); if (V.sel) drawPanel(); }, (id) => { V.sel = id; drawPanel(); });
       main.querySelector('#kn-prt').onclick = () => EP.cetakPreview ? EP.cetakPreview('pengukuran') : null;
       const add = main.querySelector('#kn-add'); if (add) add.onclick = () => editIku(null);
       main.querySelector('tbody').addEventListener('click', (e) => { const a = e.target.closest('[data-an]'), b = e.target.closest('[data-ed]'); if (a) { V.sel = +a.dataset.an; drawPanel(); } if (b) editIku(K.rows.find((k) => k.id === +b.dataset.ed)); });
@@ -324,6 +328,9 @@
         <div class="grid3"><div class="field"><label>Kode</label><input class="input" id="ki-kd" value="${esc(b.kode)}"></div>
           <div class="field"><label>Jenis</label><select class="input" id="ki-j"><option value="sasaran"${b.jenis === 'sasaran' ? ' selected' : ''}>IKU Sasaran</option><option value="tujuan"${b.jenis === 'tujuan' ? ' selected' : ''}>Indikator Tujuan</option></select></div>
           <div class="field"><label>Arah (polaritas)</label><select class="input" id="ki-p"><option value="1">Makin besar makin baik</option><option value="-1"${b.polaritas < 0 ? ' selected' : ''}>Makin kecil makin baik</option></select></div></div>
+        <div class="grid3" id="ki-ikk"${b.kategori === 'IKK' ? '' : ' style="display:none"'}><div class="field"><label>Level IKK</label><select class="input" id="ki-lv"><option value="outcome">Outcome</option><option value="output"${b.ikk_level === 'output' ? ' selected' : ''}>Output</option></select></div>
+          <div class="field"><label>Induk (kode outcome)</label><input class="input" id="ki-in" value="${esc(b.induk || '')}" placeholder="mis. IKK.2"></div><div></div></div>
+        <div class="grid2" id="ki-ikk2"${b.kategori === 'IKK' ? '' : ' style="display:none"'}><div class="field"><label>Pembilang (a)</label><input class="input" id="ki-pb" value="${esc(b.pembilang || '')}"></div><div class="field"><label>Penyebut (b)</label><input class="input" id="ki-pn" value="${esc(b.penyebut || '')}"></div></div>
         <div class="field"><label>Sasaran strategis / tujuan</label><textarea class="input" id="ki-s" rows="2">${esc(b.sasaran || '')}</textarea></div>
         <div class="grid2"><div class="field"><label>Indikator kinerja</label><input class="input" id="ki-i" value="${esc(b.indikator || '')}"></div><div class="field"><label>Satuan</label><input class="input" id="ki-sat" value="${esc(b.satuan || '')}"></div></div>
         <div class="grid2"><div class="field"><label>Formulasi</label><input class="input" id="ki-f" value="${esc(b.formula || '')}"></div><div class="field"><label>Sumber data</label><input class="input" id="ki-src" value="${esc(b.sumber || '')}"></div></div>
@@ -336,6 +343,7 @@
       foot: `${!isNew ? '<button class="btn danger" id="ki-del" style="margin-right:auto">Hapus</button>' : ''}<button class="btn" data-close>Batal</button><button class="btn primary" id="ki-ok">Simpan</button>`,
       onMount: (m) => {
         const $ = (s) => m.el.querySelector(s);
+        $('#ki-kat').onchange = (e) => { const on = e.target.value === 'IKK'; $('#ki-ikk').style.display = on ? '' : 'none'; $('#ki-ikk2').style.display = on ? '' : 'none'; };
         $('#ki-all').onchange = (e) => { const s = $('#ki-subs'); s.style.opacity = e.target.checked ? '.45' : ''; s.style.pointerEvents = e.target.checked ? 'none' : ''; };
         $('#ki-ok').onclick = async () => {
           const bt = $('#ki-ok'); bt.disabled = true;
@@ -348,6 +356,7 @@
             const row = { kategori: $('#ki-kat').value, berlaku_dari: bd, berlaku_sampai: bs, rpjmd: $('#ki-rp').value.trim() || null, tujuan: $('#ki-tj').value.trim() || null, kode: $('#ki-kd').value.trim(), jenis: $('#ki-j').value, polaritas: +$('#ki-p').value, sasaran: $('#ki-s').value.trim(), indikator: $('#ki-i').value.trim(), satuan: $('#ki-sat').value.trim(),
               formula: $('#ki-f').value.trim() || null, sumber: $('#ki-src').value.trim() || null, ind_id: $('#ki-ind').value ? +$('#ki-ind').value : null, komposit: komp,
               sub_all: $('#ki-all').checked, sub_ids: [...m.el.querySelectorAll('#ki-subs input:checked')].map((i) => +i.value), target: g.target, realisasi: g.realisasi, standar: g.standar, updated_at: new Date().toISOString() };
+            if (row.kategori === 'IKK') Object.assign(row, { ikk_level: $('#ki-lv').value, induk: $('#ki-in').value.trim() || null, pembilang: $('#ki-pb').value.trim() || null, penyebut: $('#ki-pn').value.trim() || null });
             if (!row.indikator) throw new Error('Nama indikator wajib diisi.');
             if (isNew) { row.urutan = K.rows.length + 1; await q(EP.sb.from('ep_iku').insert(row)); } else await q(EP.sb.from('ep_iku').update(row).eq('id', b.id));
             m.close(); EP.toast('IKU/IKK tersimpan'); await loadK(); after && after();
@@ -370,7 +379,7 @@
   };
   function docPengukuran(y, auto) {
     const st = EP.state.settings || {};
-    const R = active(y);
+    const R = active(y).filter((k) => k.kategori !== 'IKK');
     const body = R.map((k, i) => { const c = cap(k, y), [s] = status(c), sn = num((k.standar || {})[y]); return `<tr><td class="c">${i + 1}</td><td>${esc(k.jenis === 'tujuan' ? 'Tujuan: ' + k.sasaran : k.sasaran)}</td><td>${esc(k.kode)} ${esc(k.indikator)}</td><td class="c">${esc(k.satuan)}</td><td class="r">${nf(tgt(k, y))}</td><td class="r">${nf(real(k, y))}</td><td class="r">${pf(c)}</td><td class="c">${s}</td><td class="r">${nf(sn)}</td></tr>`; }).join('');
     const eff = R.map((k) => { const sp = support(k, y), c = cap(k, y); return `<tr><td>${esc(k.kode)} ${esc(k.indikator)}</td><td class="r">${rp(sp.P)}</td><td class="r">${rp(sp.R)}</td><td class="r">${pf(sp.ser)}</td><td class="r">${pf(c)}</td><td class="r">${pf(sp.eff)}</td></tr>`; }).join('');
     const caps = R.filter((k) => k.jenis === 'sasaran' && k.kategori !== 'IKK').map((k) => cap(k, y)).filter((c) => c != null), avg = caps.length ? caps.reduce((a, c) => a + c, 0) / caps.length : null;
@@ -431,4 +440,5 @@
     draw();
   };
   EP.kinerjaReady = () => K.ok;
+  EP.kin = { K, q, num, nf, pf, rp, active, tgt, tgtSrc, real, realSrc, cap, status, predikat, lbl, bar, years, defYear, loadK, paguOf, reaRp, pPer, lastR, sakipOf, indOf, ikuForm };
 })();
