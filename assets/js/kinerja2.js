@@ -142,7 +142,7 @@
       html += `<tr>${lead()}<td>${s ? sasNo + '. ' + esc(k.sasaran) : ''}</td><td colspan="2">${i + 1}. ${esc(k.indikator)}</td><td></td><td class="r">${K.nf(t)}</td><td></td><td></td><td></td><td class="r">${K.nf(r)}</td><td class="r">${K.pf(c)}</td><td></td><td></td><td></td><td></td></tr>`;
     });
     const subs = new Set(subsY(y).map((n) => n.id));
-    const progs = EP.flat((n) => n.level === 'program').filter((p) => EP.flat((n) => n.level === 'subkegiatan' && subs.has(n.id)).some((n) => { let x = n.parent; while (x) { if (x === p) return true; x = x.parent; } return false; }));
+    const progs = EP.flat((n) => n.level === 'program').filter((p) => EP.flat((n) => n.level === 'subkegiatan' && subs.has(n.id)).some((n) => { let x = n.parent; while (x) { if (x === p) return true; x = x.parent; } return false; })).sort((a, b) => (/penunjang/i.test(b.nomenklatur || '') ? 1 : 0) - (/penunjang/i.test(a.nomenklatur || '') ? 1 : 0));
     const roman = (n) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][n] || n;
     const under = (p, lvl) => { const out = []; const w = (n) => n.children.forEach((c) => { if (c.level === lvl) out.push(c); else w(c); }); w(p); return out; };
     let kgNo = 0, sbNo = 0, TP = 0, TR = 0;
