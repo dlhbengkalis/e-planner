@@ -219,6 +219,7 @@ body:has(#nav a.active[data-path="rka"]) .sk-ed:hover{background:#DDD6FE!importa
 .lh-stage{position:absolute;inset:0}
 .lh-photo{position:absolute;left:14%;top:20%;width:32%;aspect-ratio:400/470;background:#fff;border-radius:22px;padding:10px;box-shadow:0 10px 30px rgba(80,70,140,.12)}
 .lh-photo img{width:100%;height:100%;display:block;border-radius:16px}
+.lh-tree{display:flex;flex-direction:column;padding:14px 14px 10px!important;box-sizing:border-box}.lt-h b{display:block;font-size:15px;font-weight:600}.lt-h small{font-size:12.5px;color:#7C6DD8}.lh-tree svg{flex:1;width:100%;margin-top:8px;background:#FAF9FE;border-radius:12px;padding:8px;box-sizing:border-box}
 .lh-card{position:absolute;background:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.9);border-radius:16px;box-shadow:0 10px 30px rgba(80,70,140,.10);backdrop-filter:blur(6px)}
 .lh-who{display:flex;align-items:center;gap:10px}.lh-who b{font-size:15px;font-weight:600;display:block}.lh-who small{display:block;font-size:13.5px;color:#7C6DD8}
 .av{width:38px;height:38px;border-radius:50%;background:#FDAB3D;color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;flex:none}.av.b{background:#A25DDC;border-radius:10px}
