@@ -29,6 +29,15 @@
     tr.g td{font-weight:700}tr.g2 td{background:#e9e9e9}tr.g3 td{background:#f4f4f4}tr{page-break-inside:avoid}thead{display:table-header-group}
     @media screen{body{background:#fff}}`;
   const wrap = (title, css, head, table, auto) => `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body>${head}${table}${auto ? '<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>' : ''}</body></html>`;
+  // TTD Kepala Dinas di bawah tabel (dari menu Pegawai, cadangan: Pengaturan)
+  EP.ttdKadis = (y, opt) => {
+    const P = (EP.state.pegawai || []).filter((p) => p.aktif !== false), s = settings(), o = opt || {};
+    const p = P.find((x) => /^(plt\.?\s*)?kepala dinas/i.test(x.jabatan || '')) || {};
+    const plt = /plt/i.test((p.jabatan || '') + ' ' + (p.ket || '')), nama = p.nama || s.kepala_nama || '', nip0 = String(p.nip || s.kepala_nip || '').replace(/\D/g, '');
+    const nip = nip0.length === 18 ? `${nip0.slice(0, 8)} ${nip0.slice(8, 14)} ${nip0.slice(14, 15)} ${nip0.slice(15)}` : nip0;
+    const inst = String(s.nama_instansi || 'Dinas Lingkungan Hidup').replace(/\s+Kabupaten.*$/i, '').toUpperCase();
+    return `<div class="ttd" style="margin:${o.mt || '22px'} 0 0 ${o.ml || '64%'};text-align:center;line-height:1.2;font-size:${o.fs || '10px'};page-break-inside:avoid">Bengkalis, ............................ ${esc(y)}<br>${plt ? 'Plt. ' : ''}KEPALA ${esc(inst)}<br>KABUPATEN BENGKALIS<div style="height:${o.gap || '52px'}"></div><b><u>${esc(nama)}</u></b><br>${esc(String(p.pangkat || '').toUpperCase())}<br>NIP. ${esc(nip)}</div>`;
+  };
   const perLbl = (y, P) => (P ? 'Renja-P ' : 'Renja ') + y;
 
   /* ---------- Renja Format 01 : (SF) Program dan Kegiatan Perangkat Daerah ---------- */
@@ -57,7 +66,7 @@
     const th = `<thead><tr><th colspan="5" rowspan="3">Kode</th><th colspan="4">Indikator Kinerja</th><th colspan="6">${P ? 'Rencana Perubahan' : 'Rencana'} Tahun ${esc(y)}</th><th rowspan="3">Catatan Penting</th><th colspan="2">Prakiraan Maju Rencana Tahun ${y2}</th></tr>
       <tr><th rowspan="2">Urusan / Bidang Urusan / Program / Kegiatan / Sub Kegiatan</th><th rowspan="2">Capaian Program</th><th rowspan="2">Keluaran Sub Kegiatan</th><th rowspan="2">Hasil Kegiatan</th><th rowspan="2">Lokasi Output Kegiatan</th><th colspan="3">Target Capaian Kinerja</th><th rowspan="2">Pagu Indikatif (Rp,)</th><th rowspan="2">Sumber Dana</th><th rowspan="2">Target Capaian Kinerja</th><th rowspan="2">Kebutuhan Dana/ Pagu Indikatif (Rp,)</th></tr>
       <tr><th>Program</th><th>Keluaran Sub Kegiatan</th><th>Hasil Kegiatan</th></tr></thead>`;
-    return { titles: ['(SF) Program dan Kegiatan Perangkat Daerah' + (P ? ' (Perubahan)' : ''), kab(), 'Tahun ' + y], html: wrap(perLbl(y, P) + ' Format 01', CSS('A3'), head, `<table>${th}<tbody>${rows}</tbody></table>`, auto) };
+    return { titles: ['(SF) Program dan Kegiatan Perangkat Daerah' + (P ? ' (Perubahan)' : ''), kab(), 'Tahun ' + y], html: wrap(perLbl(y, P) + ' Format 01', CSS('A3'), head, `<table>${th}<tbody>${rows}</tbody></table>` + EP.ttdKadis(y), auto) };
   }
 
   /* ---------- Renja Format 02 : Tabel 4.1 Program dan Kegiatan Perangkat Daerah ---------- */
@@ -81,7 +90,7 @@
     const head = titles.map((t) => `<h4>${esc(t)}</h4>`).join('') + `<div class="meta" style="font-weight:400">Perangkat Daerah : ${esc(s.nama_instansi || '')}</div>`;
     const th = `<thead><tr><th colspan="5" rowspan="2">Kode</th><th rowspan="2">Urusan/Bidang Urusan Pemerintahan Daerah dan Program Kegiatan</th><th rowspan="2">Indikator Kinerja Program/Kegiatan/ Sub Kegiatan</th><th colspan="3">${P ? 'Rencana Perubahan' : 'Rencana'} Tahun ${esc(y)}</th><th colspan="2">Prakiraan Maju Rencana Tahun ${y2}</th></tr>
       <tr><th>Target Capaian Kinerja</th><th>Kebutuhan Dana/ Pagu Indikatif</th><th>Catatan Penting</th><th>Target Capaian Kinerja</th><th>Kebutuhan Dana/ Pagu Indikatif</th></tr></thead>`;
-    return { titles, html: wrap(perLbl(y, P) + ' Format 02', CSS('A4'), head, `<table>${th}<tbody>${rows}</tbody></table>`, auto) };
+    return { titles, html: wrap(perLbl(y, P) + ' Format 02', CSS('A4'), head, `<table>${th}<tbody>${rows}</tbody></table>` + EP.ttdKadis(y), auto) };
   }
 
   /* ---------- Renja Tabel T-C.31 ---------- */
@@ -105,7 +114,7 @@
     const titles = ['TABEL T-C.31', `RUMUSAN RENCANA PROGRAM, KEGIATAN, DAN SUB KEGIATAN PERANGKAT DAERAH${P ? ' (PERUBAHAN)' : ''} TAHUN ${y} DAN PRAKIRAAN MAJU TAHUN ${y2}`, String(s.nama_instansi || '').toUpperCase(), String(s.nama_pemda || '').toUpperCase()].filter(Boolean);
     const th = `<thead><tr><th rowspan="2">Kode</th><th rowspan="2">Program / Kegiatan / Sub Kegiatan</th><th rowspan="2">Indikator Kinerja Program / Kegiatan / Sub Kegiatan</th><th rowspan="2">Lokasi</th><th colspan="3">${P ? 'Rencana Perubahan' : 'Rencana'} Tahun ${y}</th><th colspan="2">Prakiraan Maju Tahun ${y2}</th></tr>
       <tr><th>Target Capaian Kinerja</th><th>Kebutuhan Dana / Pagu Indikatif (Rp)</th><th>Sumber Dana</th><th>Target Capaian Kinerja</th><th>Kebutuhan Dana / Pagu Indikatif (Rp)</th></tr></thead>`;
-    return { titles, html: wrap(perLbl(y, P) + ' T-C.31', CSS('A3'), titles.map((t) => `<h4>${esc(t)}</h4>`).join(''), `<table>${th}<tbody>${rows}</tbody></table>`, auto) };
+    return { titles, html: wrap(perLbl(y, P) + ' T-C.31', CSS('A3'), titles.map((t) => `<h4>${esc(t)}</h4>`).join(''), `<table>${th}<tbody>${rows}</tbody></table>` + EP.ttdKadis(y), auto) };
   }
 
   /* ---------- Matriks cascading & Rencana Aksi ---------- */

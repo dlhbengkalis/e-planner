@@ -153,11 +153,11 @@
     const css = BASE('A4') + `body{font-size:6pt}.hd{text-align:center;font-weight:700;font-size:7.5pt;line-height:1.25;margin-bottom:12pt}.meta{font-size:6pt;line-height:1.7;margin-bottom:2pt}
       th,td{padding:2pt 3pt;line-height:1.3}th{font-weight:400;font-size:6pt}td.k{text-align:center;white-space:nowrap;padding:2pt 1.5pt}tr.g td{font-weight:700}`;
     const head = `<div class="hd">(SF) Program dan Kegiatan Perangkat Daerah<br>Kabupaten Bengkalis<br>Tahun ${esc(y)}</div><div class="meta">Unit Organisasi : ${esc(unitOrg())} ${esc(inst())}<br>Sub Unit Organisasi : ${esc(unitOrg())} ${esc(inst())}</div>`;
-    const W = [1.4, 1.6, 1.6, 2.2, 1.2, 8.6, 8.6, 8.6, 9, 4.8, 4.4, 4.4, 4.4, 6.8, 4.6, 4.4, 9.8, 6.8, 6.8];
+    const W = [1.4, 1.6, 1.6, 2.2, 2.6, 7.2, 8.6, 8.6, 9, 4.8, 4.4, 4.4, 4.4, 6.8, 4.6, 4.4, 9.8, 6.8, 6.8];
     const th = `<colgroup>${W.map((w) => `<col style="width:${w}%">`).join('')}</colgroup><thead><tr><th colspan="5" rowspan="3">Kode</th><th colspan="4">Indikator Kinerja</th><th colspan="6">Rencana Tahun ${esc(y)}</th><th rowspan="3">Catatan<br>Penting</th><th colspan="3">Prakiraan Maju Rencana Tahun ${esc(y2)}</th></tr>
       <tr><th rowspan="2">Urusan / Bidang Urusan /<br>Program / Kegiatan /<br>Sub Kegiatan</th><th rowspan="2">Capaian Program</th><th rowspan="2">Keluaran Sub Kegiatan</th><th rowspan="2">Hasil Kegiatan</th><th rowspan="2">Lokasi Output<br>Kegiatan</th><th colspan="3">Target Capaian Kinerja</th><th rowspan="2">Pagu Indikatif<br>(Rp,)</th><th rowspan="2">Sumber<br>Dana</th><th colspan="2">Target Capaian Kinerja</th><th rowspan="2">Kebutuhan Dana/<br>Pagu Indikatif<br>(Rp,)</th></tr>
       <tr><th>Program</th><th>Keluaran<br>Sub<br>Kegiatan</th><th>Hasil<br>Kegiatan</th><th>Tolok Ukur</th><th>Target</th></tr></thead>`;
-    return { titles: ['(SF) Program dan Kegiatan Perangkat Daerah', 'Kabupaten Bengkalis', 'Tahun ' + y], html: wrap('Matrik Renja ' + y, css, head + `<table style="table-layout:fixed">${th}<tbody>${rows}</tbody></table>`, auto) };
+    return { titles: ['(SF) Program dan Kegiatan Perangkat Daerah', 'Kabupaten Bengkalis', 'Tahun ' + y], html: wrap('Matrik Renja ' + y, css, head + `<table style="table-layout:fixed">${th}<tbody>${rows}</tbody></table>` + EP.ttdKadis(y, { fs: '6.5pt', gap: '40px' }), auto) };
   }
 
   /* ================= 3. MATRIK RENJA PERUBAHAN ================= */
@@ -191,13 +191,13 @@
     const css = BASE('A4') + `body{font-size:5.8pt;font-family:'Open Sans',Arial,sans-serif}.hd{text-align:center;font-weight:700;font-size:7.5pt;line-height:1.25;margin-bottom:12pt}.meta{font-size:5.8pt;font-weight:700;line-height:1.9;margin-bottom:2pt}
       th,td{padding:2.5pt 3pt;line-height:1.5;vertical-align:middle}th{font-size:5.8pt}td.k{text-align:center;white-space:nowrap;padding:2pt 1.5pt}tr.g td{font-weight:700}`;
     const head = `<div class="hd">PERUBAHAN PROGRAM DAN KEGIATAN PERANGKAT DAERAH<br>KABUPATEN BENGKALIS<br>TAHUN ${esc(y)}</div><div class="meta">Unit Organisasi : ${esc(unitOrg())} ${esc(inst())}<br>Sub Unit Organisasi : ${esc(unitOrg())} ${esc(inst())}</div>`;
-    const W = [1.2, 1.5, 1.5, 2.1, 1.4, 6.6, 7.2, 7.4, 7.4, 3.6, 3.4, 3.4, 4.2, 4.2, 3.8, 3.8, 6.6, 6.6, 6.6, 6.6, 5.6];
+    const W = [1.2, 1.5, 1.5, 2.1, 2.5, 5.5, 7.2, 7.4, 7.4, 3.6, 3.4, 3.4, 4.2, 4.2, 3.8, 3.8, 6.6, 6.6, 6.6, 6.6, 5.6];
     const th = `<colgroup>${W.map((w) => `<col style="width:${w}%">`).join('')}</colgroup><thead>
       <tr><th colspan="5" rowspan="4">Kode</th><th rowspan="4">Urusan / Program /<br>Kegiatan / Sub Kegiatan</th><th colspan="3">Indikator Kinerja</th><th colspan="11">Rencana Tahun ${esc(y)}</th><th rowspan="4">Catatan<br>Penting</th></tr>
       <tr><th rowspan="3">Capaian Program</th><th rowspan="3">Keluaran Sub Kegiatan</th><th rowspan="3">Hasil Kegiatan</th><th rowspan="3">Lokasi<br>Output<br>Kegiatan</th><th colspan="6">Target Capaian Kinerja</th><th colspan="4">Pagu Indikatif (Rp,)</th></tr>
       <tr><th colspan="2">Program</th><th colspan="2">Keluaran Sub Kegiatan</th><th colspan="2">Hasil Kegiatan</th><th rowspan="2">Pagu Sebelum<br>Perubahan<br>(RENJA)</th><th rowspan="2">Pagu Sebelum<br>Perubahan<br>(DPA)</th><th rowspan="2">Pagu Setelah<br>Perubahan</th><th rowspan="2">Selisih Pagu<br>DPA-SKPD</th></tr>
       <tr><th>Sebelum</th><th>Sesudah</th><th>Sebelum</th><th>Sesudah</th><th>Sebelum</th><th>Sesudah</th></tr></thead>`;
-    return { titles: ['PERUBAHAN PROGRAM DAN KEGIATAN PERANGKAT DAERAH', 'KABUPATEN BENGKALIS', 'TAHUN ' + y], html: wrap('Matrik Renja Perubahan ' + y, css, head + `<table style="table-layout:fixed">${th}<tbody>${rows}</tbody></table>`, auto) };
+    return { titles: ['PERUBAHAN PROGRAM DAN KEGIATAN PERANGKAT DAERAH', 'KABUPATEN BENGKALIS', 'TAHUN ' + y], html: wrap('Matrik Renja Perubahan ' + y, css, head + `<table style="table-layout:fixed">${th}<tbody>${rows}</tbody></table>` + EP.ttdKadis(y, { fs: '6.5pt', gap: '40px' }), auto) };
   }
 
   /* ================= 4. RENCANA AKSI KINERJA ================= */
