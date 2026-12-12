@@ -304,7 +304,7 @@
     const bp = E0.bappeda || {};
     const fNip = (v) => { const d = String(v || '').replace(/\D/g, ''); return d.length === 18 ? `${d.slice(0, 8)} ${d.slice(8, 14)} ${d.slice(14, 15)} ${d.slice(15)}` : String(v || ''); };
     const sig = (lbl, jab, nmx, pk, nip, w) => `<div class="sig" style="width:${w}"><b>${lbl},</b><br>Bengkalis,&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;${bulan}&nbsp;-&nbsp;${esc(tyear)}<br><div class="jb"><b>${jab}</b></div><div class="g"></div><b><u>${esc(nmx || '')}</u></b><br>${esc(pk || '')}<br>NIP. ${esc(fNip(nip))}</div>`;
-    const css = `@page{size:14in 8.5in;margin:.45in .3in .35in .3in;@top-right{content:"Hal " counter(page) " dari " counter(pages);font:6pt Arial,sans-serif;color:#000}}
+    const css = `@page{size:legal landscape;margin:9mm 8mm 9mm 8mm;@top-right{content:"Hal " counter(page) " dari " counter(pages);font:6pt Arial,sans-serif;color:#000}}
       *{box-sizing:border-box;font-style:normal!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;color:#000;font-family:'Arial Narrow','Liberation Sans Narrow',Arial,sans-serif;font-size:5.6pt}
       .hd{text-align:center;font-family:'Franklin Gothic Medium','Franklin Gothic Book',Arial,sans-serif;font-weight:700;font-size:7pt;line-height:1.9}.hd img{width:40pt;display:block;margin:0 auto 10pt}
       .sp{font-size:6.2pt;margin:12pt 0 14pt}
@@ -316,7 +316,7 @@
       td.c{text-align:center}td.k{text-align:center;white-space:nowrap}td.r{text-align:right;white-space:nowrap}td.kd{white-space:nowrap}td.tx{min-width:23mm}
       tr.pr td:nth-child(4){font-weight:700}tr.pr td.r{font-weight:700}
       tr.sm td,tr.op td{background:#D9D9D9;border:.6pt solid #000;font-weight:700;text-align:center;vertical-align:middle;white-space:nowrap}td.lb{text-align:right!important}
-      tr.pd td.pc{font-size:5pt;line-height:1.2;white-space:normal}
+      tr.pd td.pc{color:#000;font-size:5pt;line-height:1.2;white-space:normal}
       tr.nr td{border-left:0;border-right:0;border-top:.6pt solid #000;border-bottom:.6pt solid #000;padding:4pt 3pt}tr.nr td.nl{border-left:.6pt solid #000}tr.nr td.nv{border-right:.6pt solid #000}tr.nr td.nc{text-align:center}
       .note{margin-top:6pt;font-size:5.6pt}.ttd{page-break-inside:avoid;break-inside:avoid}.sigs{display:flex;margin-top:-2pt}.sig{font-size:5.8pt;line-height:1.55}.sig .g{height:30pt}.sig .jb{min-height:18pt}
       @media screen{body{padding:14px;background:#fff}}`;

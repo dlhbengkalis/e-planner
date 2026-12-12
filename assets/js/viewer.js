@@ -43,7 +43,7 @@
     up: SVG('<path d="M18 15l-6-6-6 6"/>'), down: SVG('<path d="M6 9l6 6 6-6"/>'),
     zin: SVG('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/>'), zout: SVG('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6"/>')
   };
-  const PAPER = { A4: [210, 297], A3: [297, 420], F4: [215, 330], LETTER: [216, 279] };
+  const PAPER = { A4: [210, 297], A3: [297, 420], F4: [215, 330], LETTER: [216, 279], LEGAL: [216, 356] };
   // ukuran halaman dari aturan @page pada dokumen
   const pageOf = (html) => {
     const m = String(html).match(/@page\s*\{[^}]*size\s*:\s*([A-Za-z0-9]+)?\s*(landscape|portrait)?/i);
