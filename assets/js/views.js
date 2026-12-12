@@ -556,7 +556,9 @@
         <table><thead><tr><th>Level</th><th>Kode</th><th>Uraian / Pernyataan Kinerja</th><th>Indikator</th><th>Satuan</th><th>Target ${y}</th><th>Pagu ${y} (Rp)</th><th>Penanggung Jawab</th></tr></thead><tbody>
         ${EP.flat().map((n) => { const ii = n.inds.length ? n.inds : [null]; return ii.map((i, k) => `<tr>${k === 0 ? `<td rowspan="${ii.length}">${EP.LEVEL_LABEL[n.level]}</td><td rowspan="${ii.length}">${esc(n.kode || '')}</td><td rowspan="${ii.length}" style="padding-left:${6 + n.depth * 8}px"><b>${esc(EP.title(n))}</b>${EP.hasNomenklatur(n.level) && n.nomenklatur ? `<br><i>${esc(n.kinerja)}</i>` : ''}</td>` : ''}<td>${i ? esc(i.nama) : '–'}</td><td>${i ? esc(i.satuan || '') : ''}</td><td style="text-align:right">${i ? esc((i.targets && i.targets[y]) || '–') : ''}</td>${k === 0 ? `<td rowspan="${ii.length}" style="text-align:right">${EP.noPagu(n.level) ? '' : Math.round(n.paguTotal[y] || 0).toLocaleString('id-ID')}</td><td rowspan="${ii.length}">${esc(n.pj || '').replace(/\n/g, '<br>')}</td>` : ''}</tr>`).join(''); }).join('')}
         </tbody></table>`;
-      setTimeout(() => { window.print(); setTimeout(() => (pa.innerHTML = ''), 1000); }, 50);
+      const html = `<!doctype html><html><head><meta charset="utf-8"><title>Matriks Cascading Kinerja ${y}</title><style>@page{size:A3 landscape;margin:10mm}body{font-family:Arial,Helvetica,sans-serif;font-size:9px;color:#000;margin:0}h2{font-size:13px;margin:0 0 4px}.meta{margin-bottom:8px}table{border-collapse:collapse;width:100%}th,td{border:.5px solid #000;padding:3px 4px;vertical-align:top}th{background:#EEE}thead{display:table-header-group}tr{page-break-inside:avoid}</style></head><body>${pa.innerHTML}</body></html>`;
+      pa.innerHTML = '';
+      if (EP.docViewer) EP.docViewer({ title: 'Matriks Cascading Kinerja ' + y, render: () => html, fileName: () => 'Matriks Cascading Kinerja ' + y, onXls: (d, raw, name) => EP.htmlToXlsx && EP.htmlToXlsx(raw, name) });
     };
     const needTree = (fn) => async () => {
       if (!EP.tree.layer) { EP.toast('Buka menu Pohon Kinerja sekali dulu, lalu ekspor dari sini atau dari toolbar pohon.'); location.hash = '#/pohon'; return; }

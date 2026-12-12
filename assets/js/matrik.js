@@ -142,6 +142,7 @@
       ${auto ? '<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>' : ''}</body></html>`;
   };
   function printIt() {
+    if (EP.docViewer) return EP.docViewer({ title: 'Matrik Renstra', render: () => EP.renstraDoc(false), fileName: () => 'Matrik Renstra', onXls: (d, raw, name) => EP.htmlToXlsx && EP.htmlToXlsx(raw, name) });
     const w = window.open('', '_blank'); if (!w) return EP.toast('Pop-up diblokir browser.', true);
     w.document.write(EP.renstraDoc(true)); w.document.close();
   }

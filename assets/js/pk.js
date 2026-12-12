@@ -129,7 +129,8 @@
     return cover + lamp;
   };
   const docHtml = (pks, y, auto) => `<!doctype html><html><head><meta charset="utf-8"><title>Perjanjian Kinerja ${esc(y)}</title><style>${CSS}</style></head><body>${pks.map((p) => EP.pkPagesHtml(p, y)).join('')}<script>(function(){var P=96/72,lim=(782-160)*P;function fit(){document.querySelectorAll('.c2').forEach(function(c){c.style.transform='';var pr=c.querySelector('.pr'),sg=c.querySelector('.sg2');if(c.scrollHeight>lim){if(pr)pr.style.marginTop='16pt';if(sg)sg.style.marginTop='12pt';}if(c.scrollHeight>lim){var k=lim/c.scrollHeight;c.style.transformOrigin='top center';c.style.transform='scale('+k+')';}});}window.onload=function(){fit();${auto ? 'setTimeout(function(){window.print()},400);' : ''}};})();<\/script></body></html>`;
-  const printPks = (pks, y) => { const w = window.open('', '_blank'); if (!w) return EP.toast('Pop-up diblokir browser.', true); w.document.write(docHtml(pks, y, true)); w.document.close(); };
+  // cetak lewat penampil pratinjau (cetak/PDF/Excel sama dengan pratinjau)
+  const printPks = (pks, y) => (pks.length === 1 ? previewPk(pks[0], y) : EP.docViewer({ title: 'Perjanjian Kinerja ' + y, sub: pks.length + ' dokumen', render: () => docHtml(pks, y, false), fileName: () => 'Perjanjian Kinerja Tahun ' + y, onXls: (d, raw, name) => EP.htmlToXlsx && EP.htmlToXlsx(raw, name) }));
   const previewPk = (pk, y) => EP.docViewer({ title: 'Perjanjian Kinerja — ' + (who(pk, 'p1').jabatan || ''), sub: 'Tahun ' + y + ' · ' + (who(pk, 'p1').nama || ''), render: () => docHtml([pk], y, false), fileName: () => `PK ${String(who(pk, 'p1').jabatan || '').trim()} Tahun ${y}`.replace(/\s+/g, ' '), onXls: (d, raw, name) => EP.htmlToXlsx && EP.htmlToXlsx(raw, name) });
 
   /* ---------- Menu PK ---------- */
