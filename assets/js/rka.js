@@ -283,6 +283,119 @@
     XLSX.writeFile(wb, `${judul}_${y}${ver ? '_' + ver.replace(/\W+/g, '') : ''}_${subs.length === 1 ? subs[0].kode + '_' : ''}${EP.stamp()}.xlsx`);
   }
 
+  /* ---------- Rekap RKA: Resume, Rekap Program/Kegiatan, Rekap Rekening (format Rekap RKA SKPD) ---------- */
+  const mkSnap = (subs, reks, tot) => {
+    const rs = new Map(); reks.forEach((r) => (rs.get(r.sub_id) || rs.set(r.sub_id, []).get(r.sub_id)).push(r));
+    const m = new Map();
+    subs.forEach((s) => { const rk = new Map(); (rs.get(s.id) || []).forEach((r) => { const o = rk.get(r.kode) || { kode: r.kode, uraian: r.uraian, pagu: 0 }; o.pagu += tot.get(r.id) || 0; rk.set(r.kode, o); }); m.set(s.kode, { s, pagu: [...rk.values()].reduce((a, r) => a + r.pagu, 0), reks: rk }); });
+    return m;
+  };
+  const sumTot = (items) => { const t = new Map(); items.forEach((i) => t.set(i.rek_id, (t.get(i.rek_id) || 0) + (+i.total || 0))); return t; };
+  async function fetchSnap(p) {
+    const subs = await pageAll(() => EP.sb.from('ep_rka_sub').select('*').eq('tahun', +p.t).eq('versi', p.v).order('id'));
+    const ids = subs.map((s) => s.id), reks = ids.length ? await pageAll(() => EP.sb.from('ep_rka_rek').select('*').in('sub_id', ids).order('id')) : [], rids = reks.map((r) => r.id), items = [];
+    for (let i = 0; i < rids.length; i += 150) items.push(...await pageAll(() => EP.sb.from('ep_rka_item').select('rek_id,total').in('rek_id', rids.slice(i, i + 150)).order('id')));
+    return mkSnap(subs, reks, sumTot(items));
+  }
+  // klasifikasi Resume berdasarkan kode/nama rekening (perkiraan; periksa terhadap resume resmi)
+  const RES = [['pns', 'Belanja Gaji dan Tunjangan PNS'], ['pw', 'Belanja Gaji PPPK Penuh Waktu'], ['pt', 'Belanja Gaji PPPK Paruh Waktu'], ['out', 'Belanja Gaji Tenaga Outsourcing'], ['bbm', 'Belanja BBM dan Pemeliharaan Kendaraan'], ['sek', 'Belanja Kesekretariatan'], ['prg', 'Belanja Program dan Kegiatan']];
+  const resKey = (s, r) => {
+    const u = String(r.uraian || ''), k = String(r.kode || ''), sn = String(s.nama || '');
+    if (/PPPK PW|Paruh Waktu/i.test(u)) return 'pt';
+    if (/PPPK/i.test(u) && /^5\.1\.01/.test(k)) return 'pw';
+    if (/^5\.1\.01/.test(k) || /Gaji dan Tunjangan ASN/i.test(sn)) return 'pns';
+    if (/^5\.1\.02\.02\.001/.test(k) && /Jasa Tenaga (Administrasi|Kebersihan|Keamanan|Supir|Teknisi|Laboratorium)/i.test(u)) return 'out';
+    if (/Kendaraan/i.test(sn) || /Bahan Bakar|BBM/i.test(u)) return 'bbm';
+    return /^2\.11\.01\./.test(s.kode) ? 'sek' : 'prg';
+  };
+  const rkCss = (land) => `@page{size:A4 ${land ? 'landscape' : 'portrait'};margin:12mm}body{font-family:Arial,Helvetica,sans-serif;font-size:9px;color:#000;margin:0}
+    table{border-collapse:collapse;width:100%}.hd td{border:1px solid #000;padding:5px;font-size:10px;text-align:center}.inf td{padding:2px 3px;vertical-align:top;font-size:9px}h5{text-align:center;font-size:10px;margin:8px 0 6px}
+    .bd th,.bd td{border:1px solid #000;padding:3px 4px;vertical-align:top}.bd th{text-align:center;font-weight:700;vertical-align:middle;background:#fff}.bd tr.no td{text-align:center;font-size:8px}
+    .r{text-align:right;white-space:nowrap}.c{text-align:center}.bd tr.b td{font-weight:700}.bd tr{page-break-inside:avoid}.ttd{margin:18px 0 0 62%;text-align:left;line-height:1.15;page-break-inside:avoid}`;
+  const rkHead = (y, ver, formulir) => { const st = EP.state.settings || {}; return `<table class="hd"><tr><td><b>RENCANA KERJA DAN ANGGARAN<br>SATUAN KERJA PERANGKAT DAERAH</b><br>${esc(st.nama_pemda || 'Pemerintah Kabupaten Bengkalis')} Tahun Anggaran ${isPer(ver) ? 'Perubahan ' : ''}${esc(y)}</td><td style="width:22%"><b>Formulir<br>${formulir}</b></td></tr></table>
+      <table class="inf"><tr><td style="width:10%">Organisasi</td><td style="width:2%">:</td><td>${esc(ORG.org)}</td></tr></table>`; };
+  const rkTtd = (y) => { const st = EP.state.settings || {}; return `<div class="ttd">Bengkalis, ............................ ${esc(y)}<br>KEPALA ${esc(String(st.nama_instansi || 'Dinas Lingkungan Hidup').toUpperCase())}<br>${esc(String(st.nama_pemda || 'Kabupaten Bengkalis').replace(/^Pemerintah\s+/i, '').toUpperCase())}<br><br><br><br><b><u>${esc(st.kepala_nama || '')}</u></b><br>${st.kepala_nip ? 'NIP. ' + esc(st.kepala_nip) : ''}</div>`; };
+  const dif = (a, b) => f2((a || 0) - (b || 0));
+  function rekapDoc(fmt, A, B, y, ver) {
+    const two = !!B, lblA = two ? 'Pagu APBDP<br>Perubahan<br>Tahun ' + y : 'Pagu Anggaran<br>Tahun ' + y, lblB = 'Pagu APBD<br>Pergeseran<br>Tahun ' + y;
+    const keys = [...new Set([...(B ? B.keys() : []), ...A.keys()])].sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+    const va = (k) => (A.get(k) ? A.get(k).pagu : 0), vb = (k) => (B && B.get(k) ? B.get(k).pagu : 0), sx = (k) => (A.get(k) || B.get(k)).s;
+    let body = '', cols = 0, land = true, title = 'REKAPITULASI ANGGARAN BELANJA BERDASARKAN PROGRAM DAN KEGIATAN', frm = 'Rekap RKA SKPD';
+    const nums = (a, b) => (two ? `<td class="r">${f2(b)}</td>` : '') + `<td class="r">${f2(a)}</td>` + (two ? `<td class="r">${dif(a, b)}</td>` : '');
+    if (fmt === 'resume') {
+      land = false; title = 'REKAPITULASI RKA-SKPD ' + (isPer(ver) ? 'APBD PERUBAHAN ' : 'APBD ') + 'TAHUN ANGGARAN ' + y; cols = two ? 6 : 4;
+      const ca = new Map(RES.map(([k]) => [k, 0])), cb = new Map(ca);
+      keys.forEach((k) => { [[A, ca], [B, cb]].forEach(([S, C]) => { const e = S && S.get(k); if (e) e.reks.forEach((r) => { const c = resKey(e.s, r); C.set(c, C.get(c) + r.pagu); }); }); });
+      const ta = keys.reduce((a, k) => a + va(k), 0), tb = keys.reduce((a, k) => a + vb(k), 0);
+      body = `<tr class="b"><td class="c">1</td><td colspan="2">PAGU KESELURUHAN</td>${nums(ta, tb)}${two ? '<td></td>' : ''}</tr><tr><td></td><td colspan="${two ? 6 : 4}"> Terdiri dari :</td></tr>` +
+        RES.map(([k, n], i) => { const a = ca.get(k), b = cb.get(k); return `<tr><td></td><td class="c" style="width:4%">${'abcdefg'[i]})</td><td>${n}</td>${nums(a, b)}${two ? `<td class="c">${a === b ? '' : a > b ? '( + )' : '( - )'}</td>` : ''}</tr>`; }).join('');
+      body = `<table class="bd"><thead><tr><th rowspan="2" style="width:5%">NO.</th><th rowspan="2" colspan="2">URAIAN</th>${two ? `<th>PAGU APBD</th>` : ''}<th>${two ? 'PAGU APBD-P' : 'PAGU'}</th>${two ? '<th rowspan="2">Bertambah /<br>Berkurang</th><th rowspan="2" style="width:7%">KET.</th>' : ''}</tr><tr>${two ? `<th>TAHUN ${y}</th>` : ''}<th>TAHUN ${y}</th></tr></thead><tbody>${body}</tbody></table>`;
+      return `<!doctype html><html><head><meta charset="utf-8"><title>Resume RKA</title><style>${rkCss(false)}</style></head><body><section class="pg">${rkHead(y, ver, 'Rekap RKA SKPD')}<h5>${title}</h5>${body}${rkTtd(y)}</section></body></html>`;
+    }
+    if (fmt === 'rek') {
+      land = false; title = 'REKAPITULASI ANGGARAN BELANJA BERDASARKAN PROGRAM DAN KEGIATAN'; frm = 'REKAP RKA-SKPD';
+      let ta = 0, tb = 0;
+      keys.forEach((k) => {
+        const a = A.get(k), b = B && B.get(k), s = (a || b).s; ta += va(k); tb += vb(k);
+        body += `<tr class="b"><td>${esc(k)}</td><td>${esc(s.nama || '')}</td>${nums(va(k), vb(k))}</tr>`;
+        [...new Set([...(b ? b.reks.keys() : []), ...(a ? a.reks.keys() : [])])].sort((x, z) => x.localeCompare(z, 'id', { numeric: true })).forEach((rk) => {
+          const ra = a && a.reks.get(rk), rb = b && b.reks.get(rk); body += `<tr><td>${esc(rk)}</td><td>${esc((ra || rb).uraian || '')}</td>${nums(ra ? ra.pagu : 0, rb ? rb.pagu : 0)}</tr>`;
+        });
+        body += '<tr><td colspan="' + (two ? 5 : 3) + '" style="border:0;height:5px"></td></tr>';
+      });
+      body += `<tr class="b"><td colspan="2" class="c">JUMLAH KESELURUHAN</td>${nums(ta, tb)}</tr>`;
+      return `<!doctype html><html><head><meta charset="utf-8"><title>Rekap Rekening RKA</title><style>${rkCss(false)}</style></head><body><section class="pg">${rkHead(y, ver, frm)}<h5>${title}</h5>
+        <table class="bd"><thead><tr><th style="width:20%">Kode Rekening<br>Sub Kegiatan/<br>Sub Rincian Belanja</th><th>Uraian</th>${two ? '<th style="width:15%">Sebelum<br>Perubahan<br>(Rp)</th>' : ''}<th style="width:15%">${two ? 'Sesudah<br>Perubahan<br>(Rp)' : 'Pagu<br>(Rp)'}</th>${two ? '<th style="width:14%">Bertambah /<br>(Berkurang)<br>(Rp)</th>' : ''}</tr>
+        <tr class="no"><td>1</td><td>2</td>${two ? '<td>3</td><td>4</td><td>5</td>' : '<td>3</td>'}</tr></thead><tbody>${body}</tbody></table>${rkTtd(y)}</section></body></html>`;
+    }
+    // Rekap Program / Kegiatan / Sub Kegiatan
+    const P = new Map(), KG = new Map();
+    keys.forEach((k) => { const s = sx(k), sg = k.split('.'), pk = sg.slice(0, 3).join('.'), kk = sg.slice(0, 5).join('.');
+      const p = P.get(pk) || P.set(pk, { k: pk, nama: s.program_nama, a: 0, b: 0, kg: [] }).get(pk); p.a += va(k); p.b += vb(k);
+      let g = KG.get(kk); if (!g) { g = { k: kk, nama: s.kegiatan_nama, a: 0, b: 0, subs: [], p }; KG.set(kk, g); p.kg.push(g); } g.a += va(k); g.b += vb(k); g.subs.push(k); });
+    const tA = keys.reduce((a, k) => a + va(k), 0), tB = keys.reduce((a, k) => a + vb(k), 0), nc = two ? 3 : 1;
+    const cd = (c) => ['', '', '', '', ''].map((_, i) => `<td class="c">${esc(c[i] || '')}</td>`).join('');
+    const rw = (c, nm, ind, tg, a, b, cls) => `<tr class="${cls || ''}">${cd(c)}<td>${nm}</td><td>${ind}</td><td class="c">${tg}</td>${nums(a, b)}<td></td></tr>`;
+    body = `<tr class="b"><td class="c">2</td><td colspan="4"></td><td>URUSAN PEMERINTAHAN WAJIB YANG TIDAK BERKAITAN DENGAN PELAYANAN DASAR</td><td></td><td></td>${nums(tA, tB)}<td></td></tr>` + rw(['2', '11'], 'URUSAN PEMERINTAHAN BIDANG<br>LINGKUNGAN HIDUP', '', '', tA, tB, 'b');
+    [...P.values()].sort((a, b) => a.k.localeCompare(b.k, 'id', { numeric: true })).forEach((p) => {
+      const pg = p.k.split('.'); body += rw(pg.slice(0, 3), esc(String(p.nama || '').toUpperCase()), '', '', p.a, p.b, 'b');
+      p.kg.sort((a, b) => a.k.localeCompare(b.k, 'id', { numeric: true })).forEach((g) => {
+        const kg = g.k.split('.'); body += rw([kg[0], kg[1], kg[2], kg[3] + '.' + kg[4]], esc(g.nama || ''), '', '', g.a, g.b, 'b');
+        g.subs.forEach((k) => { const s = sx(k), m = s.meta || {}, sg = k.split('.'); body += rw([sg[0], sg[1], sg[2], sg[3] + '.' + sg[4], sg[5]], esc(s.nama || ''), esc(m.Keluaran || ''), esc(m['Keluaran Target'] || ''), va(k), vb(k)); });
+      });
+    });
+    return `<!doctype html><html><head><meta charset="utf-8"><title>Rekap RKA</title><style>${rkCss(true)}</style></head><body><section class="pg">${rkHead(y, ver, 'Rekap RKA SKPD')}<h5>${title}</h5>
+      <table class="bd"><thead><tr><th colspan="5" rowspan="2" style="width:11%">Kode</th><th rowspan="2">Uraian</th><th rowspan="2" style="width:17%">Indikator<br>Kinerja</th><th rowspan="2" style="width:8%">Target<br>Kinerja</th><th colspan="${nc}">Pagu Anggaran</th><th rowspan="2" style="width:8%">Keterangan</th></tr>
+      <tr>${two ? `<th style="width:11%">${lblB}</th>` : ''}<th style="width:11%">${lblA}</th>${two ? '<th style="width:10%">Bertambah /<br>Berkurang</th>' : ''}</tr></thead><tbody>${body}</tbody></table>${rkTtd(y)}</section></body></html>`;
+  }
+  EP.rekapDoc = rekapDoc; EP.rekapSnap = mkSnap;
+  function openRekap(per) {
+    const L = perList(), K = (p) => p.t + '|' + p.v, isP = (v) => isPer(v), base = L.find((p) => p.t === per.t && !p.v), pv = L.find((p) => p.t === per.t && isP(p.v));
+    const st = { f: 'prog', a: K(isP(per.v) ? per : pv || per), b: isP(per.v) ? (base ? K(base) : '') : pv ? K(per) : '' }, cache = new Map();
+    const snapD = () => mkSnap(D.subs, D.reks, sumTot(D.items));
+    const snapOf = async (key) => { if (!key) return null; if (cache.has(key)) return cache.get(key); const [t, ...vr] = key.split('|'); const sn = key === D.y ? snapD() : await fetchSnap({ t, v: vr.join('|') }); cache.set(key, sn); return sn; };
+    const opt = (sel, none) => (none ? '<option value="">— tanpa pembanding —</option>' : '') + L.map((p) => `<option value="${esc(K(p))}"${K(p) === sel ? ' selected' : ''}>${esc(perLbl(p))}</option>`).join('');
+    const FM = { resume: 'Resume', prog: 'Rekap Program/Kegiatan', rek: 'Rekap Rekening' };
+    const ctl = `<label>Format <select id="rp-f">${Object.entries(FM).map(([k, n]) => `<option value="${k}"${k === st.f ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label>Sesudah <select id="rp-a">${opt(st.a)}</select></label><label>Sebelum <select id="rp-b">${opt(st.b, true)}</select></label>`;
+    const build2 = async () => { const [A, B] = await Promise.all([snapOf(st.a), snapOf(st.b)]); const [t, ...vr] = st.a.split('|'); return rekapDoc(st.f, A, B, t, vr.join('|')); };
+    const nm = () => `${FM[st.f]} RKA ${st.a.replace('|', ' ').trim()}`;
+    let ref = null;
+    EP.docViewer({
+      title: 'Rekap RKA', sub: 'Memuat…', controls: ctl, render: () => '<html><body style="font:13px Arial;padding:24px">Memuat…</body></html>', fileName: () => nm(),
+      onXls: (d, raw, name) => (EP.htmlToXlsx ? EP.htmlToXlsx(raw, name) : EP.toast('Ekspor Excel belum tersedia.', true)),
+      onMount: (v) => {
+        ref = v;
+        const re = async () => { try { v.set(await build2()); const t = v.el.querySelector('.dv-tt .t'); if (t) t.textContent = nm(); v.sub(`${FM[st.f]} · ${st.b ? 'dengan pembanding' : 'tanpa pembanding'}`); } catch (e) { EP.toast(e.message, true); } };
+        v.el.querySelector('#rp-f').onchange = (e) => { st.f = e.target.value; re(); };
+        v.el.querySelector('#rp-a').onchange = (e) => { st.a = e.target.value; re(); };
+        v.el.querySelector('#rp-b').onchange = (e) => { st.b = e.target.value; re(); };
+        re();
+      }
+    });
+  }
+  const isPer = (v) => /perubahan|^p$|-p$/i.test(v || '');
+
   EP.views.rka = async function (view) {
     const per = curPer(), y = per.t, key = per.t + '|' + per.v, yl = perLbl(per); V.per = per;
     // pilihan tahun kanan atas → tahun & versi RKA
@@ -349,7 +462,7 @@
         const go = (j, pp) => () => { if (pp.t === per.t && pp.v === per.v) return printDoc(s ? [s] : S, y, j, per.v, s ? { cur: s, all: S } : { all: S }); V.pend = j; V.per = pp; V.sub = null; V.sel = null; EP.route(); };
         const cp = isP(per.v) ? (base || per) : per;
         const items = [{ label: 'RKA', fn: go('RKA', cp) }, { label: 'DPA', fn: go('DPA', cp) }].concat(pv ? [{ label: 'RKA-P', fn: go('RKA', pv) }, { label: 'DPA-P', fn: go('DPA', pv) }] : []);
-        EP.dropMenu($('#rk-prt'), items);
+        EP.dropMenu($('#rk-prt'), items.concat([{ label: 'Rekap RKA', fn: () => openRekap(per) }]));
       };
       if ($('#rk-add')) $('#rk-add').onclick = (e) => { e.stopPropagation(); EP.dropMenu($('#rk-add'), [{ label: '+ Program', fn: () => addSub('program') }, { label: '+ Sub Kegiatan', fn: () => addSub('sub') }].concat(s ? [{ label: '+ Rekening Belanja', fn: () => addRek(s) }] : [])); };
       if (V.pend) { const j = V.pend; V.pend = null; setTimeout(() => printDoc(s ? [s] : S, y, j, per.v, s ? { cur: s, all: S } : { all: S }), 0); }
