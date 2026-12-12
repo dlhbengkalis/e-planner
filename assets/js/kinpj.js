@@ -17,7 +17,13 @@
   // apakah IKU ditampilkan untuk pejabat ini (tanpa pejabat / Kepala Dinas: semua)
   EP.ikuPjKeep = (ikuId, y, pegId) => {
     if (!pegId) return true; const I = EP.pjInfo ? EP.pjInfo(pegId) : null; if (!I || I.kadis) return true;
-    return pjIds(ikuId, y).includes(String(pegId));
+    if (G.map.has(String(y) + '|' + ikuId)) return pjIds(ikuId, y).includes(String(pegId));
+    // belum diatur di menu Kinerja: ikuti penanggung jawab sasaran/tujuan terkait di Cascading
+    const k = EP.kin && EP.kin.K && (EP.kin.K.rows || []).find((x) => String(x.id) === String(ikuId)); if (!k || !EP.pjMatch) return false;
+    const norm = (t) => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const ind = EP.kin.indOf ? EP.kin.indOf(k) : null, byInd = ind && EP.model && EP.model.byId ? EP.model.byId.get(ind.node_id) : null;
+    const nodes = byInd ? [byInd] : EP.flat((n) => ['sasaran', 'tujuan'].includes(n.level) && norm(EP.title(n)) === norm(k.sasaran));
+    return nodes.some((n) => EP.path(n).some((x) => EP.pjMatch(x, pegId, y)));
   };
 
   const V = { q: '' };

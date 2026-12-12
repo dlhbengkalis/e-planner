@@ -113,7 +113,8 @@
     let body = '', no = 0;
     // sumber: IKU periode terbaru (Master IKU/IKK); bila belum ada, tujuan/sasaran Cascading
     const ik = EP.ikuSas ? EP.ikuSas(y, { latest: true, pj: ex && ex.pj }) : [];
-    const src = ik.length ? ik.map((t) => ({ nm: t.text, inds: t.inds.map((i) => ({ nama: i.nama, satuan: i.satuan, targets: { [y]: i.target == null ? '' : String(i.target).replace('.', ',') } })), sas: t.sas.map((x) => ({ nm: x.text, inds: x.inds.map((i) => ({ nama: i.nama, satuan: i.satuan, targets: { [y]: i.target == null ? '' : String(i.target).replace('.', ',') } })) })) }))
+    const ikAny = ik.length || (EP.ikuLatest && EP.ikuLatest().length); // ada IKU: jangan kembali ke Cascading walau tersaring kosong
+    const src = ikAny ? ik.map((t) => ({ nm: t.text, inds: t.inds.map((i) => ({ nama: i.nama, satuan: i.satuan, targets: { [y]: i.target == null ? '' : String(i.target).replace('.', ',') } })), sas: t.sas.map((x) => ({ nm: x.text, inds: x.inds.map((i) => ({ nama: i.nama, satuan: i.satuan, targets: { [y]: i.target == null ? '' : String(i.target).replace('.', ',') } })) })) }))
       : lvl('tujuan').map((t) => ({ nm: nm(t), inds: t.inds, sas: kids(t, 'sasaran').map((x) => ({ nm: nm(x), inds: x.inds })) }));
     src.forEach((t) => {
       const rowsS = t.sas.map((s) => ({ s, ii: s.inds.length ? s.inds : [null] }));
