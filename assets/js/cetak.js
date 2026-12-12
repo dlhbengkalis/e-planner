@@ -47,6 +47,22 @@
     const kd = P.find((x) => /^(plt\.?\s*)?kepala dinas/i.test(x.jabatan || ''));
     return { id: 'pj', label: 'Pejabat', def: kd ? String(kd.id) : (P[0] ? String(P[0].id) : ''), opts: P.map((p) => [String(p.id), (p.nama || '') + (p.jabatan ? ' — ' + p.jabatan : '')]) };
   };
+  // pejabat terpilih → jenjang & pencocokan uraian kinerja yang menjadi tanggung jawabnya
+  const jnorm = (s) => ' ' + String(s || '').toLowerCase().replace(/\blh\b/g, 'lingkungan hidup').replace(/subbagian|sub bagian|subbag/g, 'sub bagian').replace(/\btpklh\b/g, 'penaatan peningkatan kapasitas').replace(/\bppklh\b/g, 'pengendalian pencemaran kerusakan').replace(/\bpslb3\b/g, 'pengelolaan sampah limbah b3').replace(/\bkabid\b/g, 'kepala bidang').replace(/\bkasi\b/g, 'kepala seksi').replace(/\bkasubbag\b/g, 'kepala sub bagian').replace(/dinas lingkungan hidup|kabupaten bengkalis/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+  const JGEN = new Set('kepala bidang sub bagian seksi dan upt uptd dinas ahli muda madya pertama utama lingkungan hidup pada kecamatan'.split(' '));
+  const jsame = (a, b) => { const A = jnorm(a).trim(), B = jnorm(b).trim(); if (A.length < 3 || B.length < 3) return false; if (A === B) return true; const ta = A.split(' ').filter((w) => !JGEN.has(w)), tb = B.split(' ').filter((w) => !JGEN.has(w)); if (!ta.length || !tb.length) return false; const sh = ta.length <= tb.length ? ta : tb, lo = ta.length <= tb.length ? tb : ta; return sh.filter((w) => lo.includes(w)).length / sh.length >= 0.75; };
+  EP.pjInfo = (id) => {
+    const p = (EP.state.pegawai || []).find((x) => String(x.id) === String(id)); if (!p) return null;
+    const j = String(p.jabatan || '').toLowerCase();
+    const jj = /^(plt\.?\s*)?kepala dinas/.test(j) ? '2' : /^(plt\.?\s*)?(sekretaris|kepala bidang|kepala upt)/.test(j) ? '3' : '4';
+    return { p, jj, kadis: jj === '2' };
+  };
+  // apakah uraian (program/kegiatan/sub kegiatan/sasaran) menjadi tanggung jawab pejabat ini
+  EP.pjMatch = (n, id, y) => {
+    const I = EP.pjInfo(id); if (!I || !n) return false; if (I.kadis) return true;
+    if (n.level === 'subkegiatan' && EP.raPJPeg) { const pg = EP.raPJPeg(n, y); if (pg) return String(pg.id) === String(I.p.id); }
+    return String(n.pj || '').split(/\r?\n/).some((x) => jsame(x, I.p.jabatan) || jsame(x, I.p.nama));
+  };
   const perLbl = (y, P) => (P ? 'Renja-P ' : 'Renja ') + y;
 
   /* ---------- Renja Format 01 : (SF) Program dan Kegiatan Perangkat Daerah ---------- */

@@ -56,7 +56,9 @@
   }
 
   /* ---------- urutan node ---------- */
-  const ordered = (levels) => { const out = []; const walk = (n) => { if (levels.includes(n.level)) out.push(n); n.children.slice().sort(byK).forEach(walk); }; (EP.model ? EP.model.roots : []).slice().sort(byK).forEach(walk); return out; };
+  let PJF = null; // filter pejabat aktif: { id, y }
+  const pjKeep = (n) => { if (!PJF || !EP.pjMatch) return true; const self = (x) => EP.pjMatch(x, PJF.id, PJF.y); if (EP.path(n).some(self)) return true; const dn = (x) => x.children.some((c) => self(c) || dn(c)); return dn(n); };
+  const ordered = (levels) => { const out = []; const walk = (n) => { if (levels.includes(n.level) && pjKeep(n)) out.push(n); n.children.slice().sort(byK).forEach(walk); }; (EP.model ? EP.model.roots : []).slice().sort(byK).forEach(walk); return out; };
   const anc = (n, lv) => EP.path(n).find((p) => p.level === lv);
 
   /* ================= MENU SAKIP (pengisian) ================= */
@@ -452,8 +454,15 @@
   if (EP.cetakAdd) DEFS.forEach(([k, label, ket, fn, o]) => {
     const pj = PJ_DOCS.includes(k), ex0 = o.ex || [];
     EP.cetakAdd(k, Object.assign({ label, ket, group: 'SAKIP', sakip: true }, o, {
-      fn: (y, P, auto, ex) => { CUR_PJ = (ex && ex.pj) || ''; try { return fn(y, P, auto, ex); } finally { CUR_PJ = ''; } },
-      ex: pj && EP.pejabatEx ? () => ex0.concat([EP.pejabatEx()]) : ex0
+      fn: (y, P, auto, ex) => {
+        CUR_PJ = (ex && ex.pj) || ''; const I = pj && CUR_PJ && EP.pjInfo ? EP.pjInfo(CUR_PJ) : null;
+        // isian tabel mengikuti pejabat: jenjang dari jabatannya, baris hanya yang menjadi tanggung jawabnya (Kepala Dinas: semua)
+        const jf = ex0.find((f) => f.id === 'jj'); let ex2 = ex;
+        if (I && !I.kadis) PJF = { id: CUR_PJ, y };
+        if (pj && jf) ex2 = Object.assign({}, ex, { jj: I && !I.kadis ? I.jj : jf.def });
+        try { return fn(y, P, auto, ex2); } finally { CUR_PJ = ''; PJF = null; }
+      },
+      ex: pj && EP.pejabatEx ? () => ex0.filter((f) => f.id !== 'jj').concat([EP.pejabatEx()]) : ex0
     }));
   });
   EP.sakipReady = () => S.ok;
