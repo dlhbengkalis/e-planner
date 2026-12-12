@@ -1,0 +1,82 @@
+/* e-planner — menu Kinerja (Evaluasi): penanggung jawab setiap IKU per tahun.
+   Dipakai untuk menyaring isian RKT, Pengukuran Kinerja (LKjIP) dan dokumen Data SAKIP berbasis IKU
+   sesuai pejabat yang dipilih saat cetak (Kepala Dinas: semua IKU). Tabel ep_iku_pj. */
+(function () {
+  'use strict';
+  const EP = window.EP, esc = EP.esc;
+  const G = (EP.state.ikuPj = EP.state.ikuPj || { map: new Map(), ok: false });
+  async function loadPj() {
+    try {
+      const { data, error } = await EP.sb.from('ep_iku_pj').select('tahun,iku_id,pegawai_ids'); if (error) throw error;
+      G.map = new Map((data || []).map((r) => [r.tahun + '|' + r.iku_id, (r.pegawai_ids || []).map(String)])); G.ok = true;
+    } catch (_) { G.ok = false; }
+  }
+  if (EP.load && !EP.load._kinpj) { const base = EP.load; EP.load = async function () { const r = await base.apply(this, arguments); if (EP.sb) await loadPj(); return r; }; EP.load._kinpj = true; }
+  const pegs = () => (EP.state.pegawai || []).filter((p) => p.aktif !== false && p.nama);
+  const pjIds = (ikuId, y) => G.map.get(String(y) + '|' + ikuId) || [];
+  // apakah IKU ditampilkan untuk pejabat ini (tanpa pejabat / Kepala Dinas: semua)
+  EP.ikuPjKeep = (ikuId, y, pegId) => {
+    if (!pegId) return true; const I = EP.pjInfo ? EP.pjInfo(pegId) : null; if (!I || I.kadis) return true;
+    return pjIds(ikuId, y).includes(String(pegId));
+  };
+
+  const V = { q: '' };
+  const CSS = `<style>
+    .kp-wrap{max-height:calc(100vh - 220px);overflow:auto;border:1px solid #E5E7EB;border-radius:10px}
+    table.kp-t{border-collapse:collapse;width:100%;font-size:13px}
+    .kp-t th{position:sticky;top:0;z-index:2;background:#F9FAFB;color:#475569;font-weight:600;font-size:12.5px;text-align:left;padding:5px 8px;border:1px solid #E5E7EB}
+    .kp-t td{border:1px solid #E5E7EB;padding:4px 8px;vertical-align:top;background:#fff}
+    .kp-t tr.g td{background:#F3F7EC;font-weight:600;color:#365314}
+    .kp-t td.c{text-align:center;white-space:nowrap}.kp-t td.k{white-space:nowrap;color:#475569}
+    .kp-pj{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:22px}
+    .kp-chip{background:#EEF4FF;color:#1D4ED8;border-radius:999px;padding:1px 9px;font-size:12px}
+    .kp-none{color:#B45309;font-size:12px}.kp-ed{cursor:pointer}.kp-ed:hover{background:#F8FBFF}
+    .kp-ls{max-height:52vh;overflow:auto;border:1px solid #E5E7EB;border-radius:8px;margin-top:8px}
+    .kp-ls label{display:flex;gap:8px;align-items:flex-start;padding:6px 10px;border-bottom:1px solid #F1F5F9;font-size:13px;cursor:pointer}.kp-ls label:hover{background:#F8FAFC}
+    .kp-ls small{display:block;color:#64748B;font-size:11.5px}
+  </style>`;
+
+  EP.views.kinpj = async function (view) {
+    const ed = EP.canEdit(), y = String(EP.state.year);
+    if (!G.ok) await loadPj();
+    if (EP.kin && !EP.kin.K.ok) { view.innerHTML = '<div class="card card-b">Memuat IKU…</div>'; try { await EP.kin.loadK(); } catch (e) { view.innerHTML = `<div class="card card-b">${esc(e.message)}</div>`; return; } }
+    const R = EP.ikuLatest ? EP.ikuLatest() : [];
+    const tgt = (k) => (EP.kin && EP.kin.tgt ? EP.kin.tgt(k, y) : (k.target || {})[y]);
+    const fmt = (v) => (v == null || v === '' ? '' : (EP.kin && EP.kin.nf ? EP.kin.nf(v) : String(v)));
+    const P = pegs(), byId = new Map(P.map((p) => [String(p.id), p]));
+    const qq = V.q.trim().toLowerCase();
+    let body = '', grp = null, no = 0;
+    R.forEach((k) => {
+      if (qq && ![k.kode, k.indikator, k.sasaran].some((x) => String(x || '').toLowerCase().includes(qq))) return;
+      const g = (k.jenis === 'tujuan' ? 'Tujuan: ' : 'Sasaran: ') + (k.sasaran || '');
+      if (g !== grp) { grp = g; body += `<tr class="g"><td colspan="5">${esc(g)}</td></tr>`; }
+      no++;
+      const ids = pjIds(k.id, y), chips = ids.map((i) => byId.get(i)).filter(Boolean).map((p) => `<span class="kp-chip" title="${esc(p.jabatan || '')}">${esc(p.nama)}</span>`).join('');
+      body += `<tr><td class="k">${esc(k.kode || no + '.')}</td><td>${esc(k.indikator)}</td><td class="c">${esc(k.satuan || '')}</td><td class="c">${esc(fmt(tgt(k)))}</td>
+        <td class="${ed ? 'kp-ed' : ''}" ${ed ? `data-pj="${k.id}" title="Klik untuk memilih penanggung jawab"` : ''}><div class="kp-pj">${chips || `<span class="kp-none">${ed ? 'belum ditentukan — klik untuk memilih' : '—'}</span>`}</div></td></tr>`;
+    });
+    view.innerHTML = CSS + `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Kinerja <span class="muted" style="font-weight:400;font-size:13px">· Penanggung jawab IKU tahun ${esc(y)}</span></h3><div class="spacer"></div>
+        <input class="input" id="kp-q" style="width:280px;height:34px" placeholder="Cari indikator / sasaran" value="${esc(V.q)}"></div>
+      <div class="card-b"><p class="muted" style="margin:0 0 10px;font-size:12.5px">Isian RKT dan Pengukuran Kinerja (LKjIP) saat dicetak hanya memuat IKU milik pejabat yang dipilih. Kepala Dinas memuat seluruh IKU.</p>
+      <div class="kp-wrap"><table class="kp-t"><thead><tr><th style="width:80px">Kode</th><th>Indikator Kinerja</th><th style="width:90px;text-align:center">Satuan</th><th style="width:90px;text-align:center">Target ${esc(y)}</th><th style="width:34%">Penanggung Jawab</th></tr></thead>
+      <tbody>${body || '<tr><td colspan="5" class="muted" style="text-align:center;padding:14px">Belum ada IKU periode terbaru di Master IKU/IKK.</td></tr>'}</tbody></table></div></div></div>`;
+    let tq; view.querySelector('#kp-q').oninput = (e) => { clearTimeout(tq); tq = setTimeout(() => { V.q = e.target.value; EP.views.kinpj(view); const i = view.querySelector('#kp-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); };
+    if (!ed) return;
+    view.querySelector('.kp-t').addEventListener('click', (e) => {
+      const td = e.target.closest('[data-pj]'); if (!td) return;
+      const k = R.find((x) => String(x.id) === td.dataset.pj); if (!k) return;
+      const cur = new Set(pjIds(k.id, y));
+      const m = EP.modal({ title: 'Penanggung Jawab IKU', size: 'sm',
+        body: `<p class="muted" style="margin:0 0 8px;font-size:13px">${esc(k.kode || '')} ${esc(k.indikator)} · Tahun ${esc(y)}</p><input class="input" id="kp-f" placeholder="Cari nama / jabatan" style="width:100%">
+          <div class="kp-ls">${P.map((p) => `<label data-s="${esc(((p.nama || '') + ' ' + (p.jabatan || '')).toLowerCase())}"><input type="checkbox" value="${p.id}"${cur.has(String(p.id)) ? ' checked' : ''}><span>${esc(p.nama)}<small>${esc(p.jabatan || '')}</small></span></label>`).join('')}</div>`,
+        foot: '<button class="btn" data-close>Batal</button><button class="btn primary" id="kp-sv">Simpan</button>' });
+      m.el.querySelector('#kp-f').oninput = (ev) => { const s = ev.target.value.trim().toLowerCase(); m.el.querySelectorAll('.kp-ls label').forEach((l) => { l.style.display = !s || l.dataset.s.includes(s) ? '' : 'none'; }); };
+      m.el.querySelector('#kp-sv').onclick = async () => {
+        const ids = [...m.el.querySelectorAll('.kp-ls input:checked')].map((x) => +x.value);
+        const { error } = await EP.sb.from('ep_iku_pj').upsert({ tahun: +y, iku_id: k.id, pegawai_ids: ids, updated_at: new Date().toISOString() });
+        if (error) return EP.toast(error.message, true);
+        G.map.set(y + '|' + k.id, ids.map(String)); m.close(); EP.toast('Penanggung jawab disimpan'); EP.views.kinpj(view);
+      };
+    });
+  };
+})();

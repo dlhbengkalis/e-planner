@@ -270,7 +270,7 @@
 
 
   // Master IKU (menu IKU/IKK) sebagai sumber tujuan/sasaran/indikator dokumen SAKIP
-  const IK = (y) => (EP.ikuSas ? EP.ikuSas(y, { latest: true }) : []); // selalu IKU periode terbaru (2026–2030)
+  const IK = (y) => (EP.ikuSas ? EP.ikuSas(y, { latest: true, pj: CUR_PJ }) : []); // selalu IKU periode terbaru (2026–2030)
   const nv = (v) => (v == null || v === '' ? '' : String(+(+v).toFixed(4)).replace('.', ','));
   // 1. Renstra — Tujuan & Sasaran Strategis
   function dRenstra(y, P, auto) {

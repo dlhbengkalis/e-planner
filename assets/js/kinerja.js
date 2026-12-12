@@ -360,7 +360,7 @@
   };
   function docPengukuran(y, auto, pj) {
     const st = EP.state.settings || {};
-    const R = latestIku();
+    const R = latestIku().filter((k) => !pj || !EP.ikuPjKeep || EP.ikuPjKeep(k.id, y, pj)); // isian sesuai pejabat (menu Kinerja)
     const body = R.map((k, i) => { const c = cap(k, y), [s] = status(c), sn = num((k.standar || {})[y]); return `<tr><td class="c">${i + 1}</td><td>${esc(k.jenis === 'tujuan' ? 'Tujuan: ' + k.sasaran : k.sasaran)}</td><td>${esc(k.kode)} ${esc(k.indikator)}</td><td class="c">${esc(k.satuan)}</td><td class="r">${nf(tgt(k, y))}</td><td class="r">${nf(real(k, y))}</td><td class="r"${c != null ? ` data-f="${k.polaritas < 0 ? 'IF({c-1}=0,0,{c-2}/{c-1})' : 'IF({c-2}=0,0,{c-1}/{c-2})'}" data-z="0.00%"` : ''}>${pf(c)}</td><td class="c">${s}</td><td class="r">${nf(sn)}</td></tr>`; }).join('');
     const eff = R.map((k) => { const sp = support(k, y), c = cap(k, y); return `<tr><td>${esc(k.kode)} ${esc(k.indikator)}</td><td class="r">${rp(sp.P)}</td><td class="r">${rp(sp.R)}</td><td class="r"${sp.ser != null ? ' data-f="IF({c-2}=0,0,{c-1}/{c-2})" data-z="0.00%"' : ''}>${pf(sp.ser)}</td><td class="r">${pf(c)}</td><td class="r"${sp.eff != null ? ' data-f="IF({c-2}=0,0,{c-1}/{c-2})" data-z="0.00%"' : ''}>${pf(sp.eff)}</td></tr>`; }).join('');
     const caps = R.filter((k) => k.jenis === 'sasaran' && k.kategori !== 'IKK').map((k) => cap(k, y)).filter((c) => c != null), avg = caps.length ? caps.reduce((a, c) => a + c, 0) / caps.length : null;
@@ -427,7 +427,9 @@
   EP.ikuLatest = latestIku;
   EP.ikuSas = (y, opt) => {
     if (!K.ok) return [];
-    const R = opt && opt.latest ? latestIku() : active(y).filter((k) => k.kategori !== 'IKK'); if (!R.length) return [];
+    let R = opt && opt.latest ? latestIku() : active(y).filter((k) => k.kategori !== 'IKK');
+    if (opt && opt.pj && EP.ikuPjKeep) R = R.filter((k) => EP.ikuPjKeep(k.id, y, opt.pj)); // isian sesuai pejabat (menu Kinerja)
+    if (!R.length) return [];
     const ind = (k) => { const t = tgt(k, y), r = real(k, y), ys = Object.keys(Object.assign({}, k.target || {}, (indOf(k) || {}).targets || {})).sort();
       const ka = String(+k.berlaku_dari - 1); return { kode: k.kode, nama: k.indikator, satuan: k.satuan || '', target: t, realisasi: r, capaian: cap(k, y), formula: k.formula || '', sumber: k.sumber || '', polaritas: k.polaritas,
         kondisiAwal: real(k, ka) != null ? real(k, ka) : tgt(k, ka), targets: Object.fromEntries(ys.map((t2) => [t2, tgt(k, t2)])), sub_ids: k.sub_ids || [], sub_all: !!k.sub_all, iku: k }; };

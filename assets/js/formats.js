@@ -112,7 +112,7 @@
   function docRKT(y, P, auto, ex) {
     let body = '', no = 0;
     // sumber: IKU periode terbaru (Master IKU/IKK); bila belum ada, tujuan/sasaran Cascading
-    const ik = EP.ikuSas ? EP.ikuSas(y, { latest: true }) : [];
+    const ik = EP.ikuSas ? EP.ikuSas(y, { latest: true, pj: ex && ex.pj }) : [];
     const src = ik.length ? ik.map((t) => ({ nm: t.text, inds: t.inds.map((i) => ({ nama: i.nama, satuan: i.satuan, targets: { [y]: i.target == null ? '' : String(i.target).replace('.', ',') } })), sas: t.sas.map((x) => ({ nm: x.text, inds: x.inds.map((i) => ({ nama: i.nama, satuan: i.satuan, targets: { [y]: i.target == null ? '' : String(i.target).replace('.', ',') } })) })) }))
       : lvl('tujuan').map((t) => ({ nm: nm(t), inds: t.inds, sas: kids(t, 'sasaran').map((x) => ({ nm: nm(x), inds: x.inds })) }));
     src.forEach((t) => {
