@@ -174,8 +174,33 @@
     dm.onclick = (e) => {
       const b = e.target.closest('[data-dl]'); if (!b) return; dlClose();
       if (b.dataset.dl === 'xls') return o.onXls(doc(), raw, fname());
-      EP.toast('Pada jendela cetak, pilih Tujuan/Printer: "Simpan sebagai PDF", lalu Simpan.');
-      setTimeout(() => $('#dv-prt').click(), 350);
+      pdfDl();
+    };
+    // unduh PDF langsung: setiap lembar pratinjau (.pg) digambar ke satu halaman PDF
+    const loadJs = (w, src, test) => new Promise((ok, no) => { if (test(w)) return ok(); const sc = w.document.createElement('script'); sc.src = src; sc.onload = () => ok(); sc.onerror = () => no(new Error('Gagal memuat ' + src)); w.document.head.appendChild(sc); });
+    let busy = false;
+    const pdfDl = async () => {
+      if (busy) return; busy = true; const d = doc(), w = win(); if (!d || !d.body) { busy = false; return; }
+      EP.toast('Menyiapkan PDF…');
+      const z0 = d.body.style.zoom, hide = d.createElement('style');
+      hide.textContent = '.ck-cr,.ck-ttd-tb,.ttd-tb,.cr-h{display:none!important}.ck-ttd,.ttd{outline:0!important}.pg{box-shadow:none!important;margin:0 auto!important}';
+      try {
+        await loadJs(window, 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', (x) => x.jspdf);
+        await loadJs(w, 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', (x) => x.html2canvas);
+        d.head.appendChild(hide); d.body.style.zoom = 1; await new Promise((r) => setTimeout(r, 120));
+        if (d.fonts && d.fonts.ready) await d.fonts.ready;
+        const P = [...d.querySelectorAll('.pg')], list = P.length ? P : [d.body];
+        const land = pg.w > pg.h, pdf = new window.jspdf.jsPDF({ orientation: land ? 'l' : 'p', unit: 'mm', format: [Math.min(pg.w, pg.h), Math.max(pg.w, pg.h)], compress: true });
+        for (let i = 0; i < list.length; i++) {
+          const cv = await w.html2canvas(list[i], { scale: 2.2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+          if (i) pdf.addPage([Math.min(pg.w, pg.h), Math.max(pg.w, pg.h)], land ? 'l' : 'p');
+          const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), r = Math.min(pw / cv.width, ph / cv.height);
+          pdf.addImage(cv.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, cv.width * r, cv.height * r, undefined, 'FAST');
+        }
+        pdf.save(String(fname()).replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.pdf');
+        EP.toast('PDF diunduh');
+      } catch (e) { EP.toast('PDF gagal dibuat: ' + e.message, true); }
+      finally { hide.remove(); d.body.style.zoom = z0; busy = false; upd(); }
     };
     const z = (f) => { zoom = Math.min(2.5, Math.max(0.4, Math.round(zoom * f * 100) / 100)); const d = doc(); if (d && d.body) d.body.style.zoom = zoom; upd(); };
     // perbesar/perkecil: Ctrl + roda tetikus atau Ctrl +/- ; ukuran awal mengikuti lebar layar
