@@ -204,8 +204,9 @@
       });
     }
     // Pratinjau bergaya penampil PDF (EP.docViewer)
-    const ctl = `${D.yr ? `<label>Tahun <select id="ck-y">${ys.map((y) => `<option${y === st.y ? ' selected' : ''}>${y}</option>`).join('')}</select></label>` : ''}
-      ${D.per ? '<label>Periode <select id="ck-p"></select></label>' : ''}
+    // tahun & periode mengikuti pilihan Tahun di kanan atas aplikasi (tanpa pilihan di pratinjau)
+    if (!P0 && D.per && EP.per && EP.per() === 'P') st.P = true;
+    const ctl = `
       ${EXD.map((f) => `<label>${esc(f.label)} <select data-ex="${f.id}">${f.opts.map(([v, t]) => `<option value="${v}"${st.ex[f.id] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}`;
     const canEd = EP.canEdit();
     const ctl2 = `<label>Arah <select id="ck-or"><option value="">Asli</option><option value="landscape">Mendatar</option><option value="portrait">Tegak</option></select></label>
