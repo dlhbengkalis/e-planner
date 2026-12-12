@@ -24,7 +24,7 @@
   };
   const fN = (v, d) => (v == null || !isFinite(v) ? '' : (+v).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: d == null ? 2 : d }));
   const fRp = (v) => (v == null || !isFinite(v) ? '' : (+v).toLocaleString('id-ID', { maximumFractionDigits: 0 }));
-  const fRp2 = (v) => (v == null || !isFinite(v) ? '-' : (+v).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const fRp2 = (v) => (v == null || !isFinite(v) ? '-' : (+v).toLocaleString('id-ID', { maximumFractionDigits: 0 }));
   const fP = (v) => (v == null || !isFinite(v) ? '-' : (+v).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   const tv = (i, y) => (i && i.targets ? i.targets[y] : '');
   const wu = (v, s) => (String(v == null ? '' : v).trim() === '' ? '' : String(v).trim() + (s ? ' ' + s : ''));
@@ -233,7 +233,7 @@
   // kolom: 6 target Renstra akhir periode, 7 realisasi s.d. tahun lalu (tahun pertama = baseline 2025), 8 target Renja tahun berjalan,
   // 9–12 realisasi per triwulan, 13 = 9+10+11+12, 14 = 7 + 13, 15 = 14/6 × 100%
   const kat = (p) => (p == null ? '' : p > 90 ? 'Sangat Tinggi' : p > 75 ? 'Tinggi' : p > 65 ? 'Sedang' : p > 50 ? 'Rendah' : 'Sangat Rendah');
-  const baseK = (i) => { const b = pn(i.baseline); return b != null ? b : rAt('2025', 'i', i.id, 4); };
+  const baseK = (i) => pn(i.baseline);
   const baseRp = (n) => rpAt(n, '2025', 4);
   function calcK(i, y, tw) {
     const L = level(i.satuan), first = String(y) === String(Y0());
@@ -256,12 +256,12 @@
   }
   function docEvr(y, P, auto, ex) {
     const tw = +((ex && ex.tw) || 4), E = evr(y), E0 = evr(0), k = kadis();
-    const first = String(y) === String(Y0()), lalu = first ? '2025 (baseline)' : String(+y - 1);
+    const first = String(y) === String(Y0()), lalu = first ? 'baseline 2025' : String(+y - 1);
     const strip = (kd) => String(kd || '').replace(/^\d+\.\d+\./, '') + '.';
     const kv = (v, sat) => (v == null ? '' : fN(v) + (sat ? '<br>' + esc(sat) : ''));
     const rowHtml = (no, sas, kd, ur, ind, K, R, cls, pjTxt) => {
       const kk = (f) => (K ? K.map((x) => kv(x.v[f], x.sat)).join('<br>') : ''), kt = (j) => (K ? K.map((x) => kv(x.v.tw4[j], x.sat)).join('<br>') : '');
-      return `<tr class="${cls}"><td class="c">${no}</td><td>${esc(sas || '')}</td><td>${esc(kd)}</td><td>${esc(ur)}</td><td>${ind}</td>
+      return `<tr class="${cls}"><td class="c">${no}</td><td>${esc(sas || '')}</td><td class="kd">${esc(kd)}</td><td class="tx">${esc(ur)}</td><td class="tx">${ind}</td>
         <td class="k">${kk('t6')}</td><td class="r">${R ? fRp2(R.t6) : ''}</td><td class="k">${kk('r7')}</td><td class="r">${R ? fRp2(R.r7) : ''}</td><td class="k">${kk('t8')}</td><td class="r">${R ? fRp2(R.t8) : ''}</td>
         ${[0, 1, 2, 3].map((j) => `<td class="k">${j < tw ? kt(j) : ''}</td><td class="r">${j < tw && R ? fRp2(R.tw4[j]) : ''}</td>`).join('')}
         <td class="k">${kk('r13')}</td><td class="r">${R ? fRp2(R.r13) : ''}</td><td class="k">${kk('r14')}</td><td class="r">${R ? fRp2(R.r14) : ''}</td>
@@ -271,7 +271,7 @@
     lvl('program').forEach((p) => {
       no++;
       const PK = p.inds.map((i) => ({ sat: i.satuan, v: calcK(i, y, tw) })), PR = calcRp(p, y, tw, P);
-      body += rowHtml(no, (E.sasaran_rkpd || {})[p.id] || '', strip(p.kode), String(nm(p)).toUpperCase(), br(p.inds.map((i) => i.nama)), PK, PR, 'pr', 'Dinas<br>Lingkungan<br>Hidup');
+      body += rowHtml(no, '', strip(p.kode), String(nm(p)).toUpperCase(), br(p.inds.map((i) => i.nama)), PK, PR, 'pr', 'Dinas<br>Lingkungan<br>Hidup');
       const subK = [], subR = [];
       kids(p, 'kegiatan').forEach((kg) => {
         body += rowHtml('', '', strip(kg.kode), nm(kg), br(kg.inds.map((i) => i.nama)), kg.inds.length ? kg.inds.map((i) => ({ sat: i.satuan, v: calcK(i, y, tw) })) : null, calcRp(kg, y, tw, P), 'kg', '');
@@ -300,25 +300,23 @@
     const bulan = BLN[(tw * 3) % 12], tyear = tw === 4 ? +y + 1 : y;
     const bp = E0.bappeda || {};
     const sig = (lbl, jab, nmx, pk, nip) => `<div class="sig">${lbl},<br>Bengkalis,&nbsp;&nbsp;-&nbsp;${bulan}&nbsp;-&nbsp;${esc(tyear)}<br>${jab}<div class="g"></div><b>${esc(nmx || '')}</b><br>${esc(pk || '')}<br>NIP. ${esc(nip || '')}</div>`;
-    const css = BASE('A4') + `body{font-size:5.4pt;font-family:'Arial Narrow','Liberation Sans Narrow',Arial,sans-serif}.hd{text-align:center;font-weight:700;font-size:7pt;line-height:1.55}.hd img{width:36pt;display:block;margin:0 auto 6pt}
-      .sp{font-size:6.4pt;margin:10pt 0 2pt}.pg{text-align:right;font-style:italic;font-size:5.6pt}
-      th,td{padding:1.4pt 1.8pt;line-height:1.25}th{font-weight:400;font-size:5.2pt}td.k{text-align:center}tr.no td,tr.kr th{text-align:center;padding:.6pt}
-      tr.pr td{font-weight:700}tr.sm td{font-weight:700;text-align:center;vertical-align:middle;background:#F7F7F7}tr.op td{font-weight:700;text-align:center;background:#FCE9DE}td.lb{text-align:right!important}
-      tr.nr td{padding:3pt 4pt;height:16pt}.note{margin-top:4pt}.sigs{display:flex;justify-content:space-around;margin-top:6pt;page-break-inside:avoid}.sig{width:30%;text-align:center;line-height:1.15;font-size:6pt}.sig .g{height:40pt}
-      .ft{margin-top:8pt;font-size:5.2pt;color:#333}`;
+    const css = BASE('A4') + `body{font-size:5.2pt;font-family:Arial,Helvetica,sans-serif}*{font-style:normal!important}.hd{text-align:center;font-weight:700;font-size:7pt;line-height:1.55;margin-bottom:8pt}.hd img{width:36pt;display:block;margin:0 auto 6pt}
+      table.ev{table-layout:auto;width:100%}table.ev th,table.ev td{padding:1.4pt 1.6pt;line-height:1.3;overflow-wrap:normal;word-break:normal;hyphens:none}
+      table.ev th{font-weight:400;font-size:5pt}table.ev td.k{text-align:center;white-space:nowrap}table.ev td.r{white-space:nowrap}table.ev td.tx{min-width:19mm}table.ev td.kd{white-space:nowrap}
+      tr.no td,tr.kr th{text-align:center;padding:.6pt}
+      tr.pr td{font-weight:700}tr.sm td{font-weight:700;text-align:center;vertical-align:middle;background:#F7F7F7;white-space:nowrap}tr.op td{font-weight:700;text-align:center;background:#FCE9DE;white-space:nowrap}td.lb{text-align:right!important}
+      tr.nr td{padding:3pt 4pt;height:16pt;white-space:normal!important}.note{margin-top:4pt}.sigs{display:flex;justify-content:space-around;margin-top:6pt;page-break-inside:avoid}.sig{width:30%;text-align:center;line-height:1.15;font-size:6pt}.sig .g{height:40pt}`;
     const titles = ['EVALUASI TERHADAP HASIL RENJA ORGANISASI PERANGKAT DAERAH (OPD)', 'PEMERINTAH KABUPATEN BENGKALIS', 'PERIODE PELAKSANAAN TAHUN ANGGARAN ' + y, String(inst()).toUpperCase(), 'TRIWULAN ' + tw];
-    const head = `<div class="hd"><img src="${logo()}" alt="">${titles.map(esc).join('<br>')}</div><div class="sp">Sasaran Pembangunan Tahunan : ${esc(E.sasaran_tahunan || '')}</div>`;
-    const W = [2, 4.5, 4.3, 7.6, 7.6].concat(Array(20).fill(0).map((_, i) => (i % 2 ? 4.6 : 2.4))).concat([3.4]);
-    const th = `<colgroup>${W.map((w) => `<col style="width:${w}%">`).join('')}</colgroup><thead>
+    const head = `<div class="hd"><img src="${logo()}" alt="">${titles.map(esc).join('<br>')}</div>`;
+    const th = `<thead>
       <tr><th rowspan="2">No.</th><th rowspan="2">Sasaran<br>RKPD</th><th rowspan="2">KODE</th><th rowspan="2">Urusan/Bidang<br>Urusan<br>Pemerintahan<br>Daerah dan<br>Program/<br>Kegiatan</th><th rowspan="2">Indikator<br>Kinerja Program<br>(outcome)/<br>Kegiatan (output)</th>
         <th colspan="2" rowspan="2">Target RENSTRA<br>Perangkat Daerah<br>Pada<br>Tahun ${esc(YN())}<br>(akhir periode<br>RENSTRA )</th><th colspan="2" rowspan="2">Realisasi Capaian<br>Kinerja RENSTRA<br>sampai dengan<br>RENJA Perangkat<br>Daerah<br>Tahun Lalu (${esc(lalu)})</th><th colspan="2" rowspan="2">Target kinerja dan<br>anggaran<br>RKPD Tahun<br>Berjalan<br>(Tahun ${esc(y)}) yang<br>dievaluasi</th>
-        <th colspan="8">Realisasi Kinerja Pada Triwulan</th><th colspan="2" rowspan="2">Realisasi Capaian<br>Kinerja dan<br>Anggaran RKPD<br>yang dievaluasi</th><th colspan="2" rowspan="2">Realisasi Kinerja<br>dan Anggaran<br>RENSTRA s/d Tahun<br>${esc(y)}<br>(Akhir Tahun<br>Pelaksanaan RKPD<br>Tahun ${esc(y)})</th><th colspan="2" rowspan="2">Tingkat Capaian<br>Kinerja<br>dan<br>Realisasi Anggaran<br>RENSTRA s/d<br>tahun ${esc(y)}</th><th rowspan="2">Perangka<br>t Daerah<br>Penangg<br>ung</th></tr>
+        <th colspan="8">Realisasi Kinerja Pada Triwulan</th><th colspan="2" rowspan="2">Realisasi Capaian<br>Kinerja dan<br>Anggaran RKPD<br>yang dievaluasi</th><th colspan="2" rowspan="2">Realisasi Kinerja<br>dan Anggaran<br>RENSTRA s/d Tahun<br>${esc(y)}<br>(Akhir Tahun<br>Pelaksanaan RKPD<br>Tahun ${esc(y)})</th><th colspan="2" rowspan="2">Tingkat Capaian<br>Kinerja<br>dan<br>Realisasi Anggaran<br>RENSTRA s/d<br>tahun ${esc(y)}</th><th rowspan="2">Perangkat<br>Daerah<br>Penanggung<br>Jawab</th></tr>
       <tr><th colspan="2">I</th><th colspan="2">II</th><th colspan="2">III</th><th colspan="2">IV</th></tr>
       <tr class="no"><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td colspan="2">6</td><td colspan="2">7</td><td colspan="2">8</td><td colspan="2">9</td><td colspan="2">10</td><td colspan="2">11</td><td colspan="2">12</td><td colspan="2">13= 9+10+11+12</td><td colspan="2">14 = 7 +13</td><td colspan="2">15 = 14/6 x 100%</td><td rowspan="2">(16)</td></tr>
       <tr class="kr"><th></th><th></th><th></th><th></th><th></th>${'<th>K</th><th>Rp</th>'.repeat(10)}</tr></thead>`;
-    const foot = `<div class="note">*) Diisi oleh Kepala Bappeda</div><div class="sigs">${sig('Disusun', (k.plt ? 'Plt. ' : '') + 'Kepala Dinas Lingkungan Hidup', k.nama, k.pangkat, k.nip)}${sig('Dievaluasi', 'Kepala Badan Perencanaan Pembangunan<br>Daerah', bp.nama, bp.pangkat, bp.nip)}</div>
-      <div class="ft">Sumber data: kolom 4–6 Cascading/Renstra (indikator, target ${esc(YN())}, pagu Renstra ${esc(Y0())}–${esc(YN())}); kolom 7 ${first ? 'baseline 2025 (baseline indikator Renstra / realisasi 2025)' : 'menu Realisasi tahun ' + esc(Y0()) + '–' + (+y - 1)}; kolom 8 target indikator & pagu Renja ${esc(y)}; kolom 9–12 menu Realisasi ${esc(y)} (realisasi s.d. triwulan, diubah menjadi per triwulan). Satuan persen/indeks tidak dijumlahkan.</div>`;
-    return { titles, html: wrap('Evaluasi Renstra ' + y + ' TW ' + tw, css, head + `<table style="table-layout:fixed">${th}<tbody>${body}</tbody></table>` + foot, auto) };
+    const foot = `<div class="note">*) Diisi oleh Kepala Bappeda</div><div class="sigs">${sig('Disusun', (k.plt ? 'Plt. ' : '') + 'Kepala Dinas Lingkungan Hidup', k.nama, k.pangkat, k.nip)}${sig('Dievaluasi', 'Kepala Badan Perencanaan Pembangunan<br>Daerah', bp.nama, bp.pangkat, bp.nip)}</div>`;
+    return { titles, html: wrap('Evaluasi Renstra ' + y + ' TW ' + tw, css, head + `<table class="ev">${th}<tbody>${body}</tbody></table>` + foot, auto) };
   }
   function sumRows(S, l1, l2, tw, opd) {
     const cls = opd ? 'op' : 'sm';
@@ -343,115 +341,8 @@
   };
   reg();
 
-  /* ================= MENU INPUT: REALISASI RENSTRA ================= */
-  const V = { tw: null, sec: 'sumber' };
-  async function saveSk(y, kind, id, tw, val) {
-    const row = skRow(y, kind, id), patch = { updated_at: new Date().toISOString() };
-    const o = Object.assign({}, row ? row.r : {}); if (val === '' || val == null) delete o[tw]; else o[tw] = val; patch.r = o;
-    if (row) { const { error } = await EP.sb.from('ep_sakip').update(patch).eq('id', row.id); if (error) throw new Error(error.message); Object.assign(row, patch); }
-    else { const { data, error } = await EP.sb.from('ep_sakip').insert(Object.assign({ tahun: +y, ind_id: kind === 'i' ? id : null, node_id: kind === 'n' ? id : null, t: {}, r: o }, patch)).select('*').single(); if (error) throw new Error(error.message); (EP.state.sakip = EP.state.sakip || []).push(data); }
-    SK = null;
-  }
   async function saveEvr(y, data) {
     const { error } = await EP.sb.from('ep_evrenstra').upsert({ tahun: +y, data, updated_at: new Date().toISOString() }); if (error) throw new Error(error.message);
     (EP.state.evr = EP.state.evr || {})[y] = data;
   }
-  const CSSV = `<style>
-    .ev-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}.ev-tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;color:var(--ink-2)}
-    .ev-tab.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
-    .ev-src td,.ev-src th{font-size:13px;vertical-align:top}.ev-src td:first-child{font-weight:600;white-space:nowrap}
-    .ev-tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:#E8F5EE;color:#0A7A45;font-weight:600}.ev-tag.in{background:#FFF4DB;color:#9A6200}
-    .ev-t{width:100%;border-collapse:collapse;font-size:12.5px}.ev-t th,.ev-t td{border-bottom:1px solid #ECEEF2;padding:6px 8px;text-align:left;vertical-align:top}.ev-t th{background:#F9FAFB;color:#6B7280;font-weight:500;position:sticky;top:0;z-index:1}
-    .ev-t tr.pr td{background:#F4F1FB;font-weight:700}.ev-t tr.kg td{background:#FBFAF3;font-weight:600}.ev-t td.v{text-align:right;white-space:nowrap}
-    .ev-in{width:120px;height:30px;border:1px solid #C9D3E2;border-radius:6px;padding:0 8px;text-align:right;font:inherit}.ev-in:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 20%,transparent)}
-    .ev-wrap{max-height:calc(100vh - 330px);overflow:auto;border:1px solid #E5E7EB;border-radius:10px}
-    .ev-f label{display:block;font-size:12.5px;font-weight:600;color:#334155;margin:12px 0 5px}.ev-f textarea,.ev-f input{width:100%;border:1px solid #C9D3E2;border-radius:8px;padding:8px 10px;font:inherit;font-size:13px}
-    .ev-f .g2{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.ev-note{font-size:12.5px;color:#64748B;margin:4px 0 10px}
-    </style>`;
-  EP.views.evrenstra = async function (view) {
-    const ed = EP.canEdit(), Ys = yrs(); let y = String(EP.state.year); if (!Ys.includes(y)) y = Ys[0];
-    if (!EP.state.evr) await loadEvr();
-    if (!V.tw) V.tw = String(Math.min(4, Math.max(1, Math.ceil((new Date().getMonth() + 1) / 3))));
-    const progs = lvl('program');
-    const tabs = [['sumber', 'Sumber Data'], ['baseline', 'Baseline 2025'], ['isian', 'Isian Tahun ' + y]];
-    view.innerHTML = CSSV + `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Realisasi Renstra ${esc(Y0())}–${esc(YN())} <span class="muted" style="font-weight:400;font-size:13px">· baseline 2025 · tahun ${esc(y)}</span></h3><div class="spacer"></div>
-        <select class="input" id="ev-tw" style="width:140px;height:32px;padding:0 8px">${['1', '2', '3', '4'].map((t) => `<option value="${t}"${t === V.tw ? ' selected' : ''}>Triwulan ${['I', 'II', 'III', 'IV'][+t - 1]}</option>`).join('')}</select>
-        <button class="btn sm primary" id="ev-pv">${EP.icon('eye')} Pratinjau Evaluasi Renstra</button></div>
-      <div class="card-b"><div class="ev-tabs">${tabs.map(([k, t]) => `<button class="ev-tab${V.sec === k ? ' on' : ''}" data-sec="${k}">${esc(t)}</button>`).join('')}</div><div id="ev-body"></div></div></div>`;
-    view.querySelector('#ev-tw').onchange = (e) => { V.tw = e.target.value; EP.views.evrenstra(view); };
-    view.querySelector('#ev-pv').onclick = () => EP.cetakPreview('evrenstra', false, { ex: { tw: V.tw } });
-    view.querySelectorAll('[data-sec]').forEach((b) => (b.onclick = () => { V.sec = b.dataset.sec; EP.views.evrenstra(view); }));
-    const body = view.querySelector('#ev-body');
-    if (V.sec === 'sumber') {
-      const src = [
-        ['Kolom 2 — Sasaran RKPD', 'Belum ada di aplikasi', 'in', 'Diisi di tab "Isian Tahun" (per program).'],
-        ['Kolom 3–5 — Kode, program/kegiatan/sub kegiatan, indikator', 'Ada', '', 'Menu Cascading / Renstra (struktur & indikator).'],
-        ['Kolom 6 — Target Renstra akhir periode', 'Ada', '', `K: target indikator tahun ${YN()} (Renstra). Rp: jumlah pagu Renstra ${Y0()}–${YN()}.`],
-        ['Kolom 7 — Realisasi s.d. tahun lalu', 'Ada / sebagian', 'in', `Tahun ${Y0()}: baseline 2025 — K dari baseline indikator Renstra (bila kosong: realisasi 2025 di menu Realisasi); Rp dari realisasi anggaran 2025 di menu Realisasi. Yang belum ada diisi di tab "Baseline 2025". Tahun berikutnya: jumlah realisasi tahun-tahun sebelumnya (menu Realisasi).`],
-        ['Kolom 8 — Target kinerja & anggaran tahun berjalan', 'Ada', '', `K: target indikator tahun berjalan (Renstra/Renja). Rp: pagu Renja (Renja-P bila diisi), menu Renja.`],
-        ['Kolom 9–12 — Realisasi per triwulan', 'Ada', '', 'Menu Realisasi (realisasi kinerja & keuangan s.d. triwulan; dihitung menjadi per triwulan).'],
-        ['Kolom 13–15 — Jumlah, kumulatif, tingkat capaian', 'Dihitung otomatis', '', '13 = 9+10+11+12; 14 = 7+13; 15 = 14/6 × 100%. Satuan persen/indeks memakai nilai terakhir.'],
-        ['Kolom 16 — Perangkat daerah penanggung jawab', 'Ada', '', 'Nama instansi (Pengaturan).'],
-        ['Rata-rata capaian & predikat', 'Dihitung otomatis', '', 'Sangat Tinggi > 90%, Tinggi > 75–90%, Sedang > 65–75%, Rendah > 50–65%, Sangat Rendah ≤ 50%.'],
-        ['Sasaran Pembangunan Tahunan, faktor pendorong/penghambat, tindak lanjut', 'Belum ada di aplikasi', 'in', 'Diisi di tab "Isian Tahun" (per triwulan).'],
-        ['Tanda tangan', 'Ada / sebagian', 'in', 'Kepala Dinas dari menu Pegawai. Kepala Bappeda (penilai) diisi di tab "Isian Tahun".']
-      ];
-      body.innerHTML = `<p class="ev-note">Format mengikuti Evaluasi terhadap Hasil Renja OPD (Permendagri 86/2017). Data yang sudah ada di aplikasi diambil otomatis; hanya data berlabel <span class="ev-tag in">diisi</span> yang perlu diinput di menu ini.</p>
-        <table class="tbl ev-src"><thead><tr><th>Kolom / bagian</th><th>Status</th><th>Sumber</th></tr></thead><tbody>${src.map(([a, s, c, d]) => `<tr><td>${esc(a)}</td><td><span class="ev-tag ${c}">${esc(c ? 'diisi' : s)}</span>${c && s !== 'Belum ada di aplikasi' ? ` <span class="muted" style="font-size:11.5px">${esc(s)}</span>` : ''}</td><td>${esc(d)}</td></tr>`).join('')}</tbody></table>`;
-      return;
-    }
-    if (V.sec === 'baseline') {
-      let rows = '';
-      const indRow = (i) => {
-        const b = pn(i.baseline), r = rAt('2025', 'i', i.id, 4);
-        const cell = b != null ? `${fN(b)} ${esc(i.satuan || '')} <span class="ev-tag">Renstra</span>`
-          : r != null ? `${fN(r)} ${esc(i.satuan || '')} <span class="ev-tag">Realisasi 2025</span>`
-          : ed ? `<input class="ev-in" data-bk="${i.id}" placeholder="isi"> ${esc(i.satuan || '')}` : '<span class="muted">—</span>';
-        return `<div style="margin:2px 0">${esc(i.nama)}: ${cell}</div>`;
-      };
-      progs.forEach((p) => {
-        rows += `<tr class="pr"><td>${esc(p.kode || '')}</td><td>${esc(nm(p))}</td><td>${p.inds.map(indRow).join('') || '<span class="muted">—</span>'}</td><td class="v">${fRp(baseRp(p)) || '—'}</td></tr>`;
-        kids(p, 'kegiatan').forEach((kg) => {
-          rows += `<tr class="kg"><td>${esc(kg.kode || '')}</td><td>${esc(nm(kg))}</td><td>${kg.inds.map(indRow).join('')}</td><td class="v">${fRp(baseRp(kg)) || '—'}</td></tr>`;
-          kids(kg, 'subkegiatan').forEach((sb) => {
-            const rpa = rAt('2025', 'n', sb.id, 4);
-            const rc = rpa != null ? `${fRp(rpa)} <span class="ev-tag">Realisasi 2025</span>` : ed ? `<input class="ev-in" data-br="${sb.id}" placeholder="isi Rp">` : '<span class="muted">—</span>';
-            rows += `<tr><td>${esc(sb.kode || '')}</td><td>${esc(nm(sb))}</td><td>${sb.inds.map(indRow).join('')}</td><td class="v">${rc}</td></tr>`;
-          });
-        });
-      });
-      body.innerHTML = `<p class="ev-note">Baseline 2025 menjadi kolom 7 pada Evaluasi Renstra tahun ${esc(Y0())}. Nilai berlabel hijau sudah ada di aplikasi (baseline indikator di menu Renstra/Cascading atau realisasi 2025 di menu Realisasi). Kotak isian hanya muncul untuk data yang belum ada; nilai yang diisi disimpan sebagai realisasi tahun 2025 (Triwulan IV) di menu Realisasi.</p>
-        <div class="ev-wrap"><table class="ev-t"><thead><tr><th style="width:150px">Kode</th><th>Program / Kegiatan / Sub Kegiatan</th><th>Indikator — Baseline 2025 (K)</th><th style="width:190px;text-align:right">Realisasi Anggaran 2025 (Rp)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-      if (!ed) return;
-      body.addEventListener('change', async (e) => {
-        const bk = e.target.closest('[data-bk]'), bR = e.target.closest('[data-br]'); if (!bk && !bR) return;
-        try { if (bk) await saveSk('2025', 'i', +bk.dataset.bk, '4', e.target.value.trim()); else { const v = pn(e.target.value); await saveSk('2025', 'n', +bR.dataset.br, '4', v == null ? '' : String(v)); e.target.value = v == null ? '' : fRp(v); } EP.toast('Tersimpan'); }
-        catch (er) { EP.toast(er.message, true); }
-      });
-      return;
-    }
-    // isian tahun berjalan
-    const E = JSON.parse(JSON.stringify(evr(y))), E0 = JSON.parse(JSON.stringify(evr(0))), T = ((E.tw = E.tw || {})[V.tw] = E.tw[V.tw] || {}), bp = (E0.bappeda = E0.bappeda || {});
-    E.sasaran_rkpd = E.sasaran_rkpd || {};
-    const dis = ed ? '' : ' disabled';
-    body.innerHTML = `<div class="ev-f"><p class="ev-note">Data di bawah belum tersedia di aplikasi. Isian tahun ${esc(y)}${''} · Triwulan ${['I', 'II', 'III', 'IV'][+V.tw - 1]}.</p>
-      <label>Sasaran Pembangunan Tahunan (RKPD ${esc(y)})</label><textarea rows="2" id="ev-st"${dis}>${esc(E.sasaran_tahunan || '')}</textarea>
-      <label>Sasaran RKPD per program (kolom 2)</label><div class="ev-wrap" style="max-height:none"><table class="ev-t"><thead><tr><th style="width:110px">Kode</th><th>Program</th><th style="width:45%">Sasaran RKPD</th></tr></thead><tbody>
-        ${progs.map((p) => `<tr><td>${esc(p.kode || '')}</td><td>${esc(nm(p))}</td><td><input data-sr="${p.id}" value="${esc(E.sasaran_rkpd[p.id] || '')}" style="width:100%;height:30px;border:1px solid #C9D3E2;border-radius:6px;padding:0 8px"${dis}></td></tr>`).join('')}</tbody></table></div>
-      <label>Faktor pendorong keberhasilan kinerja</label><textarea rows="2" id="ev-p1"${dis}>${esc(T.pendorong || '')}</textarea>
-      <label>Faktor penghambat pencapaian kinerja</label><textarea rows="2" id="ev-p2"${dis}>${esc(T.penghambat || '')}</textarea>
-      <label>Tindak lanjut yang diperlukan dalam triwulan berikutnya</label><textarea rows="2" id="ev-p3"${dis}>${esc(T.tl_tw || '')}</textarea>
-      <label>Tindak lanjut yang diperlukan dalam RKPD berikutnya (diisi oleh Kepala Bappeda)</label><textarea rows="2" id="ev-p4"${dis}>${esc(T.tl_rkpd || '')}</textarea>
-      <label>Penilai — Kepala Bappeda (berlaku untuk semua tahun)</label><div class="g2"><input id="ev-bn" placeholder="Nama" value="${esc(bp.nama || '')}"${dis}><input id="ev-bp" placeholder="Pangkat" value="${esc(bp.pangkat || '')}"${dis}><input id="ev-bi" placeholder="NIP" value="${esc(bp.nip || '')}"${dis}></div>
-      ${ed ? '<div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end"><button class="btn primary" id="ev-sv">Simpan</button></div>' : ''}</div>`;
-    const sv = body.querySelector('#ev-sv'); if (!sv) return;
-    sv.onclick = async () => {
-      const $ = (s) => body.querySelector(s);
-      E.sasaran_tahunan = $('#ev-st').value.trim(); body.querySelectorAll('[data-sr]').forEach((x) => { const v = x.value.trim(); if (v) E.sasaran_rkpd[x.dataset.sr] = v; else delete E.sasaran_rkpd[x.dataset.sr]; });
-      Object.assign(T, { pendorong: $('#ev-p1').value.trim(), penghambat: $('#ev-p2').value.trim(), tl_tw: $('#ev-p3').value.trim(), tl_rkpd: $('#ev-p4').value.trim() });
-      Object.assign(bp, { nama: $('#ev-bn').value.trim(), pangkat: $('#ev-bp').value.trim(), nip: $('#ev-bi').value.trim() });
-      sv.disabled = true;
-      try { await saveEvr(y, E); await saveEvr(0, E0); EP.toast('Tersimpan'); } catch (er) { EP.toast(er.message, true); } finally { sv.disabled = false; }
-    };
-  };
 })();

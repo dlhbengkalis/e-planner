@@ -12,7 +12,6 @@
     { path: 'rka', label: 'RKA', icon: 'wallet' },
     { path: 'pk', label: 'PK', icon: 'check' },
     { path: 'sakip', label: 'Realisasi', icon: 'chart' },
-    { path: 'evrenstra', label: 'Realisasi Renstra', icon: 'target' },
     { path: 'kinerja', label: 'Kinerja', icon: 'target' },
     { path: 'data', label: 'Data', icon: 'grid', sec: 'Data' },
     { path: 'master', label: 'Nomenklatur', icon: 'db', sec: 'Master' },
@@ -55,7 +54,7 @@
   const NAV_GROUPS = [
     { k: 'Perencanaan', icon: 'g-plan', items: ['pohon', 'matrik', 'renja', 'pk'] },
     { k: 'Penganggaran', icon: 'g-budget', items: ['rka'] },
-    { k: 'Evaluasi', icon: 'g-eval', items: ['sakip', 'evrenstra'] },
+    { k: 'Evaluasi', icon: 'g-eval', items: ['sakip'] },
     { k: 'Pelaporan', icon: 'g-report', items: ['kinerja', 'data', 'ekspor'] },
     { k: 'Master', icon: 'db', items: ['master', 'iku', 'pegawai', 'pengaturan'] }
   ];
