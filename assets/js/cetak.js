@@ -171,7 +171,7 @@
     if (D.per && st.P) suf += ' (Perubahan)';
     if (st.ex && st.ex.jj) suf += ' ' + ({ 2: 'Eselon II', 3: 'Eselon III', 4: 'Eselon IV' }[st.ex.jj] || '');
     if (st.ex && st.ex.tw) suf += ' TW ' + (ROMW[st.ex.tw] || st.ex.tw);
-    return `${no}_${D.label} ${suf}`.replace(/\s+/g, ' ').trim();
+    return `${no}_${lbl(key, D).label} ${suf}`.replace(/\s+/g, ' ').trim();
   };
   EP.cetakFileName = (key, st) => (DOCS[key] ? fileNameOf(key, DOCS[key], st || { y: EP.state.year, ex: {} }) : key);
 
@@ -212,10 +212,10 @@
       <label>Arah <select id="ck-or"><option value="">Asli</option><option value="landscape">Mendatar</option><option value="portrait">Tegak</option></select></label>
       <label>Teks judul <select id="ck-fj"><option value="">Asli</option>${[7, 8, 9, 10, 11, 12, 13, 14, 16].map((v) => `<option value="${v}">${v} pt</option>`).join('')}</select></label>
       <label>Teks tabel <select id="ck-ft"><option value="">Asli</option>${[4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 10, 11].map((v) => `<option value="${v}">${v} pt</option>`).join('')}</select></label>
-      ${canEd ? '<button class="dv-pill" id="ck-ed" title="Edit judul, isi tabel dan TTD langsung di dokumen" style="height:34px;padding:0 14px">✎ Edit</button><button class="dv-pill hidden" id="ck-sv" style="height:34px;padding:0 14px;background:#2F80D8;color:#fff;border-color:#2F80D8">Simpan</button><button class="dv-pill hidden" id="ck-cn" style="height:34px;padding:0 14px">Batal</button><button class="dv-pill hidden" id="ck-rs" title="Buang hasil edit dan kembali ke data aplikasi" style="height:34px;padding:0 14px">Reset</button>' : ''}`;
+      ${canEd ? '<button class="dv-pill" id="ck-ed" title="Edit judul, isi tabel dan TTD langsung di dokumen" style="height:34px;padding:0 14px">✎ Edit</button><span id="ck-st" class="hidden" style="display:inline-flex;gap:4px"><button class="dv-pill" data-st="r+" title="Tambah baris di bawah baris aktif" style="height:34px;padding:0 10px">+ Baris</button><button class="dv-pill" data-st="r-" title="Hapus baris aktif" style="height:34px;padding:0 10px;color:#DC2626">− Baris</button><button class="dv-pill" data-st="c+" title="Tambah kolom di kanan kolom aktif" style="height:34px;padding:0 10px">+ Kolom</button><button class="dv-pill" data-st="c-" title="Hapus kolom aktif" style="height:34px;padding:0 10px;color:#DC2626">− Kolom</button></span><button class="dv-pill hidden" id="ck-sv" style="height:34px;padding:0 14px;background:#2F80D8;color:#fff;border-color:#2F80D8">Simpan</button><button class="dv-pill hidden" id="ck-cn" style="height:34px;padding:0 14px">Batal</button><button class="dv-pill hidden" id="ck-rs" title="Buang hasil edit dan kembali ke data aplikasi" style="height:34px;padding:0 14px">Reset</button>' : ''}`;
     let cur = null;
     EP.docViewer({
-      title: D.label, controls: ctl + ctl2, side: !!opt.side, fileName: () => fileNameOf(key, D, st),
+      title: lbl(key, D).label, controls: ctl + ctl2, side: !!opt.side, fileName: () => fileNameOf(key, D, st),
       onXls: (doc, raw, name) => (EP.htmlToXlsx ? EP.htmlToXlsx(raw || (cur && cur.html), name) : tableToXlsx(doc, cur.titles, name)),
       onMount: (v) => {
         const $ = (s) => v.el.querySelector(s);
@@ -239,9 +239,9 @@
         const show = () => {
           const snap = E.snaps[vk()];
           v.set(FMT(snap || cur.html), { flat: E.editing });
-          v.sub((D.per ? perLbl(st.y, st.P) : (D.yr ? 'Tahun ' + st.y : D.ket || '')) + ' · ' + (D.group || 'Dokumen') + (snap ? ' · diedit manual' : '') + (E.editing ? ' · mode edit: klik teks untuk mengubah' : ''));
+          v.sub((D.per ? perLbl(st.y, st.P) : (D.yr ? 'Tahun ' + st.y : lbl(key, D).ket || '')) + ' · ' + (D.group || 'Dokumen') + (snap ? ' · diedit manual' : '') + (E.editing ? ' · mode edit' : ''));
           const rs = $('#ck-rs'); if (rs) rs.classList.toggle('hidden', !snap || E.editing);
-          if (E.editing) { const f = v.frame(); const on = () => { const d = f.contentDocument; if (d && d.body) { d.designMode = 'on'; d.body.style.outline = 'none'; } }; f.addEventListener('load', on, { once: true }); }
+          if (E.editing) { const f = v.frame(); const on = () => { const d = f.contentDocument; if (d && d.body) { d.designMode = 'on'; d.body.style.outline = 'none'; actCell = null; trackCell(); } }; f.addEventListener('load', on, { once: true }); }
         };
         const render = () => {
           cur = D.fn(st.y, st.P, false, st.ex); const tt = v.el.querySelector('.dv-tt .t'); if (tt) tt.textContent = fileNameOf(key, D, st);
@@ -250,13 +250,45 @@
         const syncSel = () => { [['#ck-pp', 'paper'], ['#ck-or', 'orient'], ['#ck-fj', 'fj'], ['#ck-ft', 'ft']].forEach(([id, k]) => { const s0 = $(id); if (s0) s0.value = E.prefs[k] != null ? String(E.prefs[k]) : ''; }); };
         const savePrefs = async () => { if (!canEd) return; const { error } = await EP.sb.from('ep_cetak_doc').upsert({ doc: key, var: '', prefs: E.prefs, updated_at: new Date().toISOString() }); if (error) EP.toast('Format gagal disimpan: ' + error.message, true); };
         [['#ck-pp', 'paper'], ['#ck-or', 'orient'], ['#ck-fj', 'fj'], ['#ck-ft', 'ft']].forEach(([id, k]) => { const s0 = $(id); if (s0) s0.onchange = () => { if (s0.value) E.prefs[k] = s0.value; else delete E.prefs[k]; show(); savePrefs(); }; });
-        const btn = (on) => { ['#ck-sv', '#ck-cn'].forEach((x) => { const b = $(x); if (b) b.classList.toggle('hidden', !on); }); const b = $('#ck-ed'); if (b) b.classList.toggle('hidden', on); };
+        // edit struktur tabel (mode edit): sel aktif = sel tempat kursor terakhir
+        let actCell = null;
+        const trackCell = () => { const d = v.doc(); if (!d) return; const on = () => { const sl = d.getSelection(); const n = sl && sl.anchorNode; const c = n && (n.nodeType === 1 ? n : n.parentElement); const td = c && c.closest && c.closest('td,th'); if (td) { if (actCell && actCell !== td) actCell.style.outline = ''; actCell = td; td.style.outline = '1.5px solid #2F80D8'; } }; d.addEventListener('selectionchange', on); d.addEventListener('click', on); };
+        const grid = (tb) => { const G = []; [...tb.rows].forEach((r, ri) => { G[ri] = G[ri] || []; let ci = 0; [...r.cells].forEach((c) => { while (G[ri][ci]) ci++; for (let a = 0; a < (c.rowSpan || 1); a++) for (let b2 = 0; b2 < (c.colSpan || 1); b2++) { G[ri + a] = G[ri + a] || []; G[ri + a][ci + b2] = c; } ci += c.colSpan || 1; }); }); return G; };
+        const colOf = (G, td) => { for (const row of G) { const i = row.indexOf(td); if (i >= 0) return [i, i + (td.colSpan || 1) - 1]; } return [0, 0]; };
+        const structOp = (op) => {
+          const td = actCell, d = v.doc(); if (!td || !d || !d.contains(td)) return EP.toast('Klik dulu sel tabel yang akan diubah.', true);
+          const tr = td.parentElement, tb = td.closest('table');
+          const G = grid(tb), rows = [...tb.rows];
+          if (op === 'r+' || op === 'r-') {
+            // kelompok baris yang terikat rowspan: baris baru disisipkan setelah kelompok, selebar seluruh kolom
+            const i0 = rows.indexOf(tr), topOf = (c) => rows.findIndex((r) => r.contains(c));
+            let st0 = i0, end = i0, ch = true;
+            while (ch) { ch = false; for (let i = st0; i <= end; i++) (G[i] || []).forEach((c) => { if (!c) return; const t0 = topOf(c), b0 = t0 + (c.rowSpan || 1) - 1; if (t0 < st0) { st0 = t0; ch = true; } if (b0 > end) { end = b0; ch = true; } }); }
+            if (op === 'r+') { const W = Math.max(...G.map((r) => r.length)), n = d.createElement('tr'); n.innerHTML = Array(W).fill(`<${td.tagName === 'TH' ? 'th' : 'td'}>&nbsp;</${td.tagName === 'TH' ? 'th' : 'td'}>`).join(''); rows[end].after(n); return; }
+            if (tr.parentElement.rows.length <= 1) return EP.toast('Baris terakhir tidak dapat dihapus.', true);
+            // hapus baris aktif: sel rowspan yang melewatinya dikurangi, sel rowspan yang dimulai di baris ini dipindah ke baris berikut
+            const ri = i0, next = rows[ri + 1];
+            G[ri].forEach((c, ci) => { if (!c || (ci > 0 && G[ri][ci - 1] === c)) return; const top = rows.findIndex((r) => r.contains(c));
+              if (top < ri) { c.rowSpan -= 1; } else if ((c.rowSpan || 1) > 1 && next) { c.rowSpan -= 1; const after = (G[ri + 1] || []).slice(0, ci).reverse().find((x) => x && next.contains(x) && x !== c); if (after) after.after(c); else next.prepend(c); } });
+            actCell = null; tr.remove(); return;
+          }
+          const [c0, c1] = colOf(G, td), seen = new Set();
+          G.forEach((row, ri) => {
+            const cell = row[op === 'c+' ? c1 : c0]; if (!cell || seen.has(cell)) return; seen.add(cell);
+            const [a0, a1] = colOf(G, cell);
+            if (op === 'c+') { if (a1 > c1) cell.colSpan += 1; else { const n = d.createElement(cell.tagName); n.innerHTML = '&nbsp;'; if (cell.rowSpan > 1) n.rowSpan = cell.rowSpan; n.className = cell.className; cell.after(n); } }
+            else { if (cell.colSpan > 1) cell.colSpan -= 1; else cell.remove(); }
+          });
+          if (op === 'c-') actCell = null;
+        };
+        v.el.querySelectorAll('[data-st]').forEach((b) => (b.onmousedown = (e) => { e.preventDefault(); structOp(b.dataset.st); }));
+        const btn = (on) => { ['#ck-sv', '#ck-cn', '#ck-st'].forEach((x) => { const b = $(x); if (b) b.classList.toggle('hidden', !on); }); const b = $('#ck-ed'); if (b) b.classList.toggle('hidden', on); };
         if ($('#ck-ed')) {
           $('#ck-ed').onclick = () => { E.editing = true; btn(true); show(); };
           $('#ck-cn').onclick = () => { E.editing = false; btn(false); show(); };
           $('#ck-sv').onclick = async () => {
             const d = v.doc(); if (!d) return;
-            d.designMode = 'off'; ['#dv-deco', '#ck-fmt', '#ck-ttd-css'].forEach((x) => { const n = d.querySelector(x); if (n) n.remove(); }); d.querySelectorAll('.ck-ttd-tb').forEach((x) => x.remove()); d.querySelectorAll('.ck-ttd').forEach((x) => { x.classList.remove('ck-ttd'); x.removeAttribute('title'); }); d.body.style.zoom = ''; d.body.style.outline = ''; if (!d.body.getAttribute('style')) d.body.removeAttribute('style');
+            d.designMode = 'off'; d.querySelectorAll('td,th').forEach((x) => { x.style.outline = ''; }); d.querySelectorAll('td[style=""],th[style=""]').forEach((x) => x.removeAttribute('style')); ['#dv-deco', '#ck-fmt', '#ck-ttd-css'].forEach((x) => { const n = d.querySelector(x); if (n) n.remove(); }); d.querySelectorAll('.ck-ttd-tb').forEach((x) => x.remove()); d.querySelectorAll('.ck-ttd').forEach((x) => { x.classList.remove('ck-ttd'); x.removeAttribute('title'); }); d.body.style.zoom = ''; d.body.style.outline = ''; if (!d.body.getAttribute('style')) d.body.removeAttribute('style');
             const html = '<!doctype html>' + d.documentElement.outerHTML;
             const { error } = await EP.sb.from('ep_cetak_doc').upsert({ doc: key, var: vk(), html, updated_at: new Date().toISOString() });
             if (error) { EP.toast('Gagal menyimpan: ' + error.message, true); d.designMode = 'on'; return; }
