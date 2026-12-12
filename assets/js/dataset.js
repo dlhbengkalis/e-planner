@@ -510,11 +510,11 @@
     view.innerHTML = CSS + `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Data Tahun ${esc(curY())}</h3><div class="spacer"></div>
         <select class="input" id="dt-fg" style="width:250px;height:32px;padding:0 8px" title="Filter bidang"><option value="">Semua Bidang (${D.list.length})</option>${grups.map((g) => `<option${g === D.grup ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>
         ${ed ? `<button class="btn sm" id="dt-imp" title="Isi tabel dari file Excel/Word data dukung">${EP.icon('upload')} Impor File</button><button class="btn sm primary" id="dt-add">${EP.icon('plus')} Tambah Data</button>` : ''}</div>
-      <div class="tbl-wrap"><table class="tbl dt-tbl"><thead><tr>${ed ? '<th style="width:28px"></th>' : ''}<th style="width:130px">No. Tabel</th><th>Nama Data</th><th style="width:60px"></th></tr></thead><tbody id="dt-body">
+      <div class="tbl-wrap"><table class="tbl dt-tbl"><thead><tr>${ed ? '<th style="width:28px"></th>' : ''}<th style="width:130px">No. Tabel</th><th>Nama Data</th><th style="width:84px"></th></tr></thead><tbody id="dt-body">
       ${L.map((x, i) => `${!i || L[i - 1].grup !== x.grup ? `<tr class="grp" data-g="${esc(x.grup)}"><td colspan="${nc}">${esc(x.grup)}</td></tr>` : ''}<tr data-id="${x.id}"${ed ? ' draggable="true"' : ''}>${ed ? '<td class="dt-h" title="Seret untuk memindahkan">⋮⋮</td>' : ''}
-        <td><a href="#" class="dt-kl" data-in="${x.id}" title="${ed ? 'Buka tabel input data' : 'Lihat data'}">${esc(kdOf(x) || '—')}</a></td>
+        <td><a href="#" class="dt-kl" data-pv="${x.id}" title="Pratinjau">${esc(kdOf(x) || '—')}</a></td>
         <td>${fgMembers(x).length > 1 ? `${esc(x.fg)}<span class="dt-fgc" title="${esc(fgMembers(x).map((m) => (m.kode ? m.kode + ' ' : '') + yrTxt(namaOf(m), y)).join('\n'))}">${fgMembers(x).length} tabel · 1 sheet</span>` : esc(yrTxt(namaOf(x), y))}</td>
-        <td><div class="dt-acts">${ed ? `<button class="icon-btn" data-ef="${x.id}" title="Ubah nama tabel (No. Tabel, nama data, bidang)" style="color:var(--primary)">${EP.icon('edit')}</button>` : `<button class="icon-btn" data-in="${x.id}" title="Lihat data" style="color:var(--primary)">${EP.icon('table')}</button>`}</div></td></tr>`).join('') || `<tr><td colspan="${nc}" class="muted" style="text-align:center;padding:24px">Belum ada data.</td></tr>`}
+        <td><div class="dt-acts">${ed ? `<button class="icon-btn" data-in="${x.id}" title="Buka tabel input data" style="color:var(--primary)">${EP.icon('table')}</button><button class="icon-btn" data-ef="${x.id}" title="Ubah nama tabel (No. Tabel, nama data, bidang)" style="color:var(--primary)">${EP.icon('edit')}</button>` : `<button class="icon-btn" data-in="${x.id}" title="Lihat data" style="color:var(--primary)">${EP.icon('table')}</button>`}</div></td></tr>`).join('') || `<tr><td colspan="${nc}" class="muted" style="text-align:center;padding:24px">Belum ada data.</td></tr>`}
       </tbody></table></div></div>`;
     const tb = view.querySelector('#dt-body');
     // kembali dari form input: arahkan ke baris tabel yang terakhir dibuka
@@ -525,7 +525,7 @@
     view.querySelector('#dt-fg').onchange = (e) => { D.grup = e.target.value; EP.views.data(view); };
     tb.addEventListener('click', async (e) => {
       const pv = e.target.closest('[data-pv]'), inb = e.target.closest('[data-in]'), del = e.target.closest('[data-del]');
-      if (pv) { try { preview(await loadOne(+pv.dataset.pv)); } catch (er) { EP.toast(er.message, true); } }
+      if (pv) { e.preventDefault(); try { preview(await loadOne(+pv.dataset.pv)); } catch (er) { EP.toast(er.message, true); } }
       if (inb) { e.preventDefault(); openAny(+inb.dataset.in, view, curY()); }
       if (del) {
         const x = D.list.find((r) => r.id === +del.dataset.del);
