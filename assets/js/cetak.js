@@ -208,40 +208,62 @@
       ${D.per ? '<label>Periode <select id="ck-p"></select></label>' : ''}
       ${EXD.map((f) => `<label>${esc(f.label)} <select data-ex="${f.id}">${f.opts.map(([v, t]) => `<option value="${v}"${st.ex[f.id] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}`;
     const canEd = EP.canEdit();
-    const ctl2 = `<label>Kertas <select id="ck-pp"><option value="">Asli</option>${['A4', 'F4', 'Legal', 'A3'].map((x) => `<option>${x}</option>`).join('')}</select></label>
-      <label>Arah <select id="ck-or"><option value="">Asli</option><option value="landscape">Mendatar</option><option value="portrait">Tegak</option></select></label>
+    const ctl2 = `<label>Arah <select id="ck-or"><option value="">Asli</option><option value="landscape">Mendatar</option><option value="portrait">Tegak</option></select></label>
       <label>Teks judul <select id="ck-fj"><option value="">Asli</option>${[7, 8, 9, 10, 11, 12, 13, 14, 16].map((v) => `<option value="${v}">${v} pt</option>`).join('')}</select></label>
       <label>Teks tabel <select id="ck-ft"><option value="">Asli</option>${[4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 10, 11].map((v) => `<option value="${v}">${v} pt</option>`).join('')}</select></label>
-      ${canEd ? '<button class="dv-pill" id="ck-ed" title="Edit judul, isi tabel dan TTD langsung di dokumen" style="height:34px;padding:0 14px">✎ Edit</button><span id="ck-st" class="hidden" style="display:inline-flex;gap:4px"><button class="dv-pill" data-st="r+" title="Tambah baris di bawah baris aktif" style="height:34px;padding:0 10px">+ Baris</button><button class="dv-pill" data-st="r-" title="Hapus baris aktif" style="height:34px;padding:0 10px;color:#DC2626">− Baris</button><button class="dv-pill" data-st="c+" title="Tambah kolom di kanan kolom aktif" style="height:34px;padding:0 10px">+ Kolom</button><button class="dv-pill" data-st="c-" title="Hapus kolom aktif" style="height:34px;padding:0 10px;color:#DC2626">− Kolom</button></span><button class="dv-pill hidden" id="ck-sv" style="height:34px;padding:0 14px;background:#2F80D8;color:#fff;border-color:#2F80D8">Simpan</button><button class="dv-pill hidden" id="ck-cn" style="height:34px;padding:0 14px">Batal</button><button class="dv-pill hidden" id="ck-rs" title="Buang hasil edit dan kembali ke data aplikasi" style="height:34px;padding:0 14px">Reset</button>' : ''}`;
-    let cur = null;
+      ${canEd ? '<button class="dv-pill" id="ck-ed" title="Edit judul, isi tabel dan TTD langsung di dokumen" style="height:34px;padding:0 14px">✎ Edit</button><button class="dv-pill hidden" id="ck-sv" style="height:34px;padding:0 14px;background:#2F80D8;color:#fff;border-color:#2F80D8">Simpan</button><button class="dv-pill hidden" id="ck-cn" style="height:34px;padding:0 14px">Batal</button><button class="dv-pill hidden" id="ck-rs" title="Buang hasil edit dan kembali ke data aplikasi" style="height:34px;padding:0 14px">Reset</button>' : ''}`;
+    let cur = null, xlsHtml = null;
     EP.docViewer({
       title: lbl(key, D).label, controls: ctl + ctl2, side: !!opt.side, fileName: () => fileNameOf(key, D, st),
-      onXls: (doc, raw, name) => (EP.htmlToXlsx ? EP.htmlToXlsx(raw || (cur && cur.html), name) : tableToXlsx(doc, cur.titles, name)),
+      onXls: (doc, raw, name) => (EP.htmlToXlsx ? EP.htmlToXlsx((xlsHtml && xlsHtml()) || raw || (cur && cur.html), name) : tableToXlsx(doc, cur.titles, name)),
       onMount: (v) => {
         const $ = (s) => v.el.querySelector(s);
         const perOpts = () => { const p = $('#ck-p'); if (p) p.innerHTML = `<option value="">Renja ${st.y}</option><option value="P"${st.P ? ' selected' : ''}>Renja-P ${st.y}</option>`; };
         // edit & format tersimpan di ep_cetak_doc: var '' = format dokumen; var = tahun|periode|pilihan = hasil edit
         const E = { prefs: {}, snaps: {}, editing: false };
         const vk = () => JSON.stringify([st.y, st.P ? 'P' : '', st.ex]);
+        const ttdOf = (d) => { const a = [...d.querySelectorAll('.ttd,.sigs,table.sg')].filter((e) => !(e.parentElement && e.parentElement.closest('.ttd,.sigs,table.sg'))); return a[a.length - 1] || null; };
+        const ttdEl = ttdOf;
         const FMT = (html) => {
           const p = E.prefs; let h = String(html);
-          if (p.paper || p.orient) {
+          {
+            // kertas selalu A4; arah mengikuti dokumen kecuali dipilih di menu Arah
             const cur0 = (h.match(/@page\s*\{[^}]*?size\s*:\s*([^;}]+)/i) || [])[1] || 'A4 landscape';
-            const paper = p.paper || (cur0.match(/\b(A3|A4|F4|legal|letter)\b/i) || [])[1] || 'A4', ori = p.orient || (/portrait/i.test(cur0) ? 'portrait' : 'landscape');
+            const paper = 'A4', ori = p.orient || (/portrait/i.test(cur0) ? 'portrait' : 'landscape');
             const sz2 = paper.toUpperCase() === 'F4' ? (ori === 'landscape' ? '330mm 215mm' : '215mm 330mm') : paper + ' ' + ori;
             h = /@page\s*\{[^}]*?size\s*:/i.test(h) ? h.replace(/(@page\s*\{[^}]*?size\s*:\s*)([^;}]+)/i, '$1' + sz2) : h.replace(/<style>/i, `<style>@page{size:${sz2}}`);
           }
           let css = '';
           if (p.ft) css += `table td,table th{font-size:${p.ft}pt!important}`;
           if (p.fj) css += `.hd,.judul,.title,.ttl,h1,h2,h3{font-size:${p.fj}pt!important}`;
-          return css ? h.replace(/<\/head>/i, `<style id="ck-fmt">${css}</style></head>`) : h;
+          if (css) h = h.replace(/<\/head>/i, `<style id="ck-fmt">${css}</style></head>`);
+          // lebar kolom & TTD diterapkan ke HTML (bukan hanya tampilan) agar cetak dan ekspor Excel sama dengan pratinjau
+          try {
+            const dd = new DOMParser().parseFromString(h, 'text/html');
+            const tbs = [...dd.querySelectorAll('table')].filter((t) => !t.parentElement.closest('table'));
+            tbs.forEach((t, i) => {
+              t.setAttribute('data-ti', i);
+              const W = (p.colW || {})[i]; if (!W || !W.length) return;
+              t.querySelectorAll(':scope > colgroup').forEach((c) => c.remove());
+              const cg = dd.createElement('colgroup'); cg.innerHTML = W.map((w) => `<col style="width:${w}%">`).join(''); t.insertBefore(cg, t.firstChild);
+              t.style.tableLayout = 'fixed'; t.style.width = t.style.width || '100%';
+            });
+            const T = p.ttd || {}, TH = (p.ttdH || {})[vk()], el = ttdOf(dd);
+            if (el && (TH || T.x || T.y || T.fs || T.al)) {
+              if (TH) el.innerHTML = TH;
+              el.style.position = 'relative';
+              if (T.al) [el, ...el.querySelectorAll('div,td,p')].forEach((x) => { x.style.textAlign = T.al; });
+            }
+            h = '<!doctype html>' + dd.documentElement.outerHTML;
+          } catch (er) { console.warn('fmt', er); }
+          return h;
         };
         const show = () => {
           const snap = E.snaps[vk()];
           v.set(FMT(snap || cur.html), { flat: E.editing });
           v.sub((D.per ? perLbl(st.y, st.P) : (D.yr ? 'Tahun ' + st.y : lbl(key, D).ket || '')) + ' · ' + (D.group || 'Dokumen') + (snap ? ' · diedit manual' : '') + (E.editing ? ' · mode edit' : ''));
           const rs = $('#ck-rs'); if (rs) rs.classList.toggle('hidden', !snap || E.editing);
-          if (E.editing) { const f = v.frame(); const on = () => { const d = f.contentDocument; if (d && d.body) { d.designMode = 'on'; d.body.style.outline = 'none'; actCell = null; trackCell(); } }; f.addEventListener('load', on, { once: true }); }
+          if (E.editing) { const f = v.frame(); const on = () => { const d = f.contentDocument; if (d && d.body) { d.designMode = 'on'; d.body.style.outline = 'none'; } }; f.addEventListener('load', on, { once: true }); }
         };
         const render = () => {
           cur = D.fn(st.y, st.P, false, st.ex); const tt = v.el.querySelector('.dv-tt .t'); if (tt) tt.textContent = fileNameOf(key, D, st);
@@ -250,45 +272,13 @@
         const syncSel = () => { [['#ck-pp', 'paper'], ['#ck-or', 'orient'], ['#ck-fj', 'fj'], ['#ck-ft', 'ft']].forEach(([id, k]) => { const s0 = $(id); if (s0) s0.value = E.prefs[k] != null ? String(E.prefs[k]) : ''; }); };
         const savePrefs = async () => { if (!canEd) return; const { error } = await EP.sb.from('ep_cetak_doc').upsert({ doc: key, var: '', prefs: E.prefs, updated_at: new Date().toISOString() }); if (error) EP.toast('Format gagal disimpan: ' + error.message, true); };
         [['#ck-pp', 'paper'], ['#ck-or', 'orient'], ['#ck-fj', 'fj'], ['#ck-ft', 'ft']].forEach(([id, k]) => { const s0 = $(id); if (s0) s0.onchange = () => { if (s0.value) E.prefs[k] = s0.value; else delete E.prefs[k]; show(); savePrefs(); }; });
-        // edit struktur tabel (mode edit): sel aktif = sel tempat kursor terakhir
-        let actCell = null;
-        const trackCell = () => { const d = v.doc(); if (!d) return; const on = () => { const sl = d.getSelection(); const n = sl && sl.anchorNode; const c = n && (n.nodeType === 1 ? n : n.parentElement); const td = c && c.closest && c.closest('td,th'); if (td) { if (actCell && actCell !== td) actCell.style.outline = ''; actCell = td; td.style.outline = '1.5px solid #2F80D8'; } }; d.addEventListener('selectionchange', on); d.addEventListener('click', on); };
-        const grid = (tb) => { const G = []; [...tb.rows].forEach((r, ri) => { G[ri] = G[ri] || []; let ci = 0; [...r.cells].forEach((c) => { while (G[ri][ci]) ci++; for (let a = 0; a < (c.rowSpan || 1); a++) for (let b2 = 0; b2 < (c.colSpan || 1); b2++) { G[ri + a] = G[ri + a] || []; G[ri + a][ci + b2] = c; } ci += c.colSpan || 1; }); }); return G; };
-        const colOf = (G, td) => { for (const row of G) { const i = row.indexOf(td); if (i >= 0) return [i, i + (td.colSpan || 1) - 1]; } return [0, 0]; };
-        const structOp = (op) => {
-          const td = actCell, d = v.doc(); if (!td || !d || !d.contains(td)) return EP.toast('Klik dulu sel tabel yang akan diubah.', true);
-          const tr = td.parentElement, tb = td.closest('table');
-          const G = grid(tb), rows = [...tb.rows];
-          if (op === 'r+' || op === 'r-') {
-            // kelompok baris yang terikat rowspan: baris baru disisipkan setelah kelompok, selebar seluruh kolom
-            const i0 = rows.indexOf(tr), topOf = (c) => rows.findIndex((r) => r.contains(c));
-            let st0 = i0, end = i0, ch = true;
-            while (ch) { ch = false; for (let i = st0; i <= end; i++) (G[i] || []).forEach((c) => { if (!c) return; const t0 = topOf(c), b0 = t0 + (c.rowSpan || 1) - 1; if (t0 < st0) { st0 = t0; ch = true; } if (b0 > end) { end = b0; ch = true; } }); }
-            if (op === 'r+') { const W = Math.max(...G.map((r) => r.length)), n = d.createElement('tr'); n.innerHTML = Array(W).fill(`<${td.tagName === 'TH' ? 'th' : 'td'}>&nbsp;</${td.tagName === 'TH' ? 'th' : 'td'}>`).join(''); rows[end].after(n); return; }
-            if (tr.parentElement.rows.length <= 1) return EP.toast('Baris terakhir tidak dapat dihapus.', true);
-            // hapus baris aktif: sel rowspan yang melewatinya dikurangi, sel rowspan yang dimulai di baris ini dipindah ke baris berikut
-            const ri = i0, next = rows[ri + 1];
-            G[ri].forEach((c, ci) => { if (!c || (ci > 0 && G[ri][ci - 1] === c)) return; const top = rows.findIndex((r) => r.contains(c));
-              if (top < ri) { c.rowSpan -= 1; } else if ((c.rowSpan || 1) > 1 && next) { c.rowSpan -= 1; const after = (G[ri + 1] || []).slice(0, ci).reverse().find((x) => x && next.contains(x) && x !== c); if (after) after.after(c); else next.prepend(c); } });
-            actCell = null; tr.remove(); return;
-          }
-          const [c0, c1] = colOf(G, td), seen = new Set();
-          G.forEach((row, ri) => {
-            const cell = row[op === 'c+' ? c1 : c0]; if (!cell || seen.has(cell)) return; seen.add(cell);
-            const [a0, a1] = colOf(G, cell);
-            if (op === 'c+') { if (a1 > c1) cell.colSpan += 1; else { const n = d.createElement(cell.tagName); n.innerHTML = '&nbsp;'; if (cell.rowSpan > 1) n.rowSpan = cell.rowSpan; n.className = cell.className; cell.after(n); } }
-            else { if (cell.colSpan > 1) cell.colSpan -= 1; else cell.remove(); }
-          });
-          if (op === 'c-') actCell = null;
-        };
-        v.el.querySelectorAll('[data-st]').forEach((b) => (b.onmousedown = (e) => { e.preventDefault(); structOp(b.dataset.st); }));
-        const btn = (on) => { ['#ck-sv', '#ck-cn', '#ck-st'].forEach((x) => { const b = $(x); if (b) b.classList.toggle('hidden', !on); }); const b = $('#ck-ed'); if (b) b.classList.toggle('hidden', on); };
+        const btn = (on) => { ['#ck-sv', '#ck-cn'].forEach((x) => { const b = $(x); if (b) b.classList.toggle('hidden', !on); }); const b = $('#ck-ed'); if (b) b.classList.toggle('hidden', on); };
         if ($('#ck-ed')) {
           $('#ck-ed').onclick = () => { E.editing = true; btn(true); show(); };
           $('#ck-cn').onclick = () => { E.editing = false; btn(false); show(); };
           $('#ck-sv').onclick = async () => {
             const d = v.doc(); if (!d) return;
-            d.designMode = 'off'; d.querySelectorAll('td,th').forEach((x) => { x.style.outline = ''; }); d.querySelectorAll('td[style=""],th[style=""]').forEach((x) => x.removeAttribute('style')); ['#dv-deco', '#dv-print', '#ck-fmt', '#ck-ttd-css'].forEach((x) => { const n = d.querySelector(x); if (n) n.remove(); }); d.querySelectorAll('.ck-ttd-tb').forEach((x) => x.remove()); d.querySelectorAll('.ck-ttd').forEach((x) => { x.classList.remove('ck-ttd'); x.removeAttribute('title'); }); d.body.style.zoom = ''; d.body.style.outline = ''; if (!d.body.getAttribute('style')) d.body.removeAttribute('style');
+            d.designMode = 'off'; d.querySelectorAll('td,th').forEach((x) => { x.style.outline = ''; }); d.querySelectorAll('td[style=""],th[style=""]').forEach((x) => x.removeAttribute('style')); ['#dv-deco', '#dv-print', '#ck-fmt', '#ck-ttd-css', '#ck-cr-css'].forEach((x) => { const n = d.querySelector(x); if (n) n.remove(); }); d.querySelectorAll('.ck-ttd-tb,.ck-cr').forEach((x) => x.remove()); d.querySelectorAll('.ck-crh').forEach((x) => x.classList.remove('ck-crh')); d.querySelectorAll('.ck-ttd').forEach((x) => { x.classList.remove('ck-ttd'); x.removeAttribute('title'); }); d.body.style.zoom = ''; d.body.style.outline = ''; if (!d.body.getAttribute('style')) d.body.removeAttribute('style');
             const html = '<!doctype html>' + d.documentElement.outerHTML;
             const { error } = await EP.sb.from('ep_cetak_doc').upsert({ doc: key, var: vk(), html, updated_at: new Date().toISOString() });
             if (error) { EP.toast('Gagal menyimpan: ' + error.message, true); d.designMode = 'on'; return; }
@@ -302,13 +292,11 @@
           };
         }
         // ---- TTD: geser, rata teks, ukuran, edit teks (seperti pratinjau Data Teknis) ----
-        const ttdEl = (d) => { const a = [...d.querySelectorAll('.ttd,.sigs,table.sg')].filter((e) => !(e.parentElement && e.parentElement.closest('.ttd,.sigs,table.sg'))); return a[a.length - 1] || null; };
         const TT = () => (E.prefs.ttd = E.prefs.ttd || {});
         const SVG2 = (p2) => `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${p2}</svg>`;
         const hookTtd = () => {
           if (E.editing) return; const d = v.doc(); if (!d || !d.body) return; const el = ttdEl(d); if (!el) return;
           const T = E.prefs.ttd || {}, H = (E.prefs.ttdH || {})[vk()];
-          if (H) el.innerHTML = H;
           const setAl = (al) => { [el, ...el.querySelectorAll('div,td,p')].forEach((x) => { x.style.textAlign = al || ''; }); };
           el.style.position = 'relative'; el.style.left = (T.x || 0) + 'mm'; el.style.top = (T.y || 0) + 'mm'; el.style.zoom = T.fs ? T.fs / 100 : ''; if (T.al) setAl(T.al);
           if (!canEd) return;
@@ -350,7 +338,35 @@
           el.addEventListener('focusout', (e) => { if (e.relatedTarget && el.contains(e.relatedTarget)) return; setTimeout(() => { if (d.activeElement !== el) finish(); }, 0); });
           el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); el.blur(); finish(); } });
         };
-        v.frame().addEventListener('load', () => setTimeout(hookTtd, 40));
+        // ---- lebar kolom: tarik garis di tepi kanan judul kolom; klik ganda = lebar otomatis ----
+        const hookCols = () => {
+          if (E.editing || !canEd) return; const d = v.doc(); if (!d || !d.body) return;
+          if (!d.getElementById('ck-cr-css')) { const st3 = d.createElement('style'); st3.id = 'ck-cr-css'; st3.textContent = `.ck-cr{position:absolute;top:0;right:-4px;width:8px;height:100%;cursor:col-resize;z-index:5}.ck-cr:hover,.ck-cr.on{background:rgba(47,128,216,.35)}th.ck-crh{position:relative}body.ck-crd,body.ck-crd *{cursor:col-resize!important;user-select:none!important}@media print{.ck-cr{display:none!important}}`; d.head.appendChild(st3); }
+          d.querySelectorAll('table[data-ti]').forEach((t) => {
+            const hr = t.tHead ? [...t.tHead.rows] : [...t.rows].slice(0, 1).filter((r) => r.querySelector('th')); if (!hr.length) return;
+            hr.forEach((r) => [...r.cells].forEach((c) => { if (c.querySelector(':scope > .ck-cr')) return; c.classList.add('ck-crh'); const hd = d.createElement('span'); hd.className = 'ck-cr'; hd.title = 'Tarik untuk mengubah lebar kolom · klik 2x = lebar otomatis'; c.appendChild(hd); }));
+          });
+          if (d._crHook) return; d._crHook = 1;
+          const gridOf = (t) => { const G = []; [...t.rows].forEach((r, ri) => { G[ri] = G[ri] || []; let ci = 0; [...r.cells].forEach((c) => { while (G[ri][ci]) ci++; for (let a = 0; a < (c.rowSpan || 1); a++) for (let b2 = 0; b2 < (c.colSpan || 1); b2++) { G[ri + a] = G[ri + a] || []; G[ri + a][ci + b2] = c; } ci += c.colSpan || 1; }); }); return G; };
+          d.addEventListener('dblclick', (e) => { const hd = e.target.closest('.ck-cr'); if (!hd) return; e.preventDefault(); const ti = hd.closest('table').dataset.ti; if (E.prefs.colW) delete E.prefs.colW[ti]; savePrefs(); show(); });
+          d.addEventListener('mousedown', (e) => {
+            const hd = e.target.closest('.ck-cr'); if (!hd || e.button !== 0) return; e.preventDefault(); e.stopPropagation();
+            const t = hd.closest('table'), th = hd.parentElement, G = gridOf(t), N = Math.max(...G.map((r) => r.length));
+            let c1 = -1; G.forEach((row) => row.forEach((c, i) => { if (c === th) c1 = Math.max(c1, i); })); if (c1 < 0) return;
+            // lebar tiap kolom (px tata letak) dari sel tunggal; sisanya dibagi rata
+            const Wd = Array(N).fill(0); G.forEach((row) => row.forEach((c, i) => { if (c && (c.colSpan || 1) === 1 && !Wd[i]) Wd[i] = c.offsetWidth; }));
+            const tot = t.offsetWidth, known = Wd.reduce((a, b) => a + b, 0), miss = Wd.filter((x) => !x).length; for (let i = 0; i < N; i++) if (!Wd[i]) Wd[i] = Math.max(12, (tot - known) / Math.max(1, miss));
+            let cg = t.querySelector(':scope > colgroup'); if (cg) cg.remove(); cg = d.createElement('colgroup'); cg.innerHTML = Wd.map((w) => `<col style="width:${w}px">`).join(''); t.insertBefore(cg, t.firstChild); t.style.tableLayout = 'fixed';
+            const cols = [...cg.children], zm = parseFloat(d.body.style.zoom) || 1, x0 = e.clientX, a0 = Wd[c1], nx = c1 + 1 < N ? c1 + 1 : -1, b0 = nx >= 0 ? Wd[nx] : 0;
+            hd.classList.add('on'); d.body.classList.add('ck-crd');
+            const mv = (ev) => { let dx = (ev.clientX - x0) / zm; dx = Math.max(12 - a0, nx >= 0 ? Math.min(dx, b0 - 12) : dx); Wd[c1] = a0 + dx; cols[c1].style.width = Wd[c1] + 'px'; if (nx >= 0) { Wd[nx] = b0 - dx; cols[nx].style.width = Wd[nx] + 'px'; } };
+            const up = () => { d.removeEventListener('mousemove', mv); d.removeEventListener('mouseup', up); hd.classList.remove('on'); d.body.classList.remove('ck-crd');
+              const S = Wd.reduce((a, b) => a + b, 0) || 1; E.prefs.colW = E.prefs.colW || {}; E.prefs.colW[t.dataset.ti] = Wd.map((w) => Math.round((w / S) * 10000) / 100); savePrefs(); show(); };
+            d.addEventListener('mousemove', mv); d.addEventListener('mouseup', up);
+          }, true);
+        };
+        v.frame().addEventListener('load', () => setTimeout(() => { hookTtd(); hookCols(); }, 40));
+        xlsHtml = () => FMT(E.snaps[vk()] || cur.html);
         perOpts(); render();
         EP.sb.from('ep_cetak_doc').select('var,prefs,html').eq('doc', key).then(({ data }) => {
           (data || []).forEach((r) => { if (r.var === '') E.prefs = r.prefs || {}; else if (r.html) E.snaps[r.var] = r.html; });

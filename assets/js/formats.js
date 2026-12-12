@@ -46,7 +46,7 @@
   const inst = () => st().nama_instansi || 'Dinas Lingkungan Hidup';
   const wrap = (title, css, body, auto) => `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body>${body}${auto ? '<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>' : ''}</body></html>`;
   const BASE = (size) => `@page{size:${size} landscape;margin:10mm 9mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#000;margin:0}
-    table{border-collapse:collapse;width:100%}th,td{border:.6pt solid #000;vertical-align:top;overflow-wrap:anywhere}th{font-weight:700;text-align:center;vertical-align:middle}
+    table{border-collapse:collapse;width:100%}th,td{border:.6pt solid #000;vertical-align:top;overflow-wrap:break-word}th{font-weight:700;text-align:center;vertical-align:middle}
     thead{display:table-header-group}tr{page-break-inside:avoid}.c{text-align:center}.r{text-align:right;white-space:nowrap}.b{font-weight:700}
     @media screen{body{padding:14px;background:#fff}}`;
 
