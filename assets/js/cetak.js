@@ -268,13 +268,33 @@
   };
 
   // Menu Cetak & Ekspor: satu baris per dokumen
+  // nama & keterangan tampilan daftar Data SAKIP (ep_settings.cetak_label); judul pratinjau/cetak tidak berubah
+  const lblMap = () => { try { return JSON.parse(settings().cetak_label || '{}') || {}; } catch (_) { return {}; } };
+  const lbl = (k, d) => { const o = lblMap()[k] || {}; return { label: o.label || d.label, ket: o.ket != null && o.ket !== '' ? o.ket : d.ket || '' }; };
   EP.views.ekspor = function (view) {
     const list = docList();
     view.innerHTML = `<div class="card"><div class="card-h"><h3>Data SAKIP</h3></div>
       <style>.ck-tbl td,.ck-tbl th{padding-top:4px;padding-bottom:4px;line-height:1.35;vertical-align:middle}.ck-tbl .btn.sm{padding:3px 9px}</style><div class="tbl-wrap"><table class="tbl ck-tbl"><thead><tr><th style="width:44px">No</th><th>Dokumen</th><th>Keterangan</th><th style="width:60px"></th></tr></thead><tbody>
-      ${list.map(([k, d], i) => `${!i || list[i - 1][1].group !== d.group ? `<tr><td colspan="4" style="background:#EEF4FF;font-weight:700;color:#1D4ED8;letter-spacing:.04em;text-transform:uppercase;font-size:12px">${esc(d.group || 'Lainnya')}</td></tr>` : ''}<tr><td class="c">${i + 1}</td><td style="white-space:nowrap"><b>${esc(d.label)}</b></td><td class="muted" style="font-size:12.5px">${esc(d.ket)}</td>
+      ${list.map(([k, d], i) => `${!i || list[i - 1][1].group !== d.group ? `<tr><td colspan="4" style="background:#EEF4FF;font-weight:700;color:#1D4ED8;letter-spacing:.04em;text-transform:uppercase;font-size:12px">${esc(d.group || 'Lainnya')}</td></tr>` : ''}<tr><td class="c">${i + 1}</td><td style="white-space:nowrap"><b class="ck-nm" data-ed="${k}" title="${EP.can('admin') ? 'Klik untuk mengubah nama & keterangan' : ''}" style="${EP.can('admin') ? 'cursor:pointer' : ''}">${esc(lbl(k, d).label)}</b></td><td class="muted" style="font-size:12.5px">${esc(lbl(k, d).ket)}</td>
         <td style="text-align:right"><button class="icon-btn" data-ck="${k}" title="Pratinjau" aria-label="Pratinjau" style="color:#2F80D8">${EP.icon('eye')}</button></td></tr>`).join('')}
       </tbody></table></div></div>`;
-    view.addEventListener('click', (e) => { const b = e.target.closest('[data-ck]'); if (b) EP.cetakPreview(b.dataset.ck); });
+    view.onclick = (e) => {
+      const b = e.target.closest('[data-ck]'); if (b) return EP.cetakPreview(b.dataset.ck);
+      const n = e.target.closest('[data-ed]'); if (!n || !EP.can('admin')) return;
+      const k = n.dataset.ed, d = DOCS[k], cur = lbl(k, d);
+      const m = EP.modal({ title: 'Ubah Nama & Keterangan', size: 'sm',
+        body: `<label style="display:block;font-size:12.5px;font-weight:600;color:#334155;margin-bottom:5px">Dokumen</label><input class="input" id="ce-l" value="${esc(cur.label)}" style="width:100%"><label style="display:block;font-size:12.5px;font-weight:600;color:#334155;margin:12px 0 5px">Keterangan</label><textarea class="input" id="ce-k" rows="4" style="width:100%;height:auto;padding:8px 10px;line-height:1.45">${esc(cur.ket)}</textarea>
+          <p class="muted" style="font-size:12px;margin:8px 0 0">Hanya mengubah daftar di menu ini; judul pratinjau dan dokumen cetak tetap. Kosongkan untuk kembali ke nama/keterangan bawaan.</p>`,
+        foot: '<button class="btn" data-close>Batal</button><button class="btn primary" id="ce-sv">Simpan</button>' });
+      m.el.querySelector('#ce-sv').onclick = async () => {
+        const L = lblMap(), l = m.el.querySelector('#ce-l').value.trim(), kt = m.el.querySelector('#ce-k').value.trim();
+        const o = {}; if (l && l !== d.label) o.label = l; if (kt && kt !== (d.ket || '')) o.ket = kt;
+        if (Object.keys(o).length) L[k] = o; else delete L[k];
+        const v = JSON.stringify(L);
+        const { error } = await EP.sb.from('ep_settings').upsert([{ k: 'cetak_label', v }]);
+        if (error) return EP.toast(error.message, true);
+        EP.state.settings.cetak_label = v; m.close(); EP.toast('Tersimpan'); EP.views.ekspor(view);
+      };
+    };
   };
 })();
