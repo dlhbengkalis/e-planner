@@ -138,11 +138,12 @@
     const kc = (k) => k.map((x) => `<td class="k">${esc(x)}</td>`).join('');
     const grp = (k, t) => `<tr class="g">${kc(k)}<td colspan="4" class="b">${esc(t)}</td>${'<td></td>'.repeat(10)}</tr>`;
     let rows = grp([u[0], '', '', '', ''], 'URUSAN PEMERINTAHAN WA JIB YANG TIDAK BERKAITAN DENGAN PELAYANAN DASAR') + grp([u[0], u[1], '', '', ''], 'URUSAN PEMERINTAHAN BIDANG LINGKUNGAN HIDUP');
-    lvl('program').forEach((p) => {
+    const has = (n) => paguRenja(n, y, false) > 0; // baris berpagu 0 tidak dicetak
+    lvl('program').filter(has).forEach((p) => {
       rows += grp(kode5(p.kode), String(nm(p)).toUpperCase());
-      kids(p, 'kegiatan').forEach((kg) => {
+      kids(p, 'kegiatan').filter(has).forEach((kg) => {
         rows += grp(kode5(kg.kode), nm(kg));
-        kids(kg, 'subkegiatan').forEach((sb) => {
+        kids(kg, 'subkegiatan').filter(has).forEach((sb) => {
           const pi = p.inds, si = sb.inds, ki = kg.inds;
           rows += `<tr>${kc(kode5(sb.kode))}<td>${esc(nm(sb))}</td><td>${br(pi.map((i) => i.nama))}</td><td>${br(si.map((i) => i.nama))}</td><td>${br(ki.length ? ki.map((i) => i.nama) : [kg.kinerja || ''])}</td>
             <td>${esc(sb.lokasi || 'Kab. Bengkalis')}</td><td class="c">${br(pi.map((i) => wu(tv(i, y), i.satuan)))}</td><td>${br(si.map((i) => wu(tv(i, y), i.satuan)))}</td><td>${br(ki.map((i) => wu(tv(i, y), i.satuan)))}</td>

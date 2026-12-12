@@ -72,15 +72,16 @@
   /* ---------- Renja Format 02 : Tabel 4.1 Program dan Kegiatan Perangkat Daerah ---------- */
   function renja02(y, P, auto) {
     const s = settings(), y2 = String(+y + 1), u = urusan();
-    const all = progs(), sum = (yy) => all.reduce((a, p) => a + pagu(p, yy, P), 0);
+    const has = (n) => pagu(n, y, P) > 0; // baris berpagu 0 tidak dicetak
+    const all = progs().filter(has), sum = (yy) => all.reduce((a, p) => a + pagu(p, yy, P), 0);
     const grp = (k, text, v, v2, cls, tg, ff) => `<tr class="g ${cls || ''}"${tg ? ` data-g="${tg}"` : ''}>${k.map((x) => `<td class="k">${esc(x)}</td>`).join('')}<td colspan="3">${esc(text)}</td><td class="r"${ff ? ` data-f="${ff}"` : ''}>${v === null ? '' : fmt(v)}</td><td></td><td></td><td class="r"${ff ? ` data-f="${ff}"` : ''}>${v2 === null ? '' : fmt(v2)}</td></tr>`;
     let rows = grp([u[0], '', '', '', ''], 'URUSAN PEMERINTAHAN WAJIB YANG TIDAK BERKAITAN DENGAN PELAYANAN DASAR', null, null)
       + grp([u[0], u[1], '', '', ''], 'URUSAN PEMERINTAHAN BIDANG LINGKUNGAN HIDUP', sum(y), sum(y2));
     all.forEach((p) => {
       rows += grp(k5(p.kode), String(nm(p)).toUpperCase(), pagu(p, y, P), pagu(p, y2, P), 'g2', 'pr', `SUM({SUM:kp:${p.id}})`);
-      kids(p, 'kegiatan').forEach((k) => {
+      kids(p, 'kegiatan').filter(has).forEach((k) => {
         rows += grp(k5(k.kode), nm(k), pagu(k, y, P), pagu(k, y2, P), 'g3', `kp:${p.id}`, `SUM({SUM:sk:${k.id}})`);
-        kids(k, 'subkegiatan').forEach((sb) => {
+        kids(k, 'subkegiatan').filter(has).forEach((sb) => {
           rows += `<tr data-g="sb sk:${k.id}">${k5(sb.kode).map((x) => `<td class="k">${esc(x)}</td>`).join('')}<td>${esc(nm(sb))}</td><td>${br(indN(sb))}</td><td class="c">${br(indT(sb, y))}</td><td class="r">${fmt(pagu(sb, y, P))}</td><td></td><td class="c">${br(indT(sb, y2))}</td><td class="r">${fmt(pagu(sb, y2, P))}</td></tr>`;
         });
       });
@@ -99,6 +100,7 @@
     let rows = '', tot = 0, tot2 = 0;
     const walk = (n) => {
       const ii = n.inds.length ? n.inds : [null], L = ii.length, leaf = EP.isLeaf(n), v = pagu(n, y, P), v2 = pagu(n, y2, P);
+      if (!(v > 0)) return; // baris berpagu 0 tidak dicetak
       if (n.level === 'program') { tot += v; tot2 += v2; }
       ii.forEach((i, k) => {
         const dg = k === 0 ? ` data-g="${n.level === 'program' ? 'prg' : 'ch:' + (n.parent ? n.parent.id : 0)}"` : '', sf = !leaf ? ` data-f="SUM({SUM:ch:${n.id}})"` : '';
