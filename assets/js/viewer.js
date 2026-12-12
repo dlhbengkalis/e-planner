@@ -28,6 +28,10 @@
   .dv-find{position:absolute;top:12px;right:22px;background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.15);padding:8px;display:flex;gap:6px;align-items:center}
   .dv-find input{height:34px;border:1px solid #DADCE0;border-radius:8px;padding:0 10px;font:inherit;font-size:13px;width:240px}
   .dv-find.hidden{display:none}
+  .dv-mg{position:relative}.dv-mgp{position:absolute;right:0;top:44px;background:#fff;border:1px solid #DADCE0;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.16);padding:12px;width:240px;z-index:6}
+  .dv-mgt{font-size:12.5px;font-weight:600;color:#334155;margin-bottom:8px}.dv-mgg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dv-mgg label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#64748B}
+  .dv-mgg input{height:30px;border:1px solid #CBD5E1;border-radius:7px;padding:0 8px;font:inherit;font-size:13px;width:100%}.dv-mgf{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
+  .dv-mgf button{height:30px;border:1px solid #DADCE0;border-radius:999px;background:#fff;padding:0 12px;font:inherit;font-size:12.5px;cursor:pointer}.dv-mgf button.on{background:#2F80D8;border-color:#2F80D8;color:#fff}
   .dv-dl{position:relative}.dv-dm{position:absolute;right:0;top:46px;background:#fff;border:1px solid #DADCE0;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.16);padding:6px;min-width:190px;z-index:5}
   .dv-dm button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:9px 10px;border-radius:8px;font:inherit;font-size:13.5px;color:#1f2937;cursor:pointer;text-align:left}.dv-dm button:hover{background:#F1F3F4}
   .dv-dm b{font-size:10px;font-weight:700;color:#fff;border-radius:4px;padding:2px 5px}.dv-dm b.pdf{background:#DC2626}.dv-dm b.xls{background:#16A34A}
@@ -48,13 +52,25 @@
   };
   const PAPER = { A4: [210, 297], A3: [297, 420], F4: [215, 330], LETTER: [216, 279], LEGAL: [216, 356] };
   // ukuran halaman dari aturan @page pada dokumen
+  // margin @page (mm): 1–4 nilai seperti CSS → {mt, mr, mb, ml}
+  const mgOf = (html) => {
+    const m = String(html).match(/@page\s*\{[^}]*?margin\s*:\s*([^;}]+)/i); let v = [12, 12, 12, 12];
+    if (m) { const t = m[1].trim().split(/\s+/).map((x) => { const n = parseFloat(x); return /in$/.test(x) ? n * 25.4 : /cm$/.test(x) ? n * 10 : n; }).filter((x) => isFinite(x)); if (t.length === 1) v = [t[0], t[0], t[0], t[0]]; else if (t.length === 2) v = [t[0], t[1], t[0], t[1]]; else if (t.length === 3) v = [t[0], t[1], t[2], t[1]]; else if (t.length >= 4) v = t.slice(0, 4); }
+    return { mt: v[0], mr: v[1], mb: v[2], ml: v[3] };
+  };
   const pageOf = (html) => {
-    const mm = String(html).match(/@page\s*\{[^}]*size\s*:\s*(\d+(?:\.\d+)?)mm\s+(\d+(?:\.\d+)?)mm/i);
-    if (mm) { const mg0 = String(html).match(/@page\s*\{[^}]*margin\s*:\s*(\d+(?:\.\d+)?)mm/i); return { w: +mm[1], h: +mm[2], m: mg0 ? +mg0[1] : 12 }; }
+    const M = mgOf(html), mm = String(html).match(/@page\s*\{[^}]*size\s*:\s*(\d+(?:\.\d+)?)mm\s+(\d+(?:\.\d+)?)mm/i);
+    if (mm) return Object.assign({ w: +mm[1], h: +mm[2], m: M.ml }, M);
     const m = String(html).match(/@page\s*\{[^}]*size\s*:\s*([A-Za-z0-9]+)?\s*(landscape|portrait)?/i);
     const p = PAPER[String((m && m[1]) || 'A4').toUpperCase()] || PAPER.A4, land = m && /landscape/i.test(m[2] || m[1] || '');
-    const mg = String(html).match(/@page\s*\{[^}]*margin\s*:\s*(\d+(?:\.\d+)?)mm/i);
-    return { w: land ? p[1] : p[0], h: land ? p[0] : p[1], m: mg ? +mg[1] : 12 };
+    return Object.assign({ w: land ? p[1] : p[0], h: land ? p[0] : p[1], m: M.ml }, M);
+  };
+  // ganti margin @page pada dokumen (dipakai pratinjau, cetak, PDF, Excel)
+  EP.setPageMargin = (html, g) => {
+    if (!g) return html; const v = `margin:${+g.t || 0}mm ${+g.r || 0}mm ${+g.b || 0}mm ${+g.l || 0}mm`; let h = String(html);
+    if (/@page\s*\{[^}]*?margin\s*:/i.test(h)) return h.replace(/(@page\s*\{[^}]*?)margin\s*:\s*[^;}]+/i, '$1' + v);
+    if (/@page\s*\{/i.test(h)) return h.replace(/@page\s*\{/i, '@page{' + v + ';');
+    return /<\/head>/i.test(h) ? h.replace(/<\/head>/i, `<style>@page{${v}}</style></head>`) : `<style>@page{${v}}</style>` + h;
   };
   EP.pageOf = (html) => pageOf(html);
   const stamp = () => { const d = new Date(), p = (x) => String(x).padStart(2, '0'); return `Dibuat ${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} pukul ${p(d.getHours())}.${p(d.getMinutes())}`; };
@@ -64,7 +80,7 @@
     if (o.side) document.querySelectorAll('.dv.dv-side').forEach((x) => (x._close ? x._close() : x.remove()));
     const el = document.createElement('div'); el.className = 'dv' + (o.side ? ' dv-side' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', o.side ? 'false' : 'true');
     el.innerHTML = `<div class="dv-top"><div class="dv-av">${I.doc}</div><div class="dv-tt"><div class="t">${esc(o.fileName ? (typeof o.fileName === 'function' ? o.fileName() : o.fileName) : (o.title || 'Pratinjau'))}</div><div class="s" id="dv-sub">${esc(o.sub || stamp())}</div></div>
-        <div class="dv-ctl">${o.controls || ''}</div>
+        <div class="dv-ctl">${o.controls || ''}<div class="dv-mg"><button class="dv-pill" id="dv-mgb" title="Atur margin halaman (mm)" style="height:34px;padding:0 14px">Margin</button><div class="dv-mgp hidden" id="dv-mgp"><div class="dv-mgt">Margin halaman (mm)</div><div class="dv-mgg">${[['t', 'Atas'], ['b', 'Bawah'], ['l', 'Kiri'], ['r', 'Kanan']].map(([k, t]) => `<label>${t}<input type="number" min="0" max="60" step="0.5" data-mg="${k}"></label>`).join('')}</div><div class="dv-mgf"><button id="dv-mgr" title="Kembali ke margin bawaan dokumen">Asli</button><button id="dv-mga" class="on">Terapkan</button></div></div></div></div>
         <button class="dv-ic" id="dv-prt" title="Cetak">${I.print}</button>
         <button class="dv-ic" id="dv-fnd" title="Cari di dokumen">${I.search}</button>
         <div class="dv-dl"><button class="dv-ic" id="dv-dlb" title="Unduh">${I.dl}</button><div class="dv-dm hidden" id="dv-dm"><button data-dl="pdf"><b class="pdf">PDF</b> Unduh PDF</button>${o.onXls ? '<button data-dl="xls"><b class="xls">XLS</b> Unduh Excel</button>' : ''}</div></div>
@@ -143,25 +159,28 @@
       const sh = 'box-shadow:0 1px 3px rgba(0,0,0,.2),0 4px 16px rgba(0,0,0,.08);background:#fff !important';
       const pgFixed = [...d.querySelectorAll('.pg')].some((x) => /absolute/.test(getComputedStyle(x.firstElementChild || x).position));
       st.textContent = `td,th{border-width:.5px !important}table{border-width:.5px !important}.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}
-        @media screen{html{background:#E9EAEE}body{margin:0 !important;padding:24px 0 60px !important;background:transparent !important;width:auto !important;min-height:0 !important;box-shadow:none !important}.pg{box-sizing:border-box;width:${pg.w}mm;min-height:${pg.h}mm;padding:${pg.m}mm;margin:0 auto 18px !important;overflow:hidden;${sh}}}`;
+        @media screen{html{background:#E9EAEE}body{margin:0 !important;padding:24px 0 60px !important;background:transparent !important;width:auto !important;min-height:0 !important;box-shadow:none !important}.pg{box-sizing:border-box;width:${pg.w}mm;min-height:${pg.h}mm;padding:${pg.mt}mm ${pg.mr}mm ${pg.mb}mm ${pg.ml}mm;margin:0 auto 18px !important;overflow:hidden;${sh}}}`;
       d.head.appendChild(st);
       if (!pgFixed && !flat) {
         try { paginate(d); } catch (e) { console.warn('paginate', e); }
         // cetak = sama persis dengan pratinjau: satu .pg = satu lembar, tanpa margin tambahan dan tanpa zoom layar
         const sp = d.createElement('style'); sp.id = 'dv-print';
-        sp.textContent = `@media print{@page{margin:0}html,body{margin:0 !important;padding:0 !important;background:#fff !important;zoom:1 !important;width:auto !important}.pg{box-sizing:border-box;position:relative;width:${pg.w}mm;height:${(pg.h - 0.4).toFixed(1)}mm;padding:${pg.m}mm;margin:0 !important;overflow:hidden;box-shadow:none !important}}`;
+        sp.textContent = `@media print{@page{margin:0}html,body{margin:0 !important;padding:0 !important;background:#fff !important;zoom:1 !important;width:auto !important}.pg{box-sizing:border-box;position:relative;width:${pg.w}mm;height:${(pg.h - 0.4).toFixed(1)}mm;padding:${pg.mt}mm ${pg.mr}mm ${pg.mb}mm ${pg.ml}mm;margin:0 !important;overflow:hidden;box-shadow:none !important}}`;
         d.head.appendChild(sp);
         // nomor halaman "Hal x dari y" bila dokumen memintanya lewat @page (counter(pages))
-        if (/counter\(pages\)/.test(raw)) { const P = [...d.querySelectorAll('.pg')]; P.forEach((x, i) => { x.style.position = 'relative'; const n = d.createElement('div'); n.className = 'dv-pno'; n.textContent = `Hal ${i + 1} dari ${P.length}`; n.style.cssText = `position:absolute;top:${Math.max(3, pg.m / 2).toFixed(1)}mm;right:${pg.m}mm;font:6pt Arial,sans-serif;color:#000`; x.appendChild(n); }); }
+        if (/counter\(pages\)/.test(raw)) { const P = [...d.querySelectorAll('.pg')]; P.forEach((x, i) => { x.style.position = 'relative'; const n = d.createElement('div'); n.className = 'dv-pno'; n.textContent = `Hal ${i + 1} dari ${P.length}`; n.style.cssText = `position:absolute;top:${Math.max(3, pg.mt / 2).toFixed(1)}mm;right:${pg.mr}mm;font:6pt Arial,sans-serif;color:#000`; x.appendChild(n); }); }
       }
       d.body.style.zoom = zoom; upd();
       win().addEventListener('scroll', upd);
       win().addEventListener('wheel', (e) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); z(e.deltaY < 0 ? 1.1 : 1 / 1.1); } }, { passive: false });
       win().addEventListener('keydown', keyZ);
     };
-    let raw = '', fitted = false, flat = false;
+    let raw = '', raw0 = '', fitted = false, flat = false, lastLo = null;
+    const mgKey = 'ep-mg:' + (o.marginKey || o.title || 'dok');
+    let MG = null; try { MG = JSON.parse(localStorage.getItem(mgKey) || 'null'); } catch (_) { MG = null; }
+    const mgApply = (h) => (MG ? EP.setPageMargin(h, MG) : h);
     const fit = () => { const W = fr.clientWidth - 48, f = W / (pg.w * pxmm); zoom = Math.max(0.4, Math.min(2.5, Math.round((pg.w > pg.h ? f : Math.min(1, f)) * 100) / 100)); const d = doc(); if (d && d.body) d.body.style.zoom = zoom; };
-    const load = (html, lo) => { flat = !!(lo && lo.flat); raw = String(html); pg = pageOf(html); if (!fitted) { fitted = true; fit(); } else fit(); fr.onload = decorate; fr.srcdoc = String(html).replace(/<script>\s*window\.onload[\s\S]*?<\/script>/i, ''); };
+    const load = (html, lo) => { flat = !!(lo && lo.flat); lastLo = lo; raw0 = String(html); html = mgApply(raw0); raw = String(html); pg = pageOf(html); if (!fitted) { fitted = true; fit(); } else fit(); fr.onload = decorate; fr.srcdoc = String(html).replace(/<script>\s*window\.onload[\s\S]*?<\/script>/i, ''); };
     const fname = () => o.fileName ? (typeof o.fileName === 'function' ? o.fileName() : o.fileName) : (o.title || 'Dokumen');
     const api = { el, set: load, html: () => raw, doc, frame: () => fr, fileName: fname, sub: (t) => { $('#dv-sub').textContent = t; }, close: () => { el.remove(); document.removeEventListener('keydown', esc2); window.removeEventListener('resize', onRs); } };
     el._close = api.close;
@@ -174,7 +193,7 @@
     $('#dv-dlb').onclick = () => { const op = dm.classList.toggle('hidden'); if (!op) document.addEventListener('mousedown', dlClose); };
     dm.onclick = (e) => {
       const b = e.target.closest('[data-dl]'); if (!b) return; dlClose();
-      if (b.dataset.dl === 'xls') return o.onXls(doc(), raw, fname());
+      if (b.dataset.dl === 'xls') return o.onXls(doc(), raw, fname(), mgApply);
       pdfDl();
     };
     // unduh PDF langsung, berupa teks & garis vektor (setara "Simpan sebagai PDF" dari menu cetak):
@@ -255,8 +274,15 @@
     $('#dv-fnd').onclick = () => { const b = $('#dv-fb'); b.classList.toggle('hidden'); if (!b.classList.contains('hidden')) $('#dv-fq').focus(); };
     const find = () => { const t = $('#dv-fq').value; if (t && win().find && !win().find(t, false, false, true)) EP.toast('Teks tidak ditemukan.'); };
     $('#dv-fn').onclick = find; $('#dv-fq').addEventListener('keydown', (e) => { if (e.key === 'Enter') find(); });
+    const mgp = $('#dv-mgp'), mgClose = (e) => { if (!e || !e.target.closest('.dv-mg')) { mgp.classList.add('hidden'); document.removeEventListener('mousedown', mgClose); } };
+    const mgFill = () => { const g = MG || (() => { const p = pageOf(raw0 || raw); return { t: p.mt, r: p.mr, b: p.mb, l: p.ml }; })(); mgp.querySelectorAll('[data-mg]').forEach((x) => { x.value = Math.round((+g[x.dataset.mg] || 0) * 10) / 10; }); $('#dv-mgb').textContent = MG ? `Margin ${MG.t}·${MG.r}·${MG.b}·${MG.l}` : 'Margin'; };
+    $('#dv-mgb').onclick = () => { const op = mgp.classList.toggle('hidden'); if (!op) { mgFill(); document.addEventListener('mousedown', mgClose); } };
+    $('#dv-mga').onclick = () => { const g = {}; mgp.querySelectorAll('[data-mg]').forEach((x) => { g[x.dataset.mg] = Math.max(0, Math.min(60, parseFloat(x.value) || 0)); }); MG = g; try { localStorage.setItem(mgKey, JSON.stringify(g)); } catch (_) {} mgClose(); load(raw0, lastLo); mgFill(); EP.toast('Margin diterapkan'); };
+    $('#dv-mgr').onclick = () => { MG = null; try { localStorage.removeItem(mgKey); } catch (_) {} mgClose(); load(raw0, lastLo); mgFill(); };
+    api.margin = () => MG; api.mg = mgApply;
     if (o.render) load(o.render());
     if (o.onMount) o.onMount(api);
+    mgFill();
     return api;
   };
 })();

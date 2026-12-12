@@ -463,7 +463,7 @@
       }, true);
     };
     const reload = () => { api.set(docHtml(t)); api.sub(sub()); };
-    api = EP.docViewer({ title: t.parts ? t.fname : (t.kode ? 'Tabel ' + t.kode : t.sheet) + ' · ' + namaOf({ judul: t.judul.join(' · '), sheet: t.sheet }).slice(0, 80), sub: sub(), controls: ctl, render: () => docHtml(t), fileName: () => namaFile(t), onXls: () => exportXlsx(t),
+    api = EP.docViewer({ title: t.parts ? t.fname : (t.kode ? 'Tabel ' + t.kode : t.sheet) + ' · ' + namaOf({ judul: t.judul.join(' · '), sheet: t.sheet }).slice(0, 80), sub: sub(), controls: ctl, render: () => docHtml(t), fileName: () => namaFile(t), onXls: (d, raw, name, mg) => exportXlsx(t, mg),
       onMount: (a) => {
         const $ = (q) => a.el.querySelector(q);
         a.el.querySelector('#dv-if').addEventListener('load', () => { hook(); colHook(); rowHook(); });
@@ -480,8 +480,8 @@
     return api;
   }
   // Ekspor Excel = tampilan cetak/PDF (kop, judul, ukuran teks, lebar kolom, garis, catatan, tanda tangan & posisinya)
-  function exportXlsx(t) {
-    if (EP.htmlToXlsx) return EP.htmlToXlsx(docHtml(t), namaFile(t));
+  function exportXlsx(t, mg) {
+    if (EP.htmlToXlsx) return EP.htmlToXlsx(mg ? mg(docHtml(t)) : docHtml(t), namaFile(t));
     if (!window.XLSX) return EP.toast('Pustaka Excel belum termuat.', true);
     const aoa = [], merges = []; let r0 = 0;
     t.judul.forEach((x) => { aoa.push([yrTxt(x, t.tahun)]); merges.push({ s: { r: r0, c: 0 }, e: { r: r0, c: Math.max(0, t.ncol - 1) } }); r0++; });

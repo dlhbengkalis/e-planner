@@ -227,7 +227,7 @@
     let cur = null, xlsHtml = null;
     EP.docViewer({
       title: lbl(key, D).label, controls: ctl + ctl2, side: !!opt.side, fileName: () => fileNameOf(key, D, st),
-      onXls: (doc, raw, name) => (EP.htmlToXlsx ? EP.htmlToXlsx((xlsHtml && xlsHtml()) || raw || (cur && cur.html), name) : tableToXlsx(doc, cur.titles, name)),
+      marginKey: 'doc:' + key, onXls: (doc, raw, name, mg) => (EP.htmlToXlsx ? EP.htmlToXlsx((mg || ((h) => h))((xlsHtml && xlsHtml()) || raw || (cur && cur.html)), name) : tableToXlsx(doc, cur.titles, name)),
       onMount: (v) => {
         const $ = (s) => v.el.querySelector(s);
         const perOpts = () => { const p = $('#ck-p'); if (p) p.innerHTML = `<option value="">Renja ${st.y}</option><option value="P"${st.P ? ' selected' : ''}>Renja-P ${st.y}</option>`; };

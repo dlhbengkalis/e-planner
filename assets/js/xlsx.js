@@ -163,7 +163,7 @@
       f = f.replace(/^=/, '');
       const cell = ws.getCell(p.r, p.c); cell.value = { formula: f, result: p.res == null ? undefined : p.res };
     });
-    ws.pageSetup = Object.assign(ws.pageSetup || {}, ws._paper ? { paperSize: ws._paper } : {}, { orientation: land ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.4, right: 0.4, top: 0.4, bottom: 0.5, header: 0.2, footer: 0.2 } });
+    ws.pageSetup = Object.assign(ws.pageSetup || {}, ws._paper ? { paperSize: ws._paper } : {}, { orientation: land ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: ws._mg || { left: 0.4, right: 0.4, top: 0.4, bottom: 0.5, header: 0.2, footer: 0.2 } });
     if (titleRows) ws.pageSetup.printTitlesRow = titleRows;
     ws.views = [{ showGridLines: false }];
   }
@@ -174,19 +174,20 @@
     // lebar render = lebar isi lembar pratinjau, agar lebar kolom & posisi teks sama dengan pratinjau
     const pg = EP.pageOf ? EP.pageOf(html) : { w: 297, h: 210, m: 10 }, land = pg.w > pg.h, pxmm = 96 / 25.4;
     const fr = document.createElement('iframe');
-    fr.style.cssText = `position:fixed;left:-20000px;top:0;width:${Math.round((pg.w - 2 * pg.m) * pxmm + 16)}px;height:1000px;border:0;visibility:hidden`;
+    fr.style.cssText = `position:fixed;left:-20000px;top:0;width:${Math.round((pg.w - (pg.ml != null ? pg.ml + pg.mr : 2 * pg.m)) * pxmm + 16)}px;height:1000px;border:0;visibility:hidden`;
     document.body.appendChild(fr);
     try {
       await new Promise((ok) => { fr.onload = ok; fr.srcdoc = String(html).replace(/<script>\s*window\.onload[\s\S]*?<\/script>/i, '').replace(/<\/head>/i, '<style>html,body{margin:0!important;padding:0 8px!important}</style></head>'); });
       const d = fr.contentDocument, w = fr.contentWindow; if (d.fonts && d.fonts.ready) await d.fonts.ready;
       const PS = { A4: 9, A3: 8, LETTER: 1, LEGAL: 5 }, mmk = (a, b2) => Math.abs(Math.min(pg.w, pg.h) - a) < 2 && Math.abs(Math.max(pg.w, pg.h) - b2) < 2;
+      const inch = (v) => Math.round((v / 25.4) * 100) / 100, MGX = pg.ml != null ? { left: inch(pg.ml), right: inch(pg.mr), top: inch(pg.mt), bottom: inch(pg.mb), header: 0.2, footer: 0.2 } : null;
       const paper = mmk(210, 297) ? PS.A4 : mmk(297, 420) ? PS.A3 : mmk(216, 356) ? PS.LEGAL : mmk(216, 279) ? PS.LETTER : null;
       await Promise.all([...d.images].map((im) => (im.complete ? 1 : new Promise((r) => { im.onload = im.onerror = r; }))));
       const wb = new ExcelJS.Workbook(); wb.creator = 'e-planner'; wb.calcProperties = { fullCalcOnLoad: true };
       const secs = [...d.body.children].filter((x) => x.tagName === 'SECTION' || (x.classList && x.classList.contains('pg')));
       const used = new Set(), sname = (t, i) => { let s = String(t || 'Data').replace(/[\\/?*[\]:]/g, ' ').slice(0, 28).trim() || 'Data'; let k = s, j = 2; while (used.has(k)) k = s.slice(0, 25) + ' ' + j++; used.add(k); return k; };
-      if (secs.length > 1) { for (let i = 0; i < secs.length; i++) { const t = (secs[i].innerText.match(/Sub Kegiatan\s*:\s*([\d.]+)/) || [])[1]; const ws1 = wb.addWorksheet(sname(t || 'Hal ' + (i + 1))); ws1._paper = paper; await sheetFrom(wb, ws1, secs[i], w, land); } }
-      else { const ws1 = wb.addWorksheet(sname(String(name || '').replace(/^\d+_/, ''))); ws1._paper = paper; await sheetFrom(wb, ws1, d.body, w, land); }
+      if (secs.length > 1) { for (let i = 0; i < secs.length; i++) { const t = (secs[i].innerText.match(/Sub Kegiatan\s*:\s*([\d.]+)/) || [])[1]; const ws1 = wb.addWorksheet(sname(t || 'Hal ' + (i + 1))); ws1._paper = paper; ws1._mg = MGX; await sheetFrom(wb, ws1, secs[i], w, land); } }
+      else { const ws1 = wb.addWorksheet(sname(String(name || '').replace(/^\d+_/, ''))); ws1._paper = paper; ws1._mg = MGX; await sheetFrom(wb, ws1, d.body, w, land); }
       const buf = await wb.xlsx.writeBuffer();
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
       a.download = String(name || 'Dokumen').replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.xlsx'; document.body.appendChild(a); a.click();
