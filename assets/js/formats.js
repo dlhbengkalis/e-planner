@@ -74,6 +74,38 @@
     EP.load._fmt = true;
   }
   const evr = (y) => ((EP.state.evr || {})[y] || {});
+  /* ---------- narasi evaluasi (faktor pendorong/penghambat, tindak lanjut) per tahun & triwulan ----------
+     disimpan di ep_evrenstra.data.tw[n]; bila belum diisi, memakai narasi hasil impor Monev (ep_monev baris _meta) */
+  const NK = ['penghambat', 'pendorong', 'tl_tw', 'tl_rkpd'];
+  EP.narGet = (y, tw) => {
+    const t = ((evr(y).tw || {})[tw]) || {};
+    if (NK.some((k) => String(t[k] || '').trim())) return Object.assign({ _src: 'isian' }, t);
+    const m = (EP.monevMeta && EP.monevMeta(y)) || {};
+    if (NK.some((k) => String(m[k] || '').trim())) { const o = { _src: 'impor' }; NK.forEach((k) => (o[k] = m[k] || '')); return o; }
+    return { _src: '' };
+  };
+  EP.narSave = async (y, tw, val) => {
+    if (!EP.state.evr) await loadEvr();
+    const d = JSON.parse(JSON.stringify(evr(y))); d.tw = d.tw || {}; d.tw[tw] = Object.assign({}, d.tw[tw] || {});
+    NK.forEach((k) => (d.tw[tw][k] = String(val[k] || '').trim()));
+    await saveEvr(y, d);
+  };
+  EP.narForm = (y, tw0) => {
+    const ed = EP.canEdit(), dis = ed ? '' : ' disabled', TW = ['I', 'II', 'III', 'IV'];
+    const L = [['penghambat', 'Faktor penghambat pencapaian kinerja'], ['pendorong', 'Faktor pendorong keberhasilan kinerja'], ['tl_tw', 'Tindak lanjut yang diperlukan dalam triwulan berikutnya'], ['tl_rkpd', 'Tindak lanjut yang diperlukan dalam RKPD berikutnya (diisi oleh Kepala Bappeda)']];
+    const m = EP.modal({ title: 'Faktor & Tindak Lanjut — Tahun ' + esc(y), size: 'lg',
+      body: `<div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><select class="input" id="nf-tw" style="width:160px">${TW.map((t, i) => `<option value="${i + 1}"${String(i + 1) === String(tw0) ? ' selected' : ''}>Triwulan ${t}</option>`).join('')}</select><span class="muted" id="nf-src" style="font-size:12.5px"></span></div>
+        ${L.map(([k, l]) => `<label style="display:block;font-size:12.5px;font-weight:600;color:#334155;margin:12px 0 5px">${l}</label><textarea class="input" id="nf-${k}" rows="3" style="width:100%;height:auto;padding:8px 10px;line-height:1.45"${dis}></textarea>`).join('')}
+        <p class="muted" style="font-size:12px;margin:10px 0 0">Teks ini dicetak pada Evaluasi Hasil Renja (Monev) dan Evaluasi Renstra untuk tahun & triwulan yang sama.</p>`,
+      foot: ed ? '<button class="btn" data-close>Batal</button><button class="btn primary" id="nf-sv">Simpan</button>' : '<button class="btn" data-close>Tutup</button>' });
+    const $ = (s) => m.el.querySelector(s);
+    const fill = () => { const n = EP.narGet(y, $('#nf-tw').value); L.forEach(([k]) => ($('#nf-' + k).value = n[k] || '')); $('#nf-src').textContent = n._src === 'impor' ? 'Teks awal dari data Monev hasil impor — simpan untuk menjadikannya isian triwulan ini.' : n._src === 'isian' ? '' : 'Belum diisi.'; };
+    (EP.state.evr ? Promise.resolve() : loadEvr()).then(fill); $('#nf-tw').onchange = fill;
+    const sv = $('#nf-sv'); if (sv) sv.onclick = async () => {
+      const v = {}; L.forEach(([k]) => (v[k] = $('#nf-' + k).value)); sv.disabled = true;
+      try { await EP.narSave(y, $('#nf-tw').value, v); EP.toast('Tersimpan'); m.close(); } catch (er) { EP.toast(er.message, true); sv.disabled = false; }
+    };
+  };
 
   /* ================= 1. RENCANA KINERJA TAHUNAN ================= */
   function docRKT(y, P, auto) {
@@ -262,7 +294,7 @@
       const O = { tw: [0, 1, 2, 3].map((j) => [avTw(j, 0), avTw(j, 1)]), c13: [av('c13', 0), av('c13', 1)], c15: [av('c15', 0), av('c15', 1)] };
       body += sumRows(O, 'Total Rata-Rata Capaian Kinerja Dan Anggaran OPD (%)', 'Predikat Kinerja OPD', tw, true);
     }
-    const T = (E.tw || {})[tw] || {};
+    const T = EP.narGet(y, tw);
     body += `<tr class="nr"><td colspan="5">Faktor pendorong keberhasilan kinerja :</td><td colspan="21">${esc(T.pendorong || '')}</td></tr><tr class="nr"><td colspan="5">Faktor penghambat pencapaian kinerja :</td><td colspan="21">${esc(T.penghambat || '')}</td></tr>
       <tr class="nr"><td colspan="5">Tindak lanjut yang diperlukan dalam triwulan berikutnya :</td><td colspan="21">${esc(T.tl_tw || '')}</td></tr><tr class="nr"><td colspan="5">Tindak lanjut yang diperlukan dalam RKPD berikutnya*) :</td><td colspan="21">${esc(T.tl_rkpd || '')}</td></tr>`;
     const bulan = BLN[(tw * 3) % 12], tyear = tw === 4 ? +y + 1 : y;

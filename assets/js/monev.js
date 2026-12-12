@@ -45,6 +45,7 @@
     return { lv: lvOf(r.kode), kode: r.kode, uraian: r.uraian || '', ind: r.indikator || '', metode: r.metode || '', sat, K, R };
   });
   const metaOf = (y) => { const r = M.rows.find((x) => String(x.tahun) === String(y) && x.kode === '_meta'); return (r && r.d) || null; };
+  EP.monevMeta = metaOf;
 
   // dihitung dari data aplikasi (Renstra, Renja, isian Realisasi)
   const fromApp = (y) => {
@@ -136,7 +137,8 @@
     let body = urus ? tr(urus) : '';
     progs.forEach((g, gi) => { body += g.list.map(tr).join('') + sumRows(PS[gi], 'Total Rata-Rata Capaian Kinerja per Program (%)', 'Predikat Kinerja Program', 'sm'); });
     if (opd.length) body += sumRows(opd, 'Total Rata-Rata Capaian Kinerja Dan Anggaran OPD (%)', 'Predikat Kinerja OPD', 'op');
-    const nar = [['Faktor penghambat pencapaian kinerja', meta.penghambat], ['Faktor pendorong keberhasilan kinerja', meta.pendorong], ['Tindak lanjut yang diperlukan dalam triwulan berikutnya', meta.tl_tw], ['Tindak lanjut yang diperlukan dalam RKPD berikutnya*)', meta.tl_rkpd]];
+    const NT = EP.narGet ? EP.narGet(y, tw) : meta;
+    const nar = [['Faktor penghambat pencapaian kinerja', NT.penghambat], ['Faktor pendorong keberhasilan kinerja', NT.pendorong], ['Tindak lanjut yang diperlukan dalam triwulan berikutnya', NT.tl_tw], ['Tindak lanjut yang diperlukan dalam RKPD berikutnya*)', NT.tl_rkpd]];
     body += nar.map(([a, b]) => `<tr class="nr"><td colspan="3">${esc(a)}</td><td colspan="21">${esc(b || '')}</td></tr>`).join('');
 
     const t1 = meta.ttd1 || { jab: 'Kepala ' + (s.nama_instansi || ''), nama: s.kepala_nama || '', pangkat: '', nip: s.kepala_nip || '' };
