@@ -107,7 +107,9 @@
     const maxLv = T.st.depth;
     const mk = (n) => {
       const lvIdx = EP.LEVELS.indexOf(n.level);
-      const kids = (!T.st.collapsed.has(n.id) && lvIdx < maxLv) ? n.children.filter((c) => EP.LEVELS.indexOf(c.level) <= maxLv && !zeroPagu(c) && (c.level !== 'rencana_aksi' || !EP.raOn || EP.raOn(c, 'cascading'))) : [];
+      // rencana aksi: tersembunyi, dibuka per sub kegiatan (klik lingkaran di bawah kartu) atau semua lewat centang "Rencana Aksi"
+      const raHide = n.level === 'subkegiatan' && !T.st.showRA && !(T.st.raOpen && T.st.raOpen.has(n.id));
+      const kids = (!T.st.collapsed.has(n.id) && lvIdx < maxLv && !raHide) ? n.children.filter((c) => EP.LEVELS.indexOf(c.level) <= maxLv && !zeroPagu(c) && (c.level !== 'rencana_aksi' || !EP.raOn || EP.raOn(c, 'cascading'))) : [];
       if (n.level === 'subkegiatan') kids.sort((a, b) => (a.level === 'rencana_aksi' && b.level === 'rencana_aksi' ? (a.urutan || 0) - (b.urutan || 0) || a.id - b.id : 0));
       return { n, kids: kids.map(mk), hidden: n.children.length - kids.length };
     };
@@ -226,16 +228,19 @@
       });
       s.on('click', (e) => { e.stopPropagation(); openDrawer(n); });
 
-      if (n.children.length && EP.LEVELS.indexOf(n.level) < T.st.depth) {
-        const closed = T.st.collapsed.has(n.id);
+      const isSub = n.level === 'subkegiatan', raVis = isSub ? n.children.filter((c) => c.level === 'rencana_aksi' && (!EP.raOn || EP.raOn(c, 'cascading'))).length : 0;
+      if ((isSub ? raVis : n.children.length) && EP.LEVELS.indexOf(n.level) < T.st.depth) {
+        const closed = isSub ? (T.st.showRA ? T.st.collapsed.has(n.id) : !(T.st.raOpen && T.st.raOpen.has(n.id))) : T.st.collapsed.has(n.id);
+        const cnt = isSub ? raVis : n.children.length;
         const tg = s.append('g').attr('transform', `translate(${W / 2},${v.h})`).style('cursor', 'pointer');
         tg.append('circle').attr('r', 11).attr('fill', closed ? col : '#fff').attr('stroke', col).attr('stroke-width', 2);
         tg.append('text').attr('text-anchor', 'middle').attr('y', 4).attr('font-size', closed ? 10 : 13).attr('font-weight', 700)
-          .attr('fill', closed ? '#fff' : col).text(closed ? n.children.length : '−');
-        tg.append('title').text(closed ? `Buka ${n.children.length} turunan` : 'Ciutkan');
+          .attr('fill', closed ? '#fff' : col).text(closed ? cnt : '−');
+        tg.append('title').text(closed ? (isSub ? `Tampilkan ${cnt} rencana aksi` : `Buka ${cnt} turunan`) : (isSub ? 'Sembunyikan rencana aksi' : 'Ciutkan'));
         tg.on('click', (e) => {
           e.stopPropagation();
-          closed ? T.st.collapsed.delete(n.id) : T.st.collapsed.add(n.id);
+          if (isSub && !T.st.showRA) { T.st.raOpen = T.st.raOpen || new Set(); closed ? T.st.raOpen.add(n.id) : T.st.raOpen.delete(n.id); }
+          else closed ? T.st.collapsed.delete(n.id) : T.st.collapsed.add(n.id);
           render(false);
         });
       }
@@ -418,10 +423,10 @@
   /* ---------- tampilan ---------- */
   EP.views.pohon = function (view) {
     const st = T.st;
-    st.depth = EP.LEVELS.indexOf('rencana_aksi') - (st.showRA ? 0 : 1); st.showPagu = true; // semua level s.d. sub kegiatan; rencana aksi hanya bila dicentang
+    st.depth = EP.LEVELS.indexOf('rencana_aksi'); st.showPagu = true; st.raOpen = st.raOpen || new Set(); // rencana aksi tersembunyi; dibuka per sub kegiatan atau lewat centang
     const roots = EP.flat((n) => !EP.isRenaksi(n.level) && n.children.length);
     if (!st.initDone) { // awal: bertumpuk, semua node (s.d. rencana aksi) terbuka, dipaskan ke layar
-      st.collapsed.clear(); st.stack = true; st.showRA = false;
+      st.collapsed.clear(); st.stack = true; st.showRA = false; st.raOpen = new Set();
       st.initDone = true;
     }
     view.innerHTML = `
@@ -433,7 +438,7 @@
         </select>
         <label class="check"><input type="checkbox" id="tr-ind" ${st.showInd ? 'checked' : ''}> Indikator</label>
         <label class="check"><input type="checkbox" id="tr-pj" ${st.showPj ? 'checked' : ''}> Pejabat</label>
-        <label class="check" title="Tampilkan rencana aksi di bawah sub kegiatan"><input type="checkbox" id="tr-ra" ${st.showRA ? 'checked' : ''}> Rencana Aksi</label>
+        <label class="check" title="Tampilkan semua rencana aksi. Tidak dicentang: rencana aksi dibuka per sub kegiatan lewat lingkaran di bawah kartu sub kegiatan"><input type="checkbox" id="tr-ra" ${st.showRA ? 'checked' : ''}> Rencana Aksi</label>
         <label class="check" title="Dicentang: program, kegiatan, dan sub kegiatan berpagu Rp 0 pada tahun terpilih ikut ditampilkan. Tidak dicentang: disembunyikan."><input type="checkbox" id="tr-zero" ${st.hideZero ? '' : 'checked'}> Pagu Rp.0</label>
         <label class="check" title="Sub kegiatan disusun bertumpuk di bawah kegiatan"><input type="checkbox" id="tr-stack" ${st.stack ? 'checked' : ''}> Bertumpuk</label>
         <div class="spacer"></div>
@@ -455,7 +460,7 @@
     EP.$('#tr-root').onchange = (e) => { st.rootId = e.target.value; render(true); };
     EP.$('#tr-ind').onchange = (e) => { st.showInd = e.target.checked; render(false); };
     EP.$('#tr-pj').onchange = (e) => { st.showPj = e.target.checked; render(false); };
-    EP.$('#tr-ra').onchange = (e) => { st.showRA = e.target.checked; st.depth = EP.LEVELS.indexOf('rencana_aksi') - (st.showRA ? 0 : 1); render(true); };
+    EP.$('#tr-ra').onchange = (e) => { st.showRA = e.target.checked; st.raOpen = new Set(); render(true); };
     EP.$('#tr-zero').onchange = (e) => { st.hideZero = !e.target.checked; render(true); };
     EP.$('#tr-stack').onchange = (e) => { st.stack = e.target.checked; render(true); };
     EP.$('#tr-exp').onclick = T.expandAll;
