@@ -25,6 +25,7 @@
   const fN = (v, d) => (v == null || !isFinite(v) ? '' : (+v).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: d == null ? 2 : d }));
   const fRp = (v) => (v == null || !isFinite(v) ? '' : (+v).toLocaleString('id-ID', { maximumFractionDigits: 0 }));
   const fRp2 = (v) => (v == null || !isFinite(v) ? '-' : (+v).toLocaleString('id-ID', { maximumFractionDigits: 0 }));
+  const fS = (v) => (+v).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fP = (v) => (v == null || !isFinite(v) ? '-' : (+v).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   const tv = (i, y) => (i && i.targets ? i.targets[y] : '');
   const wu = (v, s) => (String(v == null ? '' : v).trim() === '' ? '' : String(v).trim() + (s ? ' ' + s : ''));
@@ -255,78 +256,89 @@
     return { t6, r7, t8, tw4, r13, r14, c15: t6 && r14 != null ? (r14 / t6) * 100 : null, c13: t8 && r13 != null ? (r13 / t8) * 100 : null };
   }
   function docEvr(y, P, auto, ex) {
-    const tw = +((ex && ex.tw) || 4), E = evr(y), E0 = evr(0), k = kadis();
+    const tw = +((ex && ex.tw) || 4), E0 = evr(0), k = kadis();
     const first = String(y) === String(Y0()), lalu = first ? 'baseline 2025' : String(+y - 1);
-    const strip = (kd) => String(kd || '').replace(/^\d+\.\d+\./, '') + '.';
-    const kv = (v, sat) => (v == null ? '' : fN(v) + (sat ? '<br>' + esc(sat) : ''));
-    const rowHtml = (no, sas, kd, ur, ind, K, R, cls, pjTxt) => {
-      const kk = (f) => (K ? K.map((x) => kv(x.v[f], x.sat)).join('<br>') : ''), kt = (j) => (K ? K.map((x) => kv(x.v.tw4[j], x.sat)).join('<br>') : '');
-      return `<tr class="${cls}"><td class="c">${no}</td><td>${esc(sas || '')}</td><td class="kd">${esc(kd)}</td><td class="tx">${esc(ur)}</td><td class="tx">${ind}</td>
-        <td class="k">${kk('t6')}</td><td class="r">${R ? fRp2(R.t6) : ''}</td><td class="k">${kk('r7')}</td><td class="r">${R ? fRp2(R.r7) : ''}</td><td class="k">${kk('t8')}</td><td class="r">${R ? fRp2(R.t8) : ''}</td>
-        ${[0, 1, 2, 3].map((j) => `<td class="k">${j < tw ? kt(j) : ''}</td><td class="r">${j < tw && R ? fRp2(R.tw4[j]) : ''}</td>`).join('')}
-        <td class="k">${kk('r13')}</td><td class="r">${R ? fRp2(R.r13) : ''}</td><td class="k">${kk('r14')}</td><td class="r">${R ? fRp2(R.r14) : ''}</td>
-        <td class="k">${K ? K.map((x) => fP(x.v.c15)).join('<br>') : ''}</td><td class="k">${R ? fP(R.c15) : ''}</td><td class="c">${pjTxt || ''}</td></tr>`;
+    // kode tanpa awalan urusan/bidang (2.11.), sub kegiatan 2 digit: 01.2.01.01.
+    const strip = (kd) => { const t = String(kd || '').split('.').slice(2); if (t.length === 4) t[3] = String(parseInt(t[3], 10) || 0).padStart(2, '0'); return t.join('.') + '.'; };
+    const R2 = (v) => (v == null || !isFinite(v) ? '-' : (+v).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    const kv = (v, sat, dash) => (v == null ? (dash ? '-' : '0') : fN(v) + (String(sat || '').trim() === '%' ? '%' : sat ? '<br>' + esc(sat) : ''));
+    const rowHtml = (no, kd, ur, ind, K, R, cls, pjTxt) => {
+      const kk = (f, dash) => (K && K.length ? K.map((x) => kv(x.v[f], x.sat, dash)).join('<br>') : '-');
+      const kt = (j) => (K && K.length ? K.map((x) => (j < tw ? kv(x.v.tw4[j], x.sat, false) : '0')).join('<br>') : '0');
+      return `<tr class="${cls}"><td class="c">${no}</td><td></td><td class="kd">${esc(kd)}</td><td class="tx">${esc(ur)}</td><td class="tx">${ind}</td>
+        <td class="k">${kk('t6', true)}</td><td class="r">${R2(R && R.t6)}</td><td class="k">${kk('r7', true)}</td><td class="r">${R2(R && R.r7)}</td><td class="k">${kk('t8', true)}</td><td class="r">${R2(R && R.t8)}</td>
+        ${[0, 1, 2, 3].map((j) => `<td class="k">${kt(j)}</td><td class="r">${j < tw && R && R.tw4[j] != null ? R2(R.tw4[j]) : '0,00'}</td>`).join('')}
+        <td class="k">${kk('r13', true)}</td><td class="r">${R2(R && R.r13)}</td><td class="k">${kk('r14', true)}</td><td class="r">${R2(R && R.r14)}</td>
+        <td class="k">${K && K.length ? K.map((x) => fP(x.v.c15)).join('<br>') : '-'}</td><td class="k">${R ? fP(R.c15) : '-'}</td><td class="c">${pjTxt || ''}</td></tr>`;
     };
     let body = '', no = 0; const progStat = [];
+    const avg = (a) => { const b = a.filter((x) => x != null && isFinite(x)); return b.length ? b.reduce((s, x) => s + x, 0) / b.length : null; };
     lvl('program').forEach((p) => {
       no++;
       const PK = p.inds.map((i) => ({ sat: i.satuan, v: calcK(i, y, tw) })), PR = calcRp(p, y, tw, P);
-      body += rowHtml(no, '', strip(p.kode), String(nm(p)).toUpperCase(), br(p.inds.map((i) => i.nama)), PK, PR, 'pr', 'Dinas<br>Lingkungan<br>Hidup');
-      const subK = [], subR = [];
+      body += rowHtml(no, strip(p.kode), String(nm(p)).toUpperCase(), br(p.inds.map((i) => i.nama)), PK, PR, 'pr', 'Dinas<br>Lingkungan<br>Hidup');
+      const subK = [];
       kids(p, 'kegiatan').forEach((kg) => {
-        body += rowHtml('', '', strip(kg.kode), nm(kg), br(kg.inds.map((i) => i.nama)), kg.inds.length ? kg.inds.map((i) => ({ sat: i.satuan, v: calcK(i, y, tw) })) : null, calcRp(kg, y, tw, P), 'kg', '');
+        body += rowHtml('', strip(kg.kode), nm(kg), br(kg.inds.map((i) => i.nama)), kg.inds.map((i) => ({ sat: i.satuan, v: calcK(i, y, tw) })), calcRp(kg, y, tw, P), 'kg', '');
         kids(kg, 'subkegiatan').forEach((sb) => {
-          const SKv = sb.inds.map((i) => ({ sat: i.satuan, v: calcK(i, y, tw) })), SR = calcRp(sb, y, tw, P);
-          SKv.forEach((x) => subK.push(x.v)); subR.push(SR);
-          body += rowHtml('', '', strip(sb.kode), nm(sb), br(sb.inds.map((i) => i.nama)), SKv, SR, 'sb', '');
+          const SKv = sb.inds.map((i) => ({ sat: i.satuan, v: calcK(i, y, tw) }));
+          SKv.forEach((x) => subK.push(x.v));
+          body += rowHtml('', strip(sb.kode), nm(sb), br(sb.inds.map((i) => i.nama)), SKv, calcRp(sb, y, tw, P), 'sb', '');
         });
       });
-      // rata-rata capaian per program: kolom 9–12 (kumulatif s.d. triwulan vs target Renja), 13 dan 15
-      const avg = (a) => { const b = a.filter((x) => x != null && isFinite(x)); return b.length ? b.reduce((s, x) => s + x, 0) / b.length : null; };
-      const capTw = (j) => [avg(p.inds.concat(...kids(p, 'kegiatan').flatMap((kg) => kids(kg, 'subkegiatan').map((s) => s.inds))).map((i) => { const t = pn(tv(i, y)), r = rAt(y, 'i', i.id, j + 1); return t && r != null && j < tw ? (r / t) * 100 : null; })), (() => { const r = rpAt(p, y, j + 1); return PR.t8 && r != null && j < tw ? (r / PR.t8) * 100 : null; })()];
-      const S = { tw: [0, 1, 2, 3].map(capTw), c13: [avg(subK.map((v) => v.c13)), PR.c13], c15: [avg(subK.map((v) => v.c15)), PR.c15] };
+      const allInd = p.inds.concat(...kids(p, 'kegiatan').flatMap((kg) => kids(kg, 'subkegiatan').map((s) => s.inds)));
+      const capTw = (j) => (j >= tw ? [0, 0] : [avg(allInd.map((i) => { const t = pn(tv(i, y)), r = rAt(y, 'i', i.id, j + 1); return t && r != null ? (r / t) * 100 : null; })) || 0, (() => { const r = rpAt(p, y, j + 1); return PR.t8 && r != null ? (r / PR.t8) * 100 : 0; })()]);
+      const S = { tw: [0, 1, 2, 3].map(capTw), c13: [avg(subK.map((v) => v.c13)) || 0, PR.c13 || 0], c15: [avg(subK.map((v) => v.c15)) || 0, PR.c15 || 0] };
       progStat.push(S);
-      body += sumRows(S, 'Total Rata-Rata Capaian Kinerja per Program (%)', 'Predikat kinerja Program', tw);
+      body += sumRows(S, 'Total Rata-Rata Capaian Kinerja per Program (%)', 'Predikat kinerja Program');
     });
     if (progStat.length) {
-      const av = (f, q) => { const a = progStat.map((s) => (f === 'tw' ? null : s[f][q])).filter((x) => x != null); return a.length ? a.reduce((s, x) => s + x, 0) / a.length : null; };
-      const avTw = (j, q) => { const a = progStat.map((s) => s.tw[j][q]).filter((x) => x != null); return a.length ? a.reduce((s, x) => s + x, 0) / a.length : null; };
-      const O = { tw: [0, 1, 2, 3].map((j) => [avTw(j, 0), avTw(j, 1)]), c13: [av('c13', 0), av('c13', 1)], c15: [av('c15', 0), av('c15', 1)] };
-      body += sumRows(O, 'Total Rata-Rata Capaian Kinerja Dan Anggaran OPD (%)', 'Predikat Kinerja OPD', tw, true);
+      const av = (get) => avg(progStat.map(get)) || 0;
+      const O = { tw: [0, 1, 2, 3].map((j) => [av((s) => s.tw[j][0]), av((s) => s.tw[j][1])]), c13: [av((s) => s.c13[0]), av((s) => s.c13[1])], c15: [av((s) => s.c15[0]), av((s) => s.c15[1])] };
+      body += sumRows(O, 'Total Rata-Rata Capaian Kinerja Dan Anggaran OPD (%)', 'Predikat Kinerja OPD');
     }
     const T = EP.narGet(y, tw);
-    body += `<tr class="nr"><td colspan="5">Faktor pendorong keberhasilan kinerja :</td><td colspan="21">${esc(T.pendorong || '')}</td></tr><tr class="nr"><td colspan="5">Faktor penghambat pencapaian kinerja :</td><td colspan="21">${esc(T.penghambat || '')}</td></tr>
-      <tr class="nr"><td colspan="5">Tindak lanjut yang diperlukan dalam triwulan berikutnya :</td><td colspan="21">${esc(T.tl_tw || '')}</td></tr><tr class="nr"><td colspan="5">Tindak lanjut yang diperlukan dalam RKPD berikutnya*) :</td><td colspan="21">${esc(T.tl_rkpd || '')}</td></tr>`;
+    body += [['Faktor pendorong keberhasilan kinerja', T.pendorong], ['Faktor penghambat pencapaian kinerja', T.penghambat], ['Tindak lanjut yang diperlukan dalam triwulan berikutnya', T.tl_tw], ['Tindak lanjut yang diperlukan dalam RKPD berikutnya*)', T.tl_rkpd]]
+      .map(([l, v]) => `<tr class="nr"><td colspan="5" class="nl">${esc(l)}</td><td class="nc">:</td><td colspan="20" class="nv">${esc(v || '')}</td></tr>`).join('');
     const bulan = BLN[(tw * 3) % 12], tyear = tw === 4 ? +y + 1 : y;
     const bp = E0.bappeda || {};
-    const sig = (lbl, jab, nmx, pk, nip) => `<div class="sig">${lbl},<br>Bengkalis,&nbsp;&nbsp;-&nbsp;${bulan}&nbsp;-&nbsp;${esc(tyear)}<br>${jab}<div class="g"></div><b>${esc(nmx || '')}</b><br>${esc(pk || '')}<br>NIP. ${esc(nip || '')}</div>`;
-    const css = BASE('A4') + `body{font-size:5.2pt;font-family:Arial,Helvetica,sans-serif}*{font-style:normal!important}.hd{text-align:center;font-weight:700;font-size:7pt;line-height:1.55;margin-bottom:8pt}.hd img{width:36pt;display:block;margin:0 auto 6pt}
-      table.ev{table-layout:auto;width:100%}table.ev th,table.ev td{padding:1.4pt 1.6pt;line-height:1.3;overflow-wrap:normal;word-break:normal;hyphens:none}
-      table.ev th{font-weight:400;font-size:5pt}table.ev td.k{text-align:center;white-space:nowrap}table.ev td.r{white-space:nowrap}table.ev td.tx{min-width:19mm}table.ev td.kd{white-space:nowrap}
-      tr.no td,tr.kr th{text-align:center;padding:.6pt}
-      tr.pr td{font-weight:700}tr.sm td{font-weight:700;text-align:center;vertical-align:middle;background:#F7F7F7;white-space:nowrap}tr.op td{font-weight:700;text-align:center;background:#FCE9DE;white-space:nowrap}td.lb{text-align:right!important}
-      tr.nr td{padding:3pt 4pt;height:16pt;white-space:normal!important}.note{margin-top:4pt}.sigs{display:flex;justify-content:space-around;margin-top:6pt;page-break-inside:avoid}.sig{width:30%;text-align:center;line-height:1.15;font-size:6pt}.sig .g{height:40pt}`;
+    const fNip = (v) => { const d = String(v || '').replace(/\D/g, ''); return d.length === 18 ? `${d.slice(0, 8)} ${d.slice(8, 14)} ${d.slice(14, 15)} ${d.slice(15)}` : String(v || ''); };
+    const sig = (lbl, jab, nmx, pk, nip, w) => `<div class="sig" style="width:${w}"><b>${lbl},</b><br>Bengkalis,&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;${bulan}&nbsp;-&nbsp;${esc(tyear)}<br><div class="jb"><b>${jab}</b></div><div class="g"></div><b><u>${esc(nmx || '')}</u></b><br>${esc(pk || '')}<br>NIP. ${esc(fNip(nip))}</div>`;
+    const css = `@page{size:14in 8.5in;margin:.45in .3in .35in .3in;@top-right{content:"Hal " counter(page) " dari " counter(pages);font:6pt Arial,sans-serif;color:#000}}
+      *{box-sizing:border-box;font-style:normal!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;color:#000;font-family:'Arial Narrow','Liberation Sans Narrow',Arial,sans-serif;font-size:5.6pt}
+      .hd{text-align:center;font-family:'Franklin Gothic Medium','Franklin Gothic Book',Arial,sans-serif;font-weight:700;font-size:7pt;line-height:1.9}.hd img{width:40pt;display:block;margin:0 auto 10pt}
+      .sp{font-size:6.2pt;margin:12pt 0 14pt}
+      table.ev{border-collapse:collapse;width:100%;table-layout:auto}table.ev th,table.ev td{border-left:.6pt solid #000;border-right:.6pt solid #000;padding:1.6pt 2pt;line-height:1.5;vertical-align:top;overflow-wrap:normal;word-break:normal;hyphens:none}
+      table.ev thead th,table.ev thead td{border:.6pt solid #000;font-weight:400;text-align:center;vertical-align:middle;font-family:'Franklin Gothic Book',Arial,sans-serif;font-size:5.4pt;line-height:1.7}
+      table.ev thead tr.no td,table.ev thead tr.kr th{padding:.4pt 1pt;line-height:1.25}
+      thead{display:table-header-group}tr{page-break-inside:avoid}
+      table.ev tbody tr.pr td,table.ev tbody tr.kg td,table.ev tbody tr.sb td{border-bottom:.6pt dashed #000}
+      td.c{text-align:center}td.k{text-align:center;white-space:nowrap}td.r{text-align:right;white-space:nowrap}td.kd{white-space:nowrap}td.tx{min-width:23mm}
+      tr.pr td:nth-child(4){font-weight:700}tr.pr td.r{font-weight:700}
+      tr.sm td,tr.op td{background:#D9D9D9;border:.6pt solid #000;font-weight:700;text-align:center;vertical-align:middle;white-space:nowrap}td.lb{text-align:right!important}
+      tr.pd td.pc{font-size:5pt;line-height:1.2;white-space:normal}
+      tr.nr td{border-left:0;border-right:0;border-top:.6pt solid #000;border-bottom:.6pt solid #000;padding:4pt 3pt}tr.nr td.nl{border-left:.6pt solid #000}tr.nr td.nv{border-right:.6pt solid #000}tr.nr td.nc{text-align:center}
+      .note{margin-top:6pt;font-size:5.6pt}.ttd{page-break-inside:avoid;break-inside:avoid}.sigs{display:flex;margin-top:-2pt}.sig{font-size:5.8pt;line-height:1.55}.sig .g{height:30pt}.sig .jb{min-height:18pt}
+      @media screen{body{padding:14px;background:#fff}}`;
     const titles = ['EVALUASI TERHADAP HASIL RENJA ORGANISASI PERANGKAT DAERAH (OPD)', 'PEMERINTAH KABUPATEN BENGKALIS', 'PERIODE PELAKSANAAN TAHUN ANGGARAN ' + y, String(inst()).toUpperCase(), 'TRIWULAN ' + tw];
-    const head = `<div class="hd"><img src="${logo()}" alt="">${titles.map(esc).join('<br>')}</div>`;
+    const head = `<div class="hd"><img src="${logo()}" alt="">${titles.map(esc).join('<br>')}</div><div class="sp">Sasaran Pembangunan Tahunan :</div>`;
     const th = `<thead>
       <tr><th rowspan="2">No.</th><th rowspan="2">Sasaran<br>RKPD</th><th rowspan="2">KODE</th><th rowspan="2">Urusan/Bidang<br>Urusan<br>Pemerintahan<br>Daerah dan<br>Program/<br>Kegiatan</th><th rowspan="2">Indikator<br>Kinerja Program<br>(outcome)/<br>Kegiatan (output)</th>
         <th colspan="2" rowspan="2">Target RENSTRA<br>Perangkat Daerah<br>Pada<br>Tahun ${esc(YN())}<br>(akhir periode<br>RENSTRA )</th><th colspan="2" rowspan="2">Realisasi Capaian<br>Kinerja RENSTRA<br>sampai dengan<br>RENJA Perangkat<br>Daerah<br>Tahun Lalu (${esc(lalu)})</th><th colspan="2" rowspan="2">Target kinerja dan<br>anggaran<br>RKPD Tahun<br>Berjalan<br>(Tahun ${esc(y)}) yang<br>dievaluasi</th>
         <th colspan="8">Realisasi Kinerja Pada Triwulan</th><th colspan="2" rowspan="2">Realisasi Capaian<br>Kinerja dan<br>Anggaran RKPD<br>yang dievaluasi</th><th colspan="2" rowspan="2">Realisasi Kinerja<br>dan Anggaran<br>RENSTRA s/d Tahun<br>${esc(y)}<br>(Akhir Tahun<br>Pelaksanaan RKPD<br>Tahun ${esc(y)})</th><th colspan="2" rowspan="2">Tingkat Capaian<br>Kinerja<br>dan<br>Realisasi Anggaran<br>RENSTRA s/d<br>tahun ${esc(y)}</th><th rowspan="2">Perangkat<br>Daerah<br>Penanggung<br>Jawab</th></tr>
       <tr><th colspan="2">I</th><th colspan="2">II</th><th colspan="2">III</th><th colspan="2">IV</th></tr>
-      <tr class="no"><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td colspan="2">6</td><td colspan="2">7</td><td colspan="2">8</td><td colspan="2">9</td><td colspan="2">10</td><td colspan="2">11</td><td colspan="2">12</td><td colspan="2">13= 9+10+11+12</td><td colspan="2">14 = 7 +13</td><td colspan="2">15 = 14/6 x 100%</td><td rowspan="2">(16)</td></tr>
-      <tr class="kr"><th></th><th></th><th></th><th></th><th></th>${'<th>K</th><th>Rp</th>'.repeat(10)}</tr></thead>`;
-    const foot = `<div class="note">*) Diisi oleh Kepala Bappeda</div><div class="sigs">${sig('Disusun', (k.plt ? 'Plt. ' : '') + 'Kepala Dinas Lingkungan Hidup', k.nama, k.pangkat, k.nip)}${sig('Dievaluasi', 'Kepala Badan Perencanaan Pembangunan<br>Daerah', bp.nama, bp.pangkat, bp.nip)}</div>`;
+      <tr class="no"><td rowspan="2">1</td><td rowspan="2">2</td><td rowspan="2">3</td><td rowspan="2">4</td><td rowspan="2">5</td><td colspan="2">6</td><td colspan="2">7</td><td colspan="2">8</td><td colspan="2">9</td><td colspan="2">10</td><td colspan="2">11</td><td colspan="2">12</td><td colspan="2">13= 9+10+11+12</td><td colspan="2">14 = 7 +13</td><td colspan="2">15 = 14/6 x 100%</td><td rowspan="2">(16)</td></tr>
+      <tr class="kr">${'<th>K</th><th>Rp</th>'.repeat(10)}</tr></thead>`;
+    const foot = `<div class="ttd"><div class="note">*) Diisi oleh Kepala Bappeda</div><div class="sigs"><div style="width:38%"></div>${sig('Disusun', (k.plt ? 'Plt. ' : '') + 'Kepala Dinas Lingkungan Hidup', k.nama, k.pangkat, k.nip, '38%')}${sig('Dievaluasi', 'Kepala Badan Perencanaan Pembangunan<br>Daerah', bp.nama || 'RINTO, SE. M.Si.', bp.pangkat || 'Pembina', bp.nip || '19810601 200903 1 002', '24%')}</div></div>`;
     return { titles, html: wrap('Evaluasi Renstra ' + y + ' TW ' + tw, css, head + `<table class="ev">${th}<tbody>${body}</tbody></table>` + foot, auto) };
   }
-  function sumRows(S, l1, l2, tw, opd) {
-    const cls = opd ? 'op' : 'sm';
-    const pair = (a) => `<td colspan="2">${a[0] == null ? '' : fP(a[0])}</td>`;
-    const pairR = (a) => `<td colspan="2">${a[1] == null ? '' : fP(a[1])}</td>`;
-    const pk = (v) => `<td colspan="2">${v == null ? '' : kat(v)}</td>`;
-    const cells = (f) => [0, 1, 2, 3].map((j) => (j < tw ? f(S.tw[j]) : '<td colspan="2"></td>')).join('');
-    return `<tr class="${cls}"><td colspan="11" class="lb">${l1} — Kinerja</td>${cells(pair)}${pair(S.c13)}<td colspan="2"></td>${pair(S.c15)}<td></td></tr>
-      <tr class="${cls}"><td colspan="11" class="lb">${l1} — Anggaran</td>${cells(pairR)}${pairR(S.c13)}<td colspan="2"></td>${pairR(S.c15)}<td></td></tr>
-      <tr class="${cls}"><td colspan="11" class="lb">${l2}</td>${cells((a) => pk(a[0]))}${pk(S.c13[0])}<td colspan="2"></td>${pk(S.c15[0])}<td></td></tr>`;
+  const KC = { 'Sangat Tinggi': '#00B050', Tinggi: '#92D050', Sedang: '#FFFF00', Rendah: '#FFC000', 'Sangat Rendah': '#FF0000' };
+  function sumRows(S, l1, l2) {
+    const v2 = (v) => (v == null || !isFinite(v) ? '0,00' : fS(v));
+    const pc = (v) => { const kk = kat(v || 0); return `<td class="pc" style="background:${KC[kk]}">${kk}</td>`; };
+    const vals = [].concat(...S.tw, S.c13);
+    return `<tr class="sm"><td colspan="11" class="lb">${l1}</td>${vals.map((v) => `<td>${v2(v)}</td>`).join('')}<td colspan="2"></td><td>${v2(S.c15[0])}</td><td>${v2(S.c15[1])}</td><td></td></tr>
+      <tr class="sm pd"><td colspan="11" class="lb">${l2}</td>${vals.map(pc).join('')}<td colspan="2"></td>${pc(S.c15[0])}${pc(S.c15[1])}<td></td></tr>`;
   }
 
   /* ---------- daftarkan ke menu Cetak (menimpa format lama bila kuncinya sama) ---------- */
