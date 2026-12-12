@@ -5,7 +5,7 @@
   const FONT = '"SF Pro Display","SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif';
   const W = 280, PAD = 12, HGAP = 22, VGAP = 64, INDENT = 26, STACKGAP = 32, SINDENT = W / 2 + 26; // sub kegiatan bertumpuk bergeser ke kanan tengah induk agar garis tetap dari tengah kartu
   const T = {
-    st: { collapsed: new Set(), showInd: true, showPagu: true, showPj: false, showRA: false, hideZero: false, stack: true, depth: 10, rootId: '', q: '', initDone: false },
+    st: { collapsed: new Set(), showInd: true, showPagu: true, showPj: true, showRA: false, hideZero: false, stack: true, depth: 10, rootId: '', q: '', initDone: false },
     zoom: null, svg: null, layer: null, last: null
   };
   EP.tree = T;
@@ -86,11 +86,15 @@
       push(wrap(`Volume: ${n.volume != null ? Number(n.volume).toLocaleString('id-ID') : '-'} ${n.satuan || ''}`.trim(), 11, 600, inner), 11, 600, '#4D7C0F', 14);
     }
     // penanggung jawab: dari Master Rencana Aksi (per sub kegiatan, tahun terpilih) bila sudah dipilih
-    const pjM = EP.raPJ && ['subkegiatan', 'rencana_aksi'].includes(n.level) ? EP.raPJ(n.level === 'subkegiatan' ? n : n.parent, y) : '';
-    const pjTxt = pjM || n.pj;
-    if (T.st.showPj && pjTxt) {
+    // jabatan + nama pejabat (nama dari menu Pegawai)
+    const pegM = EP.raPJPeg && ['subkegiatan', 'rencana_aksi'].includes(n.level) ? EP.raPJPeg(n.level === 'subkegiatan' ? n : n.parent, y) : null;
+    const PEG = (EP.state.pegawai || []).filter((p) => p.aktif !== false && p.nama);
+    const norm = (t) => String(t || '').toLowerCase().replace(/^plt\.?\s*/, '').replace(/\s+/g, ' ').trim();
+    const pjList = pegM ? [{ j: pegM.jabatan || '', nm: pegM.nama || '' }]
+      : String(n.pj || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean).map((j) => { const p = PEG.find((q) => norm(q.jabatan) === norm(j)); return { j, nm: p ? p.nama : '' }; });
+    if (T.st.showPj && pjList.length) {
       rows.push({ gap: 3 });
-      pjTxt.split(/\r?\n/).filter(Boolean).forEach((pj) => push(wrap(pj, 11, 400, inner), 11, 400, '#64748B', 14));
+      pjList.forEach((x) => { if (x.j) push(wrap(x.j, 11, 400, inner), 11, 400, '#64748B', 14); if (x.nm) push(wrap(x.nm, 11, 700, inner), 11, 700, '#334155', 14); });
     }
     let h = PAD + 18 + 4;
     rows.forEach((r) => (h += r.gap != null ? r.gap : r.lh));
