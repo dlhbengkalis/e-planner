@@ -278,7 +278,7 @@
           $('#ck-cn').onclick = () => { E.editing = false; btn(false); show(); };
           $('#ck-sv').onclick = async () => {
             const d = v.doc(); if (!d) return;
-            d.designMode = 'off'; d.querySelectorAll('td,th').forEach((x) => { x.style.outline = ''; }); d.querySelectorAll('td[style=""],th[style=""]').forEach((x) => x.removeAttribute('style')); ['#dv-deco', '#dv-print', '#ck-fmt', '#ck-ttd-css', '#ck-cr-css'].forEach((x) => { const n = d.querySelector(x); if (n) n.remove(); }); d.querySelectorAll('.ck-ttd-tb,.ck-cr').forEach((x) => x.remove()); d.querySelectorAll('.ck-crh').forEach((x) => x.classList.remove('ck-crh')); d.querySelectorAll('.ck-ttd').forEach((x) => { x.classList.remove('ck-ttd'); x.removeAttribute('title'); }); d.body.style.zoom = ''; d.body.style.outline = ''; if (!d.body.getAttribute('style')) d.body.removeAttribute('style');
+            d.designMode = 'off'; d.querySelectorAll('td,th').forEach((x) => { x.style.outline = ''; }); d.querySelectorAll('td[style=""],th[style=""]').forEach((x) => x.removeAttribute('style')); ['#dv-deco', '#dv-print', '#ck-fmt', '#ck-ttd-css'].forEach((x) => { const n = d.querySelector(x); if (n) n.remove(); }); d.querySelectorAll('.ck-ttd-tb').forEach((x) => x.remove()); d.querySelectorAll('th[style]').forEach((x) => { x.style.cursor = ''; if (!x.getAttribute('style')) x.removeAttribute('style'); }); d.querySelectorAll('th[title]').forEach((x) => x.removeAttribute('title')); d.querySelectorAll('.ck-ttd').forEach((x) => { x.classList.remove('ck-ttd'); x.removeAttribute('title'); }); d.body.style.zoom = ''; d.body.style.outline = ''; if (!d.body.getAttribute('style')) d.body.removeAttribute('style');
             const html = '<!doctype html>' + d.documentElement.outerHTML;
             const { error } = await EP.sb.from('ep_cetak_doc').upsert({ doc: key, var: vk(), html, updated_at: new Date().toISOString() });
             if (error) { EP.toast('Gagal menyimpan: ' + error.message, true); d.designMode = 'on'; return; }
@@ -334,27 +334,24 @@
         };
         // ---- lebar kolom: tarik garis di tepi kanan judul kolom; klik ganda = lebar otomatis ----
         const hookCols = () => {
-          if (E.editing || !canEd) return; const d = v.doc(); if (!d || !d.body) return;
-          if (!d.getElementById('ck-cr-css')) { const st3 = d.createElement('style'); st3.id = 'ck-cr-css'; st3.textContent = `.ck-cr{position:absolute;top:0;right:-4px;width:8px;height:100%;cursor:col-resize;z-index:5}.ck-cr:hover,.ck-cr.on{background:rgba(47,128,216,.35)}th.ck-crh{position:relative}body.ck-crd,body.ck-crd *{cursor:col-resize!important;user-select:none!important}@media print{.ck-cr{display:none!important}}`; d.head.appendChild(st3); }
-          d.querySelectorAll('table[data-ti]').forEach((t) => {
-            const hr = t.tHead ? [...t.tHead.rows] : [...t.rows].slice(0, 1).filter((r) => r.querySelector('th')); if (!hr.length) return;
-            hr.forEach((r) => [...r.cells].forEach((c) => { if (c.querySelector(':scope > .ck-cr')) return; c.classList.add('ck-crh'); const hd = d.createElement('span'); hd.className = 'ck-cr'; hd.title = 'Tarik untuk mengubah lebar kolom · klik 2x = lebar otomatis'; c.appendChild(hd); }));
-          });
-          if (d._crHook) return; d._crHook = 1;
+          if (E.editing || !canEd) return; const d = v.doc(); if (!d || !d.body || d._crHook) return; d._crHook = 1;
+          // tanpa elemen tambahan di sel (sel ber-position membuat garis tabel tertutup): tepi kanan judul kolom dideteksi dari posisi kursor
+          const edgeTh = (e) => { const th = e.target.closest && e.target.closest('table[data-ti] th'); if (!th) return null; const t = th.closest('table'), hr = t.tHead ? t.tHead : null; if (hr && !hr.contains(th)) return null; const r = th.getBoundingClientRect(); return e.clientX >= r.right - 5 && e.clientX <= r.right + 1 ? th : null; };
+          let curTh = null;
+          d.addEventListener('mousemove', (e) => { if (d.body.classList.contains('ck-crd')) return; const th = edgeTh(e); if (curTh && curTh !== th) curTh.style.cursor = ''; if (th) { th.style.cursor = 'col-resize'; th.title = 'Tarik untuk mengubah lebar kolom · klik 2x = lebar otomatis'; } curTh = th; });
           const gridOf = (t) => { const G = []; [...t.rows].forEach((r, ri) => { G[ri] = G[ri] || []; let ci = 0; [...r.cells].forEach((c) => { while (G[ri][ci]) ci++; for (let a = 0; a < (c.rowSpan || 1); a++) for (let b2 = 0; b2 < (c.colSpan || 1); b2++) { G[ri + a] = G[ri + a] || []; G[ri + a][ci + b2] = c; } ci += c.colSpan || 1; }); }); return G; };
-          d.addEventListener('dblclick', (e) => { const hd = e.target.closest('.ck-cr'); if (!hd) return; e.preventDefault(); const ti = hd.closest('table').dataset.ti; if (E.prefs.colW) delete E.prefs.colW[ti]; savePrefs(); show(); });
+          d.addEventListener('dblclick', (e) => { const th = edgeTh(e); if (!th) return; e.preventDefault(); const ti = th.closest('table').dataset.ti; if (E.prefs.colW) delete E.prefs.colW[ti]; savePrefs(); show(); });
           d.addEventListener('mousedown', (e) => {
-            const hd = e.target.closest('.ck-cr'); if (!hd || e.button !== 0) return; e.preventDefault(); e.stopPropagation();
-            const t = hd.closest('table'), th = hd.parentElement, G = gridOf(t), N = Math.max(...G.map((r) => r.length));
+            const th = edgeTh(e); if (!th || e.button !== 0) return; e.preventDefault(); e.stopPropagation();
+            const t = th.closest('table'), G = gridOf(t), N = Math.max(...G.map((r) => r.length));
             let c1 = -1; G.forEach((row) => row.forEach((c, i) => { if (c === th) c1 = Math.max(c1, i); })); if (c1 < 0) return;
-            // lebar tiap kolom (px tata letak) dari sel tunggal; sisanya dibagi rata
             const Wd = Array(N).fill(0); G.forEach((row) => row.forEach((c, i) => { if (c && (c.colSpan || 1) === 1 && !Wd[i]) Wd[i] = c.offsetWidth; }));
             const tot = t.offsetWidth, known = Wd.reduce((a, b) => a + b, 0), miss = Wd.filter((x) => !x).length; for (let i = 0; i < N; i++) if (!Wd[i]) Wd[i] = Math.max(12, (tot - known) / Math.max(1, miss));
             let cg = t.querySelector(':scope > colgroup'); if (cg) cg.remove(); cg = d.createElement('colgroup'); cg.innerHTML = Wd.map((w) => `<col style="width:${w}px">`).join(''); t.insertBefore(cg, t.firstChild); t.style.tableLayout = 'fixed';
             const cols = [...cg.children], zm = parseFloat(d.body.style.zoom) || 1, x0 = e.clientX, a0 = Wd[c1], nx = c1 + 1 < N ? c1 + 1 : -1, b0 = nx >= 0 ? Wd[nx] : 0;
-            hd.classList.add('on'); d.body.classList.add('ck-crd');
+            d.body.classList.add('ck-crd'); d.body.style.cursor = 'col-resize'; d.body.style.userSelect = 'none';
             const mv = (ev) => { let dx = (ev.clientX - x0) / zm; dx = Math.max(12 - a0, nx >= 0 ? Math.min(dx, b0 - 12) : dx); Wd[c1] = a0 + dx; cols[c1].style.width = Wd[c1] + 'px'; if (nx >= 0) { Wd[nx] = b0 - dx; cols[nx].style.width = Wd[nx] + 'px'; } };
-            const up = () => { d.removeEventListener('mousemove', mv); d.removeEventListener('mouseup', up); hd.classList.remove('on'); d.body.classList.remove('ck-crd');
+            const up = () => { d.removeEventListener('mousemove', mv); d.removeEventListener('mouseup', up); d.body.classList.remove('ck-crd'); d.body.style.cursor = ''; d.body.style.userSelect = '';
               const S = Wd.reduce((a, b) => a + b, 0) || 1; E.prefs.colW = E.prefs.colW || {}; E.prefs.colW[t.dataset.ti] = Wd.map((w) => Math.round((w / S) * 10000) / 100); savePrefs(); show(); };
             d.addEventListener('mousemove', mv); d.addEventListener('mouseup', up);
           }, true);
