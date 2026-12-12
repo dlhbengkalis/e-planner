@@ -46,6 +46,8 @@
   const PAPER = { A4: [210, 297], A3: [297, 420], F4: [215, 330], LETTER: [216, 279], LEGAL: [216, 356] };
   // ukuran halaman dari aturan @page pada dokumen
   const pageOf = (html) => {
+    const mm = String(html).match(/@page\s*\{[^}]*size\s*:\s*(\d+(?:\.\d+)?)mm\s+(\d+(?:\.\d+)?)mm/i);
+    if (mm) { const mg0 = String(html).match(/@page\s*\{[^}]*margin\s*:\s*(\d+(?:\.\d+)?)mm/i); return { w: +mm[1], h: +mm[2], m: mg0 ? +mg0[1] : 12 }; }
     const m = String(html).match(/@page\s*\{[^}]*size\s*:\s*([A-Za-z0-9]+)?\s*(landscape|portrait)?/i);
     const p = PAPER[String((m && m[1]) || 'A4').toUpperCase()] || PAPER.A4, land = m && /landscape/i.test(m[2] || m[1] || '');
     const mg = String(html).match(/@page\s*\{[^}]*margin\s*:\s*(\d+(?:\.\d+)?)mm/i);
@@ -133,23 +135,23 @@
     };
     const decorate = () => {
       const d = doc(); if (!d || !d.head) return;
-      const st = d.createElement('style');
+      const st = d.createElement('style'); st.id = 'dv-deco';
       const sh = 'box-shadow:0 1px 3px rgba(0,0,0,.2),0 4px 16px rgba(0,0,0,.08);background:#fff !important';
       const pgFixed = [...d.querySelectorAll('.pg')].some((x) => /absolute/.test(getComputedStyle(x.firstElementChild || x).position));
       st.textContent = `.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}
         @media screen{html{background:#E9EAEE}body{margin:0 !important;padding:24px 0 60px !important;background:transparent !important;width:auto !important;min-height:0 !important;box-shadow:none !important}.pg{box-sizing:border-box;width:${pg.w}mm;min-height:${pg.h}mm;padding:${pg.m}mm;margin:0 auto 18px !important;overflow:hidden;${sh}}}`;
       d.head.appendChild(st);
-      if (!pgFixed) { try { paginate(d); } catch (e) { console.warn('paginate', e); } }
+      if (!pgFixed && !flat) { try { paginate(d); } catch (e) { console.warn('paginate', e); } }
       d.body.style.zoom = zoom; upd();
       win().addEventListener('scroll', upd);
       win().addEventListener('wheel', (e) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); z(e.deltaY < 0 ? 1.1 : 1 / 1.1); } }, { passive: false });
       win().addEventListener('keydown', keyZ);
     };
-    let raw = '', fitted = false;
+    let raw = '', fitted = false, flat = false;
     const fit = () => { const W = fr.clientWidth - 48, f = W / (pg.w * pxmm); zoom = Math.max(0.4, Math.min(2.5, Math.round((pg.w > pg.h ? f : Math.min(1, f)) * 100) / 100)); const d = doc(); if (d && d.body) d.body.style.zoom = zoom; };
-    const load = (html) => { raw = String(html); pg = pageOf(html); if (!fitted) { fitted = true; fit(); } else fit(); fr.onload = decorate; fr.srcdoc = String(html).replace(/<script>\s*window\.onload[\s\S]*?<\/script>/i, ''); };
+    const load = (html, lo) => { flat = !!(lo && lo.flat); raw = String(html); pg = pageOf(html); if (!fitted) { fitted = true; fit(); } else fit(); fr.onload = decorate; fr.srcdoc = String(html).replace(/<script>\s*window\.onload[\s\S]*?<\/script>/i, ''); };
     const fname = () => o.fileName ? (typeof o.fileName === 'function' ? o.fileName() : o.fileName) : (o.title || 'Dokumen');
-    const api = { el, set: load, html: () => raw, fileName: fname, sub: (t) => { $('#dv-sub').textContent = t; }, close: () => { el.remove(); document.removeEventListener('keydown', esc2); window.removeEventListener('resize', onRs); } };
+    const api = { el, set: load, html: () => raw, doc, frame: () => fr, fileName: fname, sub: (t) => { $('#dv-sub').textContent = t; }, close: () => { el.remove(); document.removeEventListener('keydown', esc2); window.removeEventListener('resize', onRs); } };
     el._close = api.close;
     const esc2 = (e) => { if (e.key === 'Escape') api.close(); };
     document.addEventListener('keydown', esc2);

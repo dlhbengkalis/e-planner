@@ -207,18 +207,73 @@
     const ctl = `${D.yr ? `<label>Tahun <select id="ck-y">${ys.map((y) => `<option${y === st.y ? ' selected' : ''}>${y}</option>`).join('')}</select></label>` : ''}
       ${D.per ? '<label>Periode <select id="ck-p"></select></label>' : ''}
       ${EXD.map((f) => `<label>${esc(f.label)} <select data-ex="${f.id}">${f.opts.map(([v, t]) => `<option value="${v}"${st.ex[f.id] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}`;
+    const canEd = EP.canEdit();
+    const ctl2 = `<label>Kertas <select id="ck-pp"><option value="">Asli</option>${['A4', 'F4', 'Legal', 'A3'].map((x) => `<option>${x}</option>`).join('')}</select></label>
+      <label>Arah <select id="ck-or"><option value="">Asli</option><option value="landscape">Mendatar</option><option value="portrait">Tegak</option></select></label>
+      <label>Teks judul <select id="ck-fj"><option value="">Asli</option>${[7, 8, 9, 10, 11, 12, 13, 14, 16].map((v) => `<option value="${v}">${v} pt</option>`).join('')}</select></label>
+      <label>Teks tabel <select id="ck-ft"><option value="">Asli</option>${[4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 10, 11].map((v) => `<option value="${v}">${v} pt</option>`).join('')}</select></label>
+      ${canEd ? '<button class="dv-pill" id="ck-ed" title="Edit judul, isi tabel dan TTD langsung di dokumen" style="height:34px;padding:0 14px">✎ Edit</button><button class="dv-pill hidden" id="ck-sv" style="height:34px;padding:0 14px;background:#2F80D8;color:#fff;border-color:#2F80D8">Simpan</button><button class="dv-pill hidden" id="ck-cn" style="height:34px;padding:0 14px">Batal</button><button class="dv-pill hidden" id="ck-rs" title="Buang hasil edit dan kembali ke data aplikasi" style="height:34px;padding:0 14px">Reset</button>' : ''}`;
     let cur = null;
     EP.docViewer({
-      title: D.label, controls: ctl, side: !!opt.side, fileName: () => fileNameOf(key, D, st),
+      title: D.label, controls: ctl + ctl2, side: !!opt.side, fileName: () => fileNameOf(key, D, st),
       onXls: (doc, raw, name) => (EP.htmlToXlsx ? EP.htmlToXlsx(raw || (cur && cur.html), name) : tableToXlsx(doc, cur.titles, name)),
       onMount: (v) => {
         const $ = (s) => v.el.querySelector(s);
         const perOpts = () => { const p = $('#ck-p'); if (p) p.innerHTML = `<option value="">Renja ${st.y}</option><option value="P"${st.P ? ' selected' : ''}>Renja-P ${st.y}</option>`; };
-        const render = () => {
-          cur = D.fn(st.y, st.P, false, st.ex); v.set(cur.html); const tt = v.el.querySelector('.dv-tt .t'); if (tt) tt.textContent = fileNameOf(key, D, st);
-          v.sub((D.per ? perLbl(st.y, st.P) : (D.yr ? 'Tahun ' + st.y : D.ket || '')) + ' · ' + (D.group || 'Dokumen'));
+        // edit & format tersimpan di ep_cetak_doc: var '' = format dokumen; var = tahun|periode|pilihan = hasil edit
+        const E = { prefs: {}, snaps: {}, editing: false };
+        const vk = () => JSON.stringify([st.y, st.P ? 'P' : '', st.ex]);
+        const FMT = (html) => {
+          const p = E.prefs; let h = String(html);
+          if (p.paper || p.orient) {
+            const cur0 = (h.match(/@page\s*\{[^}]*?size\s*:\s*([^;}]+)/i) || [])[1] || 'A4 landscape';
+            const paper = p.paper || (cur0.match(/\b(A3|A4|F4|legal|letter)\b/i) || [])[1] || 'A4', ori = p.orient || (/portrait/i.test(cur0) ? 'portrait' : 'landscape');
+            const sz2 = paper.toUpperCase() === 'F4' ? (ori === 'landscape' ? '330mm 215mm' : '215mm 330mm') : paper + ' ' + ori;
+            h = /@page\s*\{[^}]*?size\s*:/i.test(h) ? h.replace(/(@page\s*\{[^}]*?size\s*:\s*)([^;}]+)/i, '$1' + sz2) : h.replace(/<style>/i, `<style>@page{size:${sz2}}`);
+          }
+          let css = '';
+          if (p.ft) css += `table td,table th{font-size:${p.ft}pt!important}`;
+          if (p.fj) css += `.hd,.judul,.title,.ttl,h1,h2,h3{font-size:${p.fj}pt!important}`;
+          return css ? h.replace(/<\/head>/i, `<style id="ck-fmt">${css}</style></head>`) : h;
         };
+        const show = () => {
+          const snap = E.snaps[vk()];
+          v.set(FMT(snap || cur.html), { flat: E.editing });
+          v.sub((D.per ? perLbl(st.y, st.P) : (D.yr ? 'Tahun ' + st.y : D.ket || '')) + ' · ' + (D.group || 'Dokumen') + (snap ? ' · diedit manual' : '') + (E.editing ? ' · mode edit: klik teks untuk mengubah' : ''));
+          const rs = $('#ck-rs'); if (rs) rs.classList.toggle('hidden', !snap || E.editing);
+          if (E.editing) { const f = v.frame(); const on = () => { const d = f.contentDocument; if (d && d.body) { d.designMode = 'on'; d.body.style.outline = 'none'; } }; f.addEventListener('load', on, { once: true }); }
+        };
+        const render = () => {
+          cur = D.fn(st.y, st.P, false, st.ex); const tt = v.el.querySelector('.dv-tt .t'); if (tt) tt.textContent = fileNameOf(key, D, st);
+          show();
+        };
+        const syncSel = () => { [['#ck-pp', 'paper'], ['#ck-or', 'orient'], ['#ck-fj', 'fj'], ['#ck-ft', 'ft']].forEach(([id, k]) => { const s0 = $(id); if (s0) s0.value = E.prefs[k] != null ? String(E.prefs[k]) : ''; }); };
+        const savePrefs = async () => { if (!canEd) return; const { error } = await EP.sb.from('ep_cetak_doc').upsert({ doc: key, var: '', prefs: E.prefs, updated_at: new Date().toISOString() }); if (error) EP.toast('Format gagal disimpan: ' + error.message, true); };
+        [['#ck-pp', 'paper'], ['#ck-or', 'orient'], ['#ck-fj', 'fj'], ['#ck-ft', 'ft']].forEach(([id, k]) => { const s0 = $(id); if (s0) s0.onchange = () => { if (s0.value) E.prefs[k] = s0.value; else delete E.prefs[k]; show(); savePrefs(); }; });
+        const btn = (on) => { ['#ck-sv', '#ck-cn'].forEach((x) => { const b = $(x); if (b) b.classList.toggle('hidden', !on); }); const b = $('#ck-ed'); if (b) b.classList.toggle('hidden', on); };
+        if ($('#ck-ed')) {
+          $('#ck-ed').onclick = () => { E.editing = true; btn(true); show(); };
+          $('#ck-cn').onclick = () => { E.editing = false; btn(false); show(); };
+          $('#ck-sv').onclick = async () => {
+            const d = v.doc(); if (!d) return;
+            d.designMode = 'off'; ['#dv-deco', '#ck-fmt'].forEach((x) => { const n = d.querySelector(x); if (n) n.remove(); }); d.body.style.zoom = ''; d.body.style.outline = ''; if (!d.body.getAttribute('style')) d.body.removeAttribute('style');
+            const html = '<!doctype html>' + d.documentElement.outerHTML;
+            const { error } = await EP.sb.from('ep_cetak_doc').upsert({ doc: key, var: vk(), html, updated_at: new Date().toISOString() });
+            if (error) { EP.toast('Gagal menyimpan: ' + error.message, true); d.designMode = 'on'; return; }
+            E.snaps[vk()] = html; E.editing = false; btn(false); show(); EP.toast('Hasil edit disimpan');
+          };
+          $('#ck-rs').onclick = async () => {
+            if (!confirm('Buang hasil edit dokumen ini dan kembali ke data aplikasi?')) return;
+            const { error } = await EP.sb.from('ep_cetak_doc').delete().eq('doc', key).eq('var', vk());
+            if (error) return EP.toast(error.message, true);
+            delete E.snaps[vk()]; show(); EP.toast('Kembali ke data aplikasi');
+          };
+        }
         perOpts(); render();
+        EP.sb.from('ep_cetak_doc').select('var,prefs,html').eq('doc', key).then(({ data }) => {
+          (data || []).forEach((r) => { if (r.var === '') E.prefs = r.prefs || {}; else if (r.html) E.snaps[r.var] = r.html; });
+          syncSel(); if ((data || []).length) show();
+        });
         const ySel = $('#ck-y'); if (ySel) ySel.onchange = () => { st.y = ySel.value; perOpts(); render(); };
         const pSel = $('#ck-p'); if (pSel) pSel.onchange = () => { st.P = pSel.value === 'P'; render(); };
         v.el.querySelectorAll('[data-ex]').forEach((sx) => { sx.onchange = () => { st.ex[sx.dataset.ex] = sx.value; render(); }; });
