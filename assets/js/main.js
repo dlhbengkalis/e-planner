@@ -12,7 +12,7 @@
     { path: 'rka', label: 'RKA', icon: 'wallet' },
     { path: 'pk', label: 'PK', icon: 'check' },
     { path: 'sakip', label: 'Realisasi', icon: 'chart' },
-    { path: 'kinerja', label: 'Kinerja', icon: 'target' },
+    { path: 'kinerja', label: 'IKU/IKK', icon: 'target' },
     { path: 'data', label: 'Data Teknis', icon: 'grid', sec: 'Data' },
     { path: 'master', label: 'Nomenklatur', icon: 'db', sec: 'Master' },
     { path: 'iku', label: 'IKU/IKK', icon: 'flag' },
