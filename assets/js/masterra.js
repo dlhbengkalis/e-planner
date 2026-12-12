@@ -22,7 +22,7 @@
   const mKey = (kode, ura) => kode + '\u0001' + String(ura || '').replace(/\s+/g, ' ').trim();
   const masterOf = (ra) => { const sb = ra.parent; if (!sb || !sb.kode) return null; const k = mKey(sb.kode, ra.kinerja); return G.rows.find((m) => mKey(m.sub_kode, m.uraian) === k) || null; };
   // apakah rencana aksi diterapkan pada menu tertentu di tahun berkenaan (bawaan: ya)
-  EP.raOn = (ra, menu, y) => { if (!G.ok || !ra || ra.level !== 'rencana_aksi') return true; const m = masterOf(ra); if (!m) return true; const st = G.set.get(String(y || EP.state.year) + '|' + m.id); return !st || st[menu] !== false; };
+  EP.raOn = (ra, menu, y) => { if (!G.ok || !ra || ra.level !== 'rencana_aksi') return true; const m = masterOf(ra); if (!m) return true; const st = G.set.get(String(y || EP.state.year) + '|' + m.id); return !st || (!st.off && st[menu] !== false); };
   // penanggung jawab rencana aksi per sub kegiatan di tahun berkenaan
   EP.raPJ = (sub, y) => {
     if (!sub || !sub.kode) return ''; const r = G.pj.get(String(y || EP.state.year) + '|' + sub.kode); if (!r) return '';
@@ -44,14 +44,6 @@
     V.rows = out;
   }
   const q = async (p) => { const { data, error } = await p; if (error) throw new Error(error.message); return data; };
-
-  // salin dari Cascading: tambahkan pasangan (kode sub kegiatan, uraian) yang belum ada di master
-  async function syncFromCascading() {
-    const have = new Set(V.rows.map((m) => m.sub_kode + '\u0001' + norm(m.uraian))), add = [];
-    subs().forEach((s) => raOf(s).forEach((r) => { const k = s.kode + '\u0001' + norm(r.kinerja); if (norm(r.kinerja) && !have.has(k)) { have.add(k); add.push({ sub_kode: s.kode, uraian: norm(r.kinerja), urutan: r.urutan || 0 }); } }));
-    if (add.length) await q(EP.sb.from('ep_master_ra').insert(add));
-    return add.length;
-  }
 
   async function rename(m, val) {
     val = norm(val); if (!val || val === norm(m.uraian)) return false;
@@ -77,107 +69,115 @@
     await q(EP.sb.from('ep_master_ra').delete().eq('id', m.id));
     V.rows = V.rows.filter((x) => x.id !== m.id);
   }
-  async function move(m, dir) {
-    const L = V.rows.filter((x) => x.sub_kode === m.sub_kode).sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id - b.id), i = L.indexOf(m), j = i + dir;
-    if (j < 0 || j >= L.length) return;
-    [L[i], L[j]] = [L[j], L[i]];
-    for (let k = 0; k < L.length; k++) {
-      const x = L[k]; if (x.urutan === k + 1) continue; x.urutan = k + 1;
+  // volume & satuan: simpan di master dan terapkan ke rencana aksi Cascading yang terhubung
+  async function setVS(m, f, val) {
+    const v = f === 'volume' ? (String(val).trim() === '' ? null : +String(val).replace(/\./g, '').replace(',', '.')) : (String(val).trim() || null);
+    if (f === 'volume' && v != null && !isFinite(v)) throw new Error('Volume harus angka.');
+    await q(EP.sb.from('ep_master_ra').update({ [f]: v, updated_at: new Date().toISOString() }).eq('id', m.id));
+    const ids = linked(m).map((r) => r.id); if (ids.length) await q(EP.sb.from('ep_nodes').update({ [f]: v }).in('id', ids));
+    m[f] = v;
+  }
+  async function reorder(kode, ids) {
+    for (let k = 0; k < ids.length; k++) {
+      const x = V.rows.find((r) => r.id === ids[k]); if (!x || x.urutan === k + 1) continue; x.urutan = k + 1;
       await q(EP.sb.from('ep_master_ra').update({ urutan: k + 1 }).eq('id', x.id));
-      const ids = linked(x).map((r) => r.id); if (ids.length) await q(EP.sb.from('ep_nodes').update({ urutan: k + 1 }).in('id', ids));
+      const nids = linked(x).map((r) => r.id); if (nids.length) await q(EP.sb.from('ep_nodes').update({ urutan: k + 1 }).in('id', nids));
     }
   }
 
   const CSS = `<style>
     .mra-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-    .mra-sub td{background:#F3F7EC;font-weight:600;color:#365314}.mra-sub .k{font-family:var(--mono,monospace);font-size:12px;color:#4D7C0F;margin-right:6px}
-    .mra-t td{vertical-align:top;padding:6px 8px;border-bottom:1px solid #EEF0F3;font-size:13px}.mra-t th{position:sticky;top:0;background:#F9FAFB;z-index:1}
-    .mra-in{width:100%;border:1px solid transparent;border-radius:6px;padding:5px 8px;font:inherit;background:transparent;resize:vertical;min-height:30px}
-    .mra-in:hover{border-color:#D6DCE5}.mra-in:focus{outline:none;border-color:var(--primary);background:#fff;box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 18%,transparent)}
-    .mra-n{width:36px;color:#6B7280;text-align:right}.mra-u{width:70px;color:#6B7280;font-size:11.5px;white-space:nowrap}
-    .mra-a{width:96px;white-space:nowrap;text-align:right}.mra-a button{border:0;background:none;cursor:pointer;color:#64748B;width:26px;height:26px;border-radius:6px}.mra-a button:hover{background:#EEF2F7;color:#1D4ED8}.mra-a button.del:hover{color:#DC2626;background:#FEF2F2}
-    .mra-add td{padding:4px 8px 10px}.mra-add input{width:100%;border:1px dashed #C7D2E0;border-radius:6px;padding:6px 8px;font:inherit;font-size:13px;background:#FCFDFE}
-    .mra-c{width:74px;text-align:center;font-size:11.5px;font-weight:500;line-height:1.25}.mra-c input{width:16px;height:16px;accent-color:var(--primary)}
-    .mra-pj{max-width:420px;height:30px;border:1px solid #C9D3E2;border-radius:6px;padding:0 6px;font:inherit;font-size:12.5px;background:#fff}
-    .mra-wrap{max-height:calc(100vh - 230px);overflow:auto;border:1px solid #E5E7EB;border-radius:10px}
+    .mra-wrap{max-height:calc(100vh - 220px);overflow:auto;border:1px solid #E5E7EB;border-radius:10px}
+    table.mra-t{border-collapse:collapse;width:100%;font-size:13px}
+    .mra-t th{position:sticky;top:0;z-index:2;background:#F9FAFB;color:#475569;font-weight:600;font-size:12.5px;text-align:left;padding:8px;border:1px solid #E5E7EB}
+    .mra-t td{border:1px solid #E5E7EB;padding:0;vertical-align:top;background:#fff}
+    .mra-t tr.mra-sub td{background:#F3F7EC;padding:6px 10px;font-weight:600;color:#365314;vertical-align:middle}
+    .mra-t td.n{width:52px;text-align:right;color:#6B7280;padding:7px 8px;white-space:nowrap;cursor:grab;user-select:none}.mra-t td.n .h{color:#B8C0CC;margin-right:6px;letter-spacing:-2px}
+    .mra-t td.c{width:74px;text-align:center;vertical-align:middle}.mra-t td.c input{width:17px;height:17px;accent-color:var(--primary)}
+    .mra-t td.x{width:40px;text-align:center;vertical-align:middle}.mra-t td.x button{border:0;background:none;cursor:pointer;color:#94A3B8;width:28px;height:28px;border-radius:6px}.mra-t td.x button:hover{background:#FEE2E2;color:#B91C1C}
+    .mra-c{display:block;width:100%;border:0;background:transparent;padding:7px 8px;font:inherit;font-size:13px;color:#0F172A;resize:none;overflow:hidden;min-height:32px;line-height:1.45}
+    .mra-c:focus{outline:2px solid color-mix(in srgb,var(--primary) 45%,transparent);outline-offset:-2px;background:#F8FBFF}
+    input.mra-c.r{text-align:right}.mra-c::placeholder{color:#CBD5E1}
+    .mra-t tr.drag td{opacity:.45}.mra-t tr.ov-t td{box-shadow:inset 0 2px 0 var(--primary)}.mra-t tr.ov-b td{box-shadow:inset 0 -2px 0 var(--primary)}
+    .mra-pj{max-width:440px;height:30px;border:1px solid #C9D3E2;border-radius:6px;padding:0 6px;font:inherit;font-size:12.5px;background:#fff;font-weight:400}
+    .mra-t tr.mra-add td{background:#FCFDFE}.mra-t tr.mra-add .mra-c::placeholder{color:#94A3B8}
   </style>`;
 
   EP.views.masterra = async function (view) {
     const ed = EP.canEdit(), y = String(EP.state.year);
     if (!G.ok) await loadAll();
     if (!V.rows) { view.innerHTML = '<div class="card card-b">Memuat master rencana aksi…</div>'; try { await load(); } catch (e) { view.innerHTML = `<div class="card card-b">Master rencana aksi belum dapat dimuat: ${esc(e.message)}</div>`; return; } }
-    const progs = EP.flat((n) => n.level === 'program').sort(byK);
     const subList = subs().filter((s, i, a) => a.findIndex((x) => x.kode === s.kode) === i).sort(byK);
-    const progOf = (s) => EP.path(s).find((x) => x.level === 'program');
-    const s0 = V.q.trim().toLowerCase();
-    let body = '', no = 0, shown = 0;
+    const sq = (V.sq || '').trim().toLowerCase(), rq = (V.q || '').trim().toLowerCase(), peg = (EP.state.pegawai || []).filter((p) => p.aktif !== false);
+    const vfmt = (v) => (v == null || v === '' ? '' : Number(v).toLocaleString('id-ID', { maximumFractionDigits: 4 }));
+    const on = (m) => { const st = G.set.get(y + '|' + m.id) || {}; return !st.off && !Object.keys(st).some((k) => st[k] === false); };
+    let body = '';
     subList.forEach((s) => {
-      if (V.prog && String((progOf(s) || {}).id) !== V.prog) return;
+      if (sq && !String(EP.title(s) || '').toLowerCase().includes(sq)) return;
       const L = V.rows.filter((m) => m.sub_kode === s.kode).sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id - b.id);
-      const hitSub = !s0 || [s.kode, EP.title(s)].some((x) => String(x || '').toLowerCase().includes(s0));
-      const L2 = hitSub ? L : L.filter((m) => m.uraian.toLowerCase().includes(s0));
-      if (!L2.length && !hitSub) return;
-      shown++;
-      const pjR = G.pj.get(y + '|' + s.kode) || {}, peg = EP.state.pegawai || [];
-      const pjSel = ed ? `<select class="mra-pj" data-pj="${esc(s.kode)}"><option value="">— pilih penanggung jawab —</option>${peg.filter((p) => p.aktif !== false).map((p) => `<option value="${p.id}"${String(p.id) === String(pjR.pegawai_id) ? ' selected' : ''}>${esc((p.jabatan || '-') + ' — ' + (p.nama || ''))}</option>`).join('')}</select>` : esc(EP.raPJ(s, y) || '—');
-      body += `<tr class="mra-sub"><td colspan="2"><span class="k">${esc(s.kode)}</span>${esc(EP.title(s))} <span class="muted" style="font-weight:400">· ${L.length} rencana aksi</span></td><td colspan="${MENUS.length + 2}" style="text-align:right;font-weight:400"><span class="muted" style="font-size:12px">PJ ${y}:</span> ${pjSel}</td></tr>`;
-      L2.forEach((m, i) => {
-        no++; const nl = linked(m).length;
-        body += `<tr data-id="${m.id}"><td class="mra-n">${L.indexOf(m) + 1}.</td><td>${ed ? `<textarea class="mra-in" rows="1" data-ed="${m.id}">${esc(m.uraian)}</textarea>` : esc(m.uraian)}</td>
-          ${MENUS.map(([k]) => { const st = G.set.get(y + '|' + m.id) || {}; const on = st[k] !== false; return `<td class="mra-c"><input type="checkbox" data-mc="${m.id}" data-k="${k}"${on ? ' checked' : ''}${ed ? '' : ' disabled'}></td>`; }).join('')}
-          <td class="mra-u" title="Jumlah rencana aksi di Cascading yang terhubung">${nl ? nl + '× dipakai' : '<span style="color:#B45309">belum dipakai</span>'}</td>
-          <td class="mra-a">${ed ? `<button data-up="${m.id}" title="Naik">▲</button><button data-dn="${m.id}" title="Turun">▼</button><button class="del" data-del="${m.id}" title="Hapus">✕</button>` : ''}</td></tr>`;
+      const L2 = rq ? L.filter((m) => String(m.uraian).toLowerCase().includes(rq)) : L;
+      if (rq && !L2.length) return;
+      const pjR = G.pj.get(y + '|' + s.kode) || {};
+      const pjSel = ed ? `<select class="mra-pj" data-pj="${esc(s.kode)}" title="Penanggung jawab rencana aksi tahun ${esc(y)}"><option value="">— penanggung jawab —</option>${peg.map((p) => `<option value="${p.id}"${String(p.id) === String(pjR.pegawai_id) ? ' selected' : ''}>${esc((p.jabatan || '-') + ' — ' + (p.nama || ''))}</option>`).join('')}</select>` : esc(EP.raPJ(s, y) || '');
+      body += `<tr class="mra-sub"><td colspan="4">${esc(EP.title(s))}</td><td colspan="2" style="text-align:right">${pjSel}</td></tr>`;
+      L2.forEach((m) => {
+        body += `<tr data-id="${m.id}" data-sub="${esc(s.kode)}"${ed && !rq ? ' draggable="true"' : ''}><td class="n" title="${ed ? 'Seret untuk mengubah urutan' : ''}">${ed && !rq ? '<span class="h">⋮⋮</span>' : ''}${L.indexOf(m) + 1}.</td>
+          <td>${ed ? `<textarea class="mra-c" rows="1" data-ed="${m.id}">${esc(m.uraian)}</textarea>` : `<div class="mra-c">${esc(m.uraian)}</div>`}</td>
+          <td style="width:110px">${ed ? `<input class="mra-c r" data-vs="volume" data-mid="${m.id}" value="${esc(vfmt(m.volume))}" placeholder="0">` : `<div class="mra-c" style="text-align:right">${esc(vfmt(m.volume))}</div>`}</td>
+          <td style="width:130px">${ed ? `<input class="mra-c" data-vs="satuan" data-mid="${m.id}" value="${esc(m.satuan || '')}" placeholder="satuan">` : `<div class="mra-c">${esc(m.satuan || '')}</div>`}</td>
+          <td class="c"><input type="checkbox" data-on="${m.id}"${on(m) ? ' checked' : ''}${ed ? '' : ' disabled'} title="Centang = rencana aksi dipakai di semua menu tahun ${esc(y)}"></td>
+          <td class="x">${ed ? `<button data-del="${m.id}" title="Hapus">✕</button>` : ''}</td></tr>`;
       });
-      if (ed && hitSub) body += `<tr class="mra-add"><td></td><td colspan="${MENUS.length + 3}"><input data-add="${esc(s.kode)}" placeholder="+ Tambah rencana aksi untuk sub kegiatan ini, lalu tekan Enter"></td></tr>`;
+      if (ed && !rq) body += `<tr class="mra-add"><td class="n"></td><td colspan="5"><input class="mra-c" data-add="${esc(s.kode)}" placeholder="+ Tambah rencana aksi, lalu tekan Enter"></td></tr>`;
     });
-    view.innerHTML = CSS + `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Master Rencana Aksi <span class="muted" style="font-weight:400;font-size:13px">· Tahun ${esc(y)}</span></h3><span class="muted" style="font-size:13px">${V.rows.length} rencana aksi · ${subList.length} sub kegiatan</span><div class="spacer"></div>
-        ${ed ? '<button class="btn sm" id="mra-sync" title="Tambahkan rencana aksi di Cascading yang belum ada di master">⟳ Salin dari Cascading</button>' : ''}</div>
-      <div class="card-b"><div class="mra-top"><select class="input" id="mra-p" style="width:320px;height:34px"><option value="">Semua program</option>${progs.map((p) => `<option value="${p.id}"${String(p.id) === V.prog ? ' selected' : ''}>${esc((p.kode || '') + ' ' + EP.title(p))}</option>`).join('')}</select>
-        <input class="input" id="mra-q" style="width:300px;height:34px" placeholder="Cari sub kegiatan / rencana aksi" value="${esc(V.q)}">
-        <span class="muted" style="font-size:12.5px">Perubahan di sini langsung diterapkan ke semua rencana aksi di Cascading dan semua menu.</span></div>
-      <div class="mra-wrap"><table class="tbl mra-t"><thead><tr><th style="width:36px">No</th><th>Uraian Rencana Aksi</th>${MENUS.map(([k, t]) => `<th class="mra-c" title="Centang = diterapkan di menu ${esc(t)} tahun ${y}">${esc(t)}<br><input type="checkbox" data-mall="${k}" title="Centang/hapus semua yang tampil"${ed ? '' : ' disabled'}></th>`).join('')}<th style="width:80px">Dipakai</th><th style="width:96px"></th></tr></thead><tbody>${body || '<tr><td colspan="4" class="muted" style="text-align:center;padding:20px">Tidak ada data.</td></tr>'}</tbody></table></div></div></div>`;
-    view.querySelectorAll('[data-mall]').forEach((a) => { const xs = [...view.querySelectorAll(`[data-mc][data-k="${a.dataset.mall}"]`)]; a.checked = xs.length > 0 && xs.every((x) => x.checked); });
+    view.innerHTML = CSS + `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Master Rencana Aksi <span class="muted" style="font-weight:400;font-size:13px">· Tahun ${esc(y)}</span></h3></div>
+      <div class="card-b"><div class="mra-top"><input class="input" id="mra-s" style="width:340px;height:34px" placeholder="Cari sub kegiatan" value="${esc(V.sq || '')}">
+        <input class="input" id="mra-q" style="width:300px;height:34px" placeholder="Cari rencana aksi" value="${esc(V.q || '')}"></div>
+      <div class="mra-wrap"><table class="mra-t"><thead><tr><th style="width:52px;text-align:right">No</th><th>Uraian Rencana Aksi</th><th style="width:110px;text-align:right">Volume</th><th style="width:130px">Satuan</th><th style="width:74px;text-align:center">Dipakai</th><th style="width:40px"></th></tr></thead>
+        <tbody>${body || '<tr><td colspan="6" class="muted" style="padding:14px;text-align:center">Tidak ada data.</td></tr>'}</tbody></table></div></div></div>`;
     const re = () => EP.views.masterra(view);
     const after = async (msg) => { await EP.load(); EP.toast(msg); re(); };
-    view.querySelector('#mra-p').onchange = (e) => { V.prog = e.target.value; re(); };
-    let tq; view.querySelector('#mra-q').oninput = (e) => { clearTimeout(tq); tq = setTimeout(() => { V.q = e.target.value; re(); setTimeout(() => { const i = view.querySelector('#mra-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 0); }, 250); };
+    const srch = (id, f) => { let tq; view.querySelector(id).oninput = (e) => { clearTimeout(tq); tq = setTimeout(() => { V[f] = e.target.value; re(); setTimeout(() => { const i = view.querySelector(id); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 0); }, 250); }; };
+    srch('#mra-s', 'sq'); srch('#mra-q', 'q');
     if (!ed) return;
-    const saveMenus = async (ids, k, on) => {
-      const rows = ids.map((id) => { const cur = Object.assign({}, G.set.get(y + '|' + id) || {}); if (on) delete cur[k]; else cur[k] = false; G.set.set(y + '|' + id, cur); return { tahun: +y, master_id: id, menus: cur, updated_at: new Date().toISOString() }; });
-      for (let i = 0; i < rows.length; i += 500) { const { error } = await EP.sb.from('ep_ra_tahun').upsert(rows.slice(i, i + 500)); if (error) throw new Error(error.message); }
-    };
-    view.querySelector('.mra-t').addEventListener('change', async (e) => {
-      const c = e.target.closest('[data-mc]'), a = e.target.closest('[data-mall]'), p = e.target.closest('[data-pj]');
+    const tb = view.querySelector('.mra-t');
+    const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+    tb.querySelectorAll('textarea.mra-c').forEach(grow);
+    tb.addEventListener('input', (e) => { if (e.target.tagName === 'TEXTAREA') grow(e.target); });
+    tb.addEventListener('change', async (e) => {
+      const t = e.target, mOf = (id) => V.rows.find((x) => x.id === +id);
       try {
-        if (c) { await saveMenus([+c.dataset.mc], c.dataset.k, c.checked); EP.toast('Tersimpan'); }
-        else if (a) { const ids = [...view.querySelectorAll(`[data-mc][data-k="${a.dataset.mall}"]`)].map((x) => { x.checked = a.checked; return +x.dataset.mc; }); await saveMenus(ids, a.dataset.mall, a.checked); EP.toast(`${ids.length} rencana aksi diperbarui`); }
-        else if (p) {
-          const row = { tahun: +y, sub_kode: p.dataset.pj, pegawai_id: p.value ? +p.value : null, pj_text: null, updated_at: new Date().toISOString() };
+        if (t.dataset.ed) { const m = mOf(t.dataset.ed); const n = await rename(m, t.value); if (n === false) { t.value = m.uraian; return; } await after('Tersimpan'); }
+        else if (t.dataset.vs) { const m = mOf(t.dataset.mid); await setVS(m, t.dataset.vs, t.value); if (t.dataset.vs === 'volume') t.value = vfmt(m.volume); EP.toast('Tersimpan'); }
+        else if (t.dataset.on) {
+          const id = +t.dataset.on, cur = {}; if (!t.checked) cur.off = true; G.set.set(y + '|' + id, cur);
+          const { error } = await EP.sb.from('ep_ra_tahun').upsert({ tahun: +y, master_id: id, menus: cur, updated_at: new Date().toISOString() }); if (error) throw new Error(error.message); EP.toast(t.checked ? 'Dipakai' : 'Tidak dipakai');
+        } else if (t.dataset.pj) {
+          const row = { tahun: +y, sub_kode: t.dataset.pj, pegawai_id: t.value ? +t.value : null, pj_text: null, updated_at: new Date().toISOString() };
           const { error } = await EP.sb.from('ep_ra_pj').upsert(row); if (error) throw new Error(error.message); G.pj.set(y + '|' + row.sub_kode, row); EP.toast('Penanggung jawab disimpan');
         }
       } catch (er) { EP.toast(er.message, true); }
     });
-    const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
-    view.querySelectorAll('.mra-in').forEach(grow);
-    view.querySelector('.mra-t').addEventListener('input', (e) => { if (e.target.classList.contains('mra-in')) grow(e.target); });
-    view.querySelector('.mra-t').addEventListener('change', async (e) => {
-      const t = e.target.closest('[data-ed]'); if (!t) return; const m = V.rows.find((x) => x.id === +t.dataset.ed); if (!m) return;
-      try { const n = await rename(m, t.value); if (n === false) { t.value = m.uraian; return; } await after(`Tersimpan · ${n} rencana aksi di Cascading ikut diubah`); } catch (er) { EP.toast(er.message, true); t.value = m.uraian; }
-    });
-    view.querySelector('.mra-t').addEventListener('keydown', async (e) => {
+    tb.addEventListener('keydown', async (e) => {
       const a = e.target.closest('[data-add]'); if (!a || e.key !== 'Enter') return; e.preventDefault();
-      try { const n = await addRow(a.dataset.add, a.value); if (n == null) return; await after(`Ditambahkan ke master dan ${n} sub kegiatan di Cascading`); } catch (er) { EP.toast(er.message, true); }
+      try { const n = await addRow(a.dataset.add, a.value); if (n == null) return; await after('Rencana aksi ditambahkan'); } catch (er) { EP.toast(er.message, true); }
     });
-    view.querySelector('.mra-t').addEventListener('click', async (e) => {
-      const b = e.target.closest('[data-up],[data-dn],[data-del]'); if (!b || V.busy) return;
-      const m = V.rows.find((x) => x.id === +(b.dataset.up || b.dataset.dn || b.dataset.del)); if (!m) return;
-      V.busy = true;
-      try {
-        if (b.dataset.del) { const n = linked(m).length; if (!confirm(`Hapus rencana aksi "${m.uraian}" dari master${n ? ` beserta ${n} rencana aksi di Cascading` : ''}? Tidak dapat dibatalkan.`)) return; await delRow(m); await after('Dihapus'); }
-        else { await move(m, b.dataset.up ? -1 : 1); await after('Urutan diperbarui'); }
-      } catch (er) { EP.toast(er.message, true); } finally { V.busy = false; }
+    tb.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-del]'); if (!b || V.busy) return; const m = V.rows.find((x) => x.id === +b.dataset.del); if (!m) return;
+      const n = linked(m).length; if (!confirm(`Hapus rencana aksi "${m.uraian}"${n ? ` beserta ${n} rencana aksi di Cascading` : ''}? Tidak dapat dibatalkan.`)) return;
+      V.busy = true; try { await delRow(m); await after('Dihapus'); } catch (er) { EP.toast(er.message, true); } finally { V.busy = false; }
     });
-    const sy = view.querySelector('#mra-sync');
-    if (sy) sy.onclick = async () => { try { const n = await syncFromCascading(); await load(); EP.toast(n ? `${n} rencana aksi baru disalin dari Cascading` : 'Master sudah lengkap'); re(); } catch (er) { EP.toast(er.message, true); } };
+    // seret baris untuk mengubah urutan (dalam sub kegiatan yang sama)
+    let drag = null; const clr = () => tb.querySelectorAll('.ov-t,.ov-b').forEach((r) => r.classList.remove('ov-t', 'ov-b'));
+    tb.addEventListener('dragstart', (e) => { const r = e.target.closest('tr[draggable]'); if (!r || /TEXTAREA|INPUT|SELECT/.test(e.target.tagName)) { if (r) e.preventDefault(); return; } drag = r; r.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', r.dataset.id); } catch (_) {} });
+    tb.addEventListener('dragend', () => { if (drag) drag.classList.remove('drag'); drag = null; clr(); });
+    tb.addEventListener('dragover', (e) => { const r = e.target.closest('tr[draggable]'); if (!drag || !r || r === drag || r.dataset.sub !== drag.dataset.sub) return; e.preventDefault(); clr(); const bx = r.getBoundingClientRect(); r.classList.add(e.clientY < bx.top + bx.height / 2 ? 'ov-t' : 'ov-b'); });
+    tb.addEventListener('drop', async (e) => {
+      const r = e.target.closest('tr[draggable]'); if (!drag || !r || r === drag || r.dataset.sub !== drag.dataset.sub) return; e.preventDefault();
+      const aft = r.classList.contains('ov-b'); clr(); r.parentNode.insertBefore(drag, aft ? r.nextSibling : r);
+      const ids = [...tb.querySelectorAll(`tr[data-sub="${CSS_ESC(drag.dataset.sub)}"]`)].map((x) => +x.dataset.id);
+      try { await reorder(drag.dataset.sub, ids); await after('Urutan diperbarui'); } catch (er) { EP.toast(er.message, true); re(); }
+    });
   };
+  const CSS_ESC = (v) => (window.CSS && window.CSS.escape ? window.CSS.escape(v) : String(v).replace(/"/g, '\\"'));
 })();
