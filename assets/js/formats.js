@@ -109,23 +109,27 @@
   };
 
   /* ================= 1. RENCANA KINERJA TAHUNAN ================= */
-  function docRKT(y, P, auto) {
-    const k = kadis(); let body = '', no = 0;
-    lvl('tujuan').forEach((t) => {
-      const sas = kids(t, 'sasaran'); const rowsS = sas.map((s) => ({ s, ii: s.inds.length ? s.inds : [null] }));
+  function docRKT(y, P, auto, ex) {
+    let body = '', no = 0;
+    // sumber: IKU periode terbaru (Master IKU/IKK); bila belum ada, tujuan/sasaran Cascading
+    const ik = EP.ikuSas ? EP.ikuSas(y, { latest: true }) : [];
+    const src = ik.length ? ik.map((t) => ({ nm: t.text, inds: t.inds.map((i) => ({ nama: i.nama, satuan: i.satuan, targets: { [y]: i.target == null ? '' : String(i.target).replace('.', ',') } })), sas: t.sas.map((x) => ({ nm: x.text, inds: x.inds.map((i) => ({ nama: i.nama, satuan: i.satuan, targets: { [y]: i.target == null ? '' : String(i.target).replace('.', ',') } })) })) }))
+      : lvl('tujuan').map((t) => ({ nm: nm(t), inds: t.inds, sas: kids(t, 'sasaran').map((x) => ({ nm: nm(x), inds: x.inds })) }));
+    src.forEach((t) => {
+      const rowsS = t.sas.map((s) => ({ s, ii: s.inds.length ? s.inds : [null] }));
       const R = Math.max(1, rowsS.reduce((a, x) => a + x.ii.length, 0)); no++;
       const ti = t.inds.length ? t.inds : [null];
-      const left = `<td rowspan="${R}" class="c">${no}.</td><td rowspan="${R}">${esc(nm(t))}</td><td rowspan="${R}">${br(ti.map((i) => (i ? i.nama : '')))}</td><td rowspan="${R}" class="c">${br(ti.map((i) => (i ? i.satuan || '' : '')))}</td><td rowspan="${R}" class="c">${br(ti.map((i) => (i ? tv(i, y) || '' : '')))}</td>`;
+      const left = `<td rowspan="${R}" class="c">${no}.</td><td rowspan="${R}">${esc(t.nm)}</td><td rowspan="${R}">${br(ti.map((i) => (i ? i.nama : '')))}</td><td rowspan="${R}" class="c">${br(ti.map((i) => (i ? i.satuan || '' : '')))}</td><td rowspan="${R}" class="c">${br(ti.map((i) => (i ? tv(i, y) || '' : '')))}</td>`;
       let first = true, sn = 0;
       if (!rowsS.length) body += `<tr>${left}<td></td><td></td><td></td><td></td><td></td></tr>`;
-      rowsS.forEach(({ s, ii }) => { sn++; ii.forEach((i, j) => { body += `<tr>${first ? left : ''}${j === 0 ? `<td rowspan="${ii.length}" class="c">${sn}.</td><td rowspan="${ii.length}">${esc(nm(s))}</td>` : ''}<td>${i ? esc(i.nama) : ''}</td><td class="c">${i ? esc(i.satuan || '') : ''}</td><td class="c">${i ? esc(tv(i, y) || '') : ''}</td></tr>`; first = false; }); });
+      rowsS.forEach(({ s, ii }) => { sn++; ii.forEach((i, j) => { body += `<tr>${first ? left : ''}${j === 0 ? `<td rowspan="${ii.length}" class="c">${sn}.</td><td rowspan="${ii.length}">${esc(s.nm)}</td>` : ''}<td>${i ? esc(i.nama) : ''}</td><td class="c">${i ? esc(i.satuan || '') : ''}</td><td class="c">${i ? esc(tv(i, y) || '') : ''}</td></tr>`; first = false; }); });
     });
     const css = BASE('A4') + `body{font-size:8pt}.hd{text-align:center;font-weight:700;font-size:8.5pt;line-height:1.25;margin-bottom:16pt}.hd img{width:40pt;display:block;margin:0 auto 12pt}
       th,td{padding:5pt 6pt;line-height:1.35}th{font-size:8pt}.ttd{margin:26pt 0 0 58%;line-height:1.15;font-size:8pt}.ttd .g{height:58pt}`;
     const t2 = /kabupaten/i.test(inst()) ? inst() : inst() + ' Kabupaten Bengkalis';
     const head = `<div class="hd"><img src="${logo()}" alt="">Rencana Kinerja Tahunan<br>${esc(t2)}<br>Tahun ${esc(y)}</div>`;
     const th = `<thead><tr><th style="width:3.5%">No.</th><th style="width:17%">Tujuan</th><th style="width:11%">Indikator Tujuan</th><th style="width:5%">Satuan</th><th style="width:5%">Target</th><th style="width:3%">No.</th><th style="width:22.5%">Sasaan Strategis</th><th style="width:17%">Indikator Kinerja</th><th style="width:5%">Satuan</th><th style="width:5%">Target</th></tr></thead>`;
-    const ttd = `<div class="ttd">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Bengkalis,&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Januari ${esc(y)}<br>${k.plt ? 'Plt. ' : ''}KEPALA DINAS LINGKUNGAN HIDUP<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;KABUPATEN BENGKALIS<div class="g"></div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${esc(k.nama)}<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${esc(String(k.pangkat || '').toUpperCase())}<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;NIP. ${esc(k.nip)}</div>`;
+    const ttd = EP.ttdKadis ? EP.ttdKadis(y, { peg: ex && ex.pj, ml: '58%', fs: '8pt', gap: '58px', mt: '26pt' }) : '';
     return { titles: ['Rencana Kinerja Tahunan', t2, 'Tahun ' + y], html: wrap('Rencana Kinerja Tahunan ' + y, css, head + `<table>${th}<tbody>${body || '<tr><td colspan="10" class="c">Belum ada tujuan/sasaran di Cascading.</td></tr>'}</tbody></table>` + ttd, auto) };
   }
 
@@ -345,7 +349,7 @@
   /* ---------- daftarkan ke menu Cetak (menimpa format lama bila kuncinya sama) ---------- */
   const reg = () => {
     if (!EP.cetakAdd) return;
-    EP.cetakAdd('sk_rkt', { label: 'RKT', ket: 'Rencana Kinerja Tahunan: tujuan, indikator tujuan, sasaran strategis, indikator kinerja, satuan dan target.', group: 'SAKIP', fn: docRKT, yr: true });
+    EP.cetakAdd('sk_rkt', { label: 'RKT', ket: 'Rencana Kinerja Tahunan: tujuan, indikator tujuan, sasaran strategis, indikator kinerja, satuan dan target.', group: 'SAKIP', fn: docRKT, yr: true, ex: () => (EP.pejabatEx ? [EP.pejabatEx()] : []) });
     EP.cetakAdd('renja01', { label: 'Matrik Renja', ket: '(SF) Program dan Kegiatan Perangkat Daerah: capaian program, keluaran, hasil, lokasi, target, pagu indikatif, sumber dana, prakiraan maju.', group: 'Perencanaan', fn: docRenja, yr: true, per: true, renja: true });
     EP.cetakAdd('renjap', { label: 'Matrik Renja Perubahan', ket: 'Perubahan program dan kegiatan: target sebelum/sesudah, pagu Renja, DPA, setelah perubahan, selisih dan catatan.', group: 'Perencanaan', fn: (y, P, a) => docRenjaP(y, a), yr: true, renja: true });
     EP.cetakAdd('renaksi', { label: 'Rencana Aksi', ket: 'Rencana Aksi Kinerja: program, kegiatan, sub kegiatan, keluaran, target, anggaran, penanggung jawab, tahapan dan jadwal per bulan.', group: 'Perencanaan', fn: docRA, yr: true });

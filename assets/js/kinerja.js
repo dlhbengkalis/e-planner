@@ -358,9 +358,9 @@
     progTree(k, y).forEach((pe) => { add(pe.n, 'program', pe.m); pe.kegs.forEach((ke) => { if (ke.n) add(ke.n, 'kegiatan', ke.m); if (deep) ke.subs.forEach((n) => { const p = paguOf(n, y), r = reaRp(n, y) || 0; add(n, 'subkegiatan', { p, r, ser: p ? (r / p) * 100 : null }); }); }); });
     return rows.length ? `<table><thead><tr><th style="width:28%">Program / Kegiatan / Sub Kegiatan</th><th>Indikator</th><th style="width:7%">Satuan</th><th style="width:7%">Target</th><th style="width:7%">Realisasi</th><th style="width:7%">Capaian</th><th style="width:10%">Anggaran (Rp)</th><th style="width:10%">Realisasi (Rp)</th><th style="width:6%">Serapan</th></tr></thead><tbody>${rows.join('')}</tbody></table>` : '<p>-</p>';
   };
-  function docPengukuran(y, auto) {
+  function docPengukuran(y, auto, pj) {
     const st = EP.state.settings || {};
-    const R = active(y).filter((k) => k.kategori !== 'IKK');
+    const R = latestIku();
     const body = R.map((k, i) => { const c = cap(k, y), [s] = status(c), sn = num((k.standar || {})[y]); return `<tr><td class="c">${i + 1}</td><td>${esc(k.jenis === 'tujuan' ? 'Tujuan: ' + k.sasaran : k.sasaran)}</td><td>${esc(k.kode)} ${esc(k.indikator)}</td><td class="c">${esc(k.satuan)}</td><td class="r">${nf(tgt(k, y))}</td><td class="r">${nf(real(k, y))}</td><td class="r"${c != null ? ` data-f="${k.polaritas < 0 ? 'IF({c-1}=0,0,{c-2}/{c-1})' : 'IF({c-2}=0,0,{c-1}/{c-2})'}" data-z="0.00%"` : ''}>${pf(c)}</td><td class="c">${s}</td><td class="r">${nf(sn)}</td></tr>`; }).join('');
     const eff = R.map((k) => { const sp = support(k, y), c = cap(k, y); return `<tr><td>${esc(k.kode)} ${esc(k.indikator)}</td><td class="r">${rp(sp.P)}</td><td class="r">${rp(sp.R)}</td><td class="r"${sp.ser != null ? ' data-f="IF({c-2}=0,0,{c-1}/{c-2})" data-z="0.00%"' : ''}>${pf(sp.ser)}</td><td class="r">${pf(c)}</td><td class="r"${sp.eff != null ? ' data-f="IF({c-2}=0,0,{c-1}/{c-2})" data-z="0.00%"' : ''}>${pf(sp.eff)}</td></tr>`; }).join('');
     const caps = R.filter((k) => k.jenis === 'sasaran' && k.kategori !== 'IKK').map((k) => cap(k, y)).filter((c) => c != null), avg = caps.length ? caps.reduce((a, c) => a + c, 0) / caps.length : null;
@@ -374,14 +374,14 @@
       <table><thead><tr><th>Indikator</th><th style="width:15%">Anggaran (Rp)</th><th style="width:15%">Realisasi (Rp)</th><th style="width:9%">Serapan</th><th style="width:9%">Capaian</th><th style="width:9%">Efisiensi</th></tr></thead><tbody>${eff}</tbody></table>
       <h4 style="text-align:left;font-weight:700;margin-top:14px">Pengukuran Program dan Kegiatan Pendukung IKU</h4>
       ${R.map((k) => `<p style="margin:10px 0 0"><b>${esc(k.kode)} ${esc(k.indikator)}</b></p>${progPrint(k, y)}`).join('')}
-      <div class="ttd">Bengkalis, ............................<br>Kepala ${esc(st.nama_instansi || 'Dinas Lingkungan Hidup')}<br><br><br><br><b><u>${esc(st.kepala_nama || '')}</u></b><br>${st.kepala_nip ? 'NIP. ' + esc(st.kepala_nip) : ''}</div>
+      ${EP.ttdKadis ? EP.ttdKadis(y, { peg: pj, ml: '62%', fs: '9.5pt', gap: '48px' }) : ''}
       ${auto ? '<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>' : ''}</body></html>`;
     return { titles, html };
   }
   if (EP.cetakAdd) EP.cetakAdd('pengukuran', {
     label: 'Pengukuran Kinerja (LKjIP)', ket: 'Target, realisasi, capaian, status, standar nasional dan efisiensi anggaran setiap IKU.', group: 'SAKIP',
-    fn: (y0, P, auto, ex) => docPengukuran(ex.th, auto),
-    ex: () => [{ id: 'th', label: 'Tahun', def: K.ok ? defYear() : String(EP.state.year), opts: years().map((t) => [t, t]) }]
+    fn: (y0, P, auto, ex) => docPengukuran(ex.th, auto, ex.pj),
+    ex: () => [{ id: 'th', label: 'Tahun', def: K.ok ? defYear() : String(EP.state.year), opts: years().map((t) => [t, t]) }].concat(EP.pejabatEx ? [EP.pejabatEx()] : [])
   });
 
   /* ---------- Master IKU/IKK (menu Master) ---------- */
@@ -422,9 +422,12 @@
   };
   EP.kinerjaReady = () => K.ok;
   // Master IKU untuk dokumen lain (PK, Renstra, RKT, Capaian Sasaran): tujuan → sasaran → indikator
-  EP.ikuSas = (y) => {
+  // IKU periode terbaru (berlaku_dari paling akhir), dipakai seluruh dokumen Data SAKIP
+  const latestIku = () => { const L = K.rows.filter((k) => k.kategori !== 'IKK'); if (!L.length) return []; const mx = Math.max(...L.map((k) => +k.berlaku_dari || 0)); return L.filter((k) => (+k.berlaku_dari || 0) === mx).sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id - b.id); };
+  EP.ikuLatest = latestIku;
+  EP.ikuSas = (y, opt) => {
     if (!K.ok) return [];
-    const R = active(y).filter((k) => k.kategori !== 'IKK'); if (!R.length) return [];
+    const R = opt && opt.latest ? latestIku() : active(y).filter((k) => k.kategori !== 'IKK'); if (!R.length) return [];
     const ind = (k) => { const t = tgt(k, y), r = real(k, y), ys = Object.keys(Object.assign({}, k.target || {}, (indOf(k) || {}).targets || {})).sort();
       const ka = String(+k.berlaku_dari - 1); return { kode: k.kode, nama: k.indikator, satuan: k.satuan || '', target: t, realisasi: r, capaian: cap(k, y), formula: k.formula || '', sumber: k.sumber || '', polaritas: k.polaritas,
         kondisiAwal: real(k, ka) != null ? real(k, ka) : tgt(k, ka), targets: Object.fromEntries(ys.map((t2) => [t2, tgt(k, t2)])), sub_ids: k.sub_ids || [], sub_all: !!k.sub_all, iku: k }; };

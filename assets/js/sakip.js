@@ -108,7 +108,7 @@
       <div class="card-b" style="padding-top:12px">${filt}<div id="sk-body"></div></div></div>`;
     const body = view.querySelector('#sk-body');
     view.querySelector('#sk-nar').onclick = () => EP.narForm && EP.narForm(y, V.tw);
-    view.querySelector('#sk-prt').onclick = () => { if (!EP.cetakPreview) return; EP.cetakMenu(['sk_lk', 'sk_ukur', 'sk_tahap', 'sk_cang', 'sk_caps', 'sk_csas', 'sk_efi', 'sk_les', 'sk_rekap', 'monev', 'evrenstra'], false, { title: 'Cetak — Realisasi', ex: { tw: V.tw } }); };
+    view.querySelector('#sk-prt').onclick = () => { if (!EP.cetakPreview) return; EP.cetakMenu(['sk_lk', 'sk_ukur', 'sk_tahap', 'sk_cang', 'sk_caps', 'sk_csas', 'sk_efi', 'sk_les', 'monev', 'evrenstra'], false, { title: 'Cetak — Realisasi', ex: { tw: V.tw } }); };
     const inp = (kind, id, f, tw, v, cls) => `<input class="input sk-in ${cls || ''}" data-kind="${kind}" data-id="${id}" data-f="${f}" data-tw="${tw}" value="${esc(v)}"${dis}>`;
     const hit = (n) => { const s = V.q.trim().toLowerCase(); return !s || [n.kode, nm(n), ...n.inds.map((i) => i.nama)].some((x) => x && String(x).toLowerCase().includes(s)); };
     const fmtV = (v) => (v === '' ? '' : fmt(+v));
@@ -256,7 +256,8 @@
   const U = () => EP.cetakUtil;
   const st = () => EP.state.settings || {};
   const inst = () => String(st().nama_instansi || '');
-  const ttd = (y) => { const s = st(); return `<div class="ttd" style="margin:22px 0 0 62%;text-align:center;line-height:1.15;font-size:10px;page-break-inside:avoid">Bengkalis, ................................ ${esc(y)}<br>KEPALA ${esc(inst().toUpperCase())}<br><br><br><br><b><u>${esc(s.kepala_nama || '')}</u></b><br>${s.kepala_nip ? 'NIP. ' + esc(s.kepala_nip) : ''}</div>`; };
+  let CUR_PJ = ''; // pejabat penanda tangan dokumen yang sedang dibuat (pilihan "Pejabat" di pratinjau)
+  const ttd = (y) => (EP.ttdKadis ? EP.ttdKadis(y, { peg: CUR_PJ, ml: '62%', gap: '48px' }) : '');
   const doc = (title, titles, th, body, auto, y, size) => ({ titles, html: U().wrap(title, U().CSS(size || 'A3'), titles.map((t) => `<h4>${esc(t)}</h4>`).join(''), `<table>${th}<tbody>${body || '<tr><td colspan="30" class="c">Belum ada data.</td></tr>'}</tbody></table>${y ? ttd(y) : ''}`, auto) });
   const L = (a) => a.map((x) => esc(x == null ? '' : x)).join('<br>');
   const JJ = { 2: 'ESELON II', 3: 'ESELON III', 4: 'ESELON IV / FUNGSIONAL' };
@@ -267,7 +268,7 @@
 
 
   // Master IKU (menu IKU/IKK) sebagai sumber tujuan/sasaran/indikator dokumen SAKIP
-  const IK = (y) => (EP.ikuSas ? EP.ikuSas(y) : []);
+  const IK = (y) => (EP.ikuSas ? EP.ikuSas(y, { latest: true }) : []); // selalu IKU periode terbaru (2026–2030)
   const nv = (v) => (v == null || v === '' ? '' : String(+(+v).toFixed(4)).replace('.', ','));
   // 1. Renstra — Tujuan & Sasaran Strategis
   function dRenstra(y, P, auto) {
@@ -444,9 +445,16 @@
     ['sk_caps', 'Capaian Anggaran Pendukung Sasaran', 'Sasaran strategis, program dan sub kegiatan pendukung dengan rencana/realisasi anggaran per triwulan.', dCAPS, { yr: true }],
     ['sk_csas', 'Capaian Sasaran', 'Capaian indikator sasaran strategis dan serapan anggaran program pendukung.', dCSas, { yr: true, ex: [EXTW] }],
     ['sk_efi', 'Efisiensi', 'Perbandingan capaian kinerja dengan serapan anggaran.', dEfi, { yr: true, ex: [EXJJ, EXTW] }],
-    ['sk_les', 'Laporan Es.', 'Capaian kinerja dan anggaran dikelompokkan per penanggung jawab (eselon).', dLEs, { yr: true, ex: [Object.assign({}, EXJJ, { def: '3' }), EXTW] }],
-    ['sk_rekap', 'Rekap SAKIP', 'Rekapitulasi jumlah indikator, capaian rata-rata, dan serapan anggaran per level.', dRekap, { yr: true, ex: [EXTW] }]
+    ['sk_les', 'Laporan Es.', 'Capaian kinerja dan anggaran dikelompokkan per penanggung jawab (eselon).', dLEs, { yr: true, ex: [Object.assign({}, EXJJ, { def: '3' }), EXTW] }]
   ];
-  if (EP.cetakAdd) DEFS.forEach(([k, label, ket, fn, o]) => EP.cetakAdd(k, Object.assign({ label, ket, fn, group: 'SAKIP', sakip: true }, o)));
+  // dokumen dengan pilihan pejabat penanda tangan
+  const PJ_DOCS = ['sk_renstra', 'sk_pk', 'sk_lk', 'sk_ukur', 'sk_tahap', 'sk_csas', 'sk_efi', 'sk_les'];
+  if (EP.cetakAdd) DEFS.forEach(([k, label, ket, fn, o]) => {
+    const pj = PJ_DOCS.includes(k), ex0 = o.ex || [];
+    EP.cetakAdd(k, Object.assign({ label, ket, group: 'SAKIP', sakip: true }, o, {
+      fn: (y, P, auto, ex) => { CUR_PJ = (ex && ex.pj) || ''; try { return fn(y, P, auto, ex); } finally { CUR_PJ = ''; } },
+      ex: pj && EP.pejabatEx ? () => ex0.concat([EP.pejabatEx()]) : ex0
+    }));
+  });
   EP.sakipReady = () => S.ok;
 })();

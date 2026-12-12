@@ -32,11 +32,20 @@
   // TTD Kepala Dinas di bawah tabel (dari menu Pegawai, cadangan: Pengaturan)
   EP.ttdKadis = (y, opt) => {
     const P = (EP.state.pegawai || []).filter((p) => p.aktif !== false), s = settings(), o = opt || {};
-    const p = P.find((x) => /^(plt\.?\s*)?kepala dinas/i.test(x.jabatan || '')) || {};
-    const plt = /plt/i.test((p.jabatan || '') + ' ' + (p.ket || '')), nama = p.nama || s.kepala_nama || '', nip0 = String(p.nip || s.kepala_nip || '').replace(/\D/g, '');
+    const pick = o.peg != null && o.peg !== '' ? (EP.state.pegawai || []).find((x) => String(x.id) === String(o.peg)) : null;
+    const p = pick || P.find((x) => /^(plt\.?\s*)?kepala dinas/i.test(x.jabatan || '')) || {};
+    const plt = /plt/i.test((p.jabatan || '') + ' ' + (p.ket || '')), nama = p.nama || (pick ? '' : s.kepala_nama) || '', nip0 = String(p.nip || (pick ? '' : s.kepala_nip) || '').replace(/\D/g, '');
     const nip = nip0.length === 18 ? `${nip0.slice(0, 8)} ${nip0.slice(8, 14)} ${nip0.slice(14, 15)} ${nip0.slice(15)}` : nip0;
     const inst = String(s.nama_instansi || 'Dinas Lingkungan Hidup').replace(/\s+Kabupaten.*$/i, '').toUpperCase();
-    return `<div class="ttd" style="margin:${o.mt || '22px'} 0 0 ${o.ml || '64%'};text-align:center;line-height:1.2;font-size:${o.fs || '10px'};page-break-inside:avoid">Bengkalis, ............................ ${esc(y)}<br>${plt ? 'Plt. ' : ''}KEPALA ${esc(inst)}<br>KABUPATEN BENGKALIS<div style="height:${o.gap || '52px'}"></div><b><u>${esc(nama)}</u></b><br>${esc(String(p.pangkat || '').toUpperCase())}<br>NIP. ${esc(nip)}</div>`;
+    const isKd = !p.jabatan || /^(plt\.?\s*)?kepala dinas\s*$/i.test(String(p.jabatan).trim());
+    const jab = isKd ? `${plt ? 'Plt. ' : ''}KEPALA ${esc(inst)}<br>KABUPATEN BENGKALIS` : esc(String(p.jabatan).toUpperCase());
+    return `<div class="ttd" style="margin:${o.mt || '22px'} 0 0 ${o.ml || '64%'};text-align:center;line-height:1.2;font-size:${o.fs || '10px'};page-break-inside:avoid">Bengkalis, ............................ ${esc(y)}<br>${jab}<div style="height:${o.gap || '52px'}"></div><b><u>${esc(nama)}</u></b><br>${esc(String(p.pangkat || '').toUpperCase())}<br>NIP. ${esc(nip)}</div>`;
+  };
+  // pilihan pejabat penanda tangan (menu Pegawai); bawaan: Kepala Dinas
+  EP.pejabatEx = () => {
+    const P = (EP.state.pegawai || []).filter((p) => p.aktif !== false && p.nama);
+    const kd = P.find((x) => /^(plt\.?\s*)?kepala dinas/i.test(x.jabatan || ''));
+    return { id: 'pj', label: 'Pejabat', def: kd ? String(kd.id) : (P[0] ? String(P[0].id) : ''), opts: P.map((p) => [String(p.id), (p.nama || '') + (p.jabatan ? ' — ' + p.jabatan : '')]) };
   };
   const perLbl = (y, P) => (P ? 'Renja-P ' : 'Renja ') + y;
 
