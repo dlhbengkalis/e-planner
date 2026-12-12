@@ -212,8 +212,8 @@
       kids(p, 'kegiatan').forEach((kg) => {
         rows += `<tr><td></td><td colspan="7">Kegiatan ${esc(nm(kg))}, dengan Sub Kegiatan :</td><td colspan="12"></td></tr>`;
         kids(kg, 'subkegiatan').forEach((sb, si) => {
-          const ras = sb.children.filter((c) => c.level === 'rencana_aksi').sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id - b.id), L = Math.max(1, ras.length);
-          const pj = sb.pj || kg.pj || p.pj || '';
+          const ras = sb.children.filter((c) => c.level === 'rencana_aksi' && (!EP.raOn || EP.raOn(c, 'renaksi', y))).sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id - b.id), L = Math.max(1, ras.length);
+          const pj = (EP.raPJ && EP.raPJ(sb, y)) || sb.pj || kg.pj || p.pj || '';
           (ras.length ? ras : [null]).forEach((ra, j) => {
             rows += `<tr>${j === 0 ? `<td rowspan="${L}"></td><td rowspan="${L}" class="n">${si + 1}.</td><td rowspan="${L}">${esc(nm(sb))}</td><td rowspan="${L}">${br(sb.inds.map((i) => i.nama))}</td><td rowspan="${L}" class="c">${br(sb.inds.map((i) => wu(tv(i, y), i.satuan)))}</td><td rowspan="${L}" class="r">${fRp(paguRenja(sb, y, P))}</td><td rowspan="${L}" class="c">${esc(pj)}</td>` : ''}
               <td>${ra ? `${j + 1}.&nbsp;&nbsp;${esc(nm(ra))}` : ''}</td>${mon}</tr>`;

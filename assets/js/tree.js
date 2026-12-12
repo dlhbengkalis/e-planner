@@ -99,7 +99,7 @@
     const maxLv = T.st.depth;
     const mk = (n) => {
       const lvIdx = EP.LEVELS.indexOf(n.level);
-      const kids = (!T.st.collapsed.has(n.id) && lvIdx < maxLv) ? n.children.filter((c) => EP.LEVELS.indexOf(c.level) <= maxLv && !zeroPagu(c)) : [];
+      const kids = (!T.st.collapsed.has(n.id) && lvIdx < maxLv) ? n.children.filter((c) => EP.LEVELS.indexOf(c.level) <= maxLv && !zeroPagu(c) && (c.level !== 'rencana_aksi' || !EP.raOn || EP.raOn(c, 'cascading'))) : [];
       return { n, kids: kids.map(mk), hidden: n.children.length - kids.length };
     };
     return roots.map(mk);

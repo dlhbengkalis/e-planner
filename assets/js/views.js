@@ -69,7 +69,8 @@
 
   /* ---------- Rencana Aksi: baris uraian + volume + satuan (form Renstra/Renja & jendela Rencana Aksi) ---------- */
   EP.raEditor = function (box, sub, ed, after) {
-    const ras = () => { const c = EP.model.byId.get(sub.id); return c ? c.children.filter((x) => x.level === 'rencana_aksi') : []; };
+    const menuK = EP.state.route === 'renja' ? 'renja' : 'renstra'; // checklist Master Rencana Aksi
+    const ras = () => { const c = EP.model.byId.get(sub.id); return c ? c.children.filter((x) => x.level === 'rencana_aksi' && (!EP.raOn || EP.raOn(x, menuK))) : []; };
     const vfmt = (v) => (v == null || v === '' ? '' : Number(v).toLocaleString('id-ID', { maximumFractionDigits: 4 }));
     const ro = ed ? '' : ' readonly';
     const cells = (r) => `<td><textarea class="input" data-f="kinerja"${r ? ro : ' placeholder="Tulis rencana aksi baru…"'}>${r ? esc(r.kinerja || '') : ''}</textarea></td><td><input class="input mono" data-f="volume" inputmode="decimal"${r ? ` value="${esc(vfmt(r.volume))}"${ro}` : ' placeholder="0"'}></td><td><input class="input" data-f="satuan"${r ? ` value="${esc(r.satuan || '')}"${ro}` : ' placeholder="dokumen, kegiatan…"'}></td>`;

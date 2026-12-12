@@ -16,6 +16,7 @@
     { path: 'data', label: 'Data Teknis', icon: 'grid', sec: 'Data' },
     { path: 'master', label: 'Nomenklatur', icon: 'db', sec: 'Master' },
     { path: 'iku', label: 'IKU/IKK', icon: 'flag' },
+    { path: 'masterra', label: 'Rencana Aksi', icon: 'file' },
     { path: 'pegawai', label: 'Pegawai', icon: 'idcard' },
     { path: 'pengaturan', label: 'Pengaturan', icon: 'settings', admin: true },
     { path: 'ekspor', label: 'Data SAKIP', icon: 'print', sec: 'Keluaran' },
@@ -56,7 +57,7 @@
     { k: 'Penganggaran', icon: 'g-budget', items: ['rka'] },
     { k: 'Evaluasi', icon: 'g-eval', items: ['sakip', 'kinerja'] },
     { k: 'Pelaporan', icon: 'g-report', items: ['data', 'ekspor'] },
-    { k: 'Master', icon: 'db', items: ['master', 'iku', 'pegawai', 'pengaturan'] }
+    { k: 'Master', icon: 'db', items: ['master', 'iku', 'masterra', 'pegawai', 'pengaturan'] }
   ];
   const navOpen = () => { try { return new Set(JSON.parse(localStorage.getItem('ep_nav_open') || '[]')); } catch (_) { return new Set(); } };
   const navSave = (set) => { try { localStorage.setItem('ep_nav_open', JSON.stringify([...set])); } catch (_) { } };
