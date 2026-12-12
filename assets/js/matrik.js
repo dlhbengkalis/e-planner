@@ -38,7 +38,13 @@
     const tot = {}; years.forEach((y) => (tot[y] = progs.reduce((a, p) => a + (p.paguTotal[y] || 0), 0)));
     const k0 = kodeCols(progs[0] && progs[0].kode);
     rows.push({ lv: 'urusan', kode: [k0[0], k0[1], '', '', ''], uraian: 'URUSAN PEMERINTAHAN BIDANG LINGKUNGAN HIDUP', inds: [], pagu: years.map((y) => tot[y]), ket: '' });
-    EP.flat((n) => LV.includes(n.level)).forEach((n) => {
+    // urut per program menurut kode (01, 02, …); baris tanpa kode, indikator dan pagu (judul kosong) tidak dicetak
+    const progOf = (n) => (n.level === 'program' ? n : EP.path(n).find((x) => x.level === 'program')) || null;
+    const byKd = (a, b) => String((a && a.kode) || '').localeCompare(String((b && b.kode) || ''), 'id', { numeric: true });
+    const lst = EP.flat((n) => LV.includes(n.level)).filter((n) => n.kode || n.inds.length || years.some((y) => n.paguTotal[y]));
+    const pOrd = [...new Set(lst.map(progOf))].sort(byKd);
+    lst.sort((a, b) => pOrd.indexOf(progOf(a)) - pOrd.indexOf(progOf(b)) || lst.indexOf(a) - lst.indexOf(b));
+    lst.forEach((n) => {
       const inds = n.inds.map((i) => ({
         nama: i.nama, base: baseOf(i), yrs: years.map((y) => withUnit((i.targets || {})[y], i.satuan)), jml: jumlahOf(i, years), metode: EP.metodeOf(i)
       }));
@@ -131,7 +137,7 @@
     const inst = String(s.nama_instansi || '').toUpperCase();
     return `<!doctype html><html><head><meta charset="utf-8"><title>Tabel 4.2 Renstra</title><style>
       @page{size:A3 landscape;margin:12mm}body{font-family:Arial,Helvetica,sans-serif;font-size:9px;color:#000}
-      h4{margin:0;text-align:center;font-size:12px;line-height:1.5}table{border-collapse:collapse;width:100%;margin-top:10px}
+      h4{margin:0;text-align:center;font-size:12px;line-height:1.25}h4:first-child{margin-bottom:4px}table{border-collapse:collapse;width:100%;margin-top:10px}
       th,td{border:1px solid #000;padding:3px 4px;vertical-align:top}th{background:#f2f2f2;text-align:center;vertical-align:middle}
       .rs-c{text-align:center}.rs-n{text-align:right;white-space:nowrap}.rs-k0,.rs-k1,.rs-k2,.rs-k3,.rs-k4{text-align:center;white-space:nowrap}
       .rs-urusan td,.rs-program td,.rs-kegiatan td{font-weight:700}.rs-urusan td,.rs-program td{background:#e5e5e5}.rs-kegiatan td{background:#f2f2f2}

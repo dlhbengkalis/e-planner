@@ -161,7 +161,7 @@
       <tr class="nr"><td>(1)</td><td>(2)</td><td colspan="3">(3)</td><td colspan="3">(4)</td><td>(5)</td><td>(6)</td></tr></thead>`;
     const cols = '<colgroup><col style="width:4.5%"><col style="width:15%"><col style="width:3%"><col><col style="width:6%"><col style="width:9%"><col style="width:6%"><col style="width:6.5%"><col style="width:9%"><col style="width:8%"></colgroup>';
     const CSS = `@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;font-size:7.6pt;color:#000;margin:0}
-      .lg{text-align:center}.lg img{height:58px}h1{font-size:10.5pt;text-align:center;margin:6px 0 0;line-height:1.35}
+      .lg{text-align:center}.lg img{height:58px}h1{font-size:10.5pt;text-align:center;margin:6px 0 0;line-height:1.2}
       .u{font-weight:700;font-size:8.4pt;margin:16px 0 6px}.sec{font-weight:700;margin:6px 0 8px}.sec span{display:inline-block;width:32px}
       table.t{border-collapse:collapse;width:100%;table-layout:fixed;margin-bottom:16px}table.t th,table.t td{border:.6pt solid #000;padding:3px 5px;vertical-align:middle}
       table.t thead th{font-weight:700;text-align:center;height:34px}table.t .nr td{text-align:center;padding:0 2px;font-size:7pt}

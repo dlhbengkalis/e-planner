@@ -23,7 +23,7 @@
   const urusan = () => { const p = progs()[0], t = String((p && p.kode) || '2.11').split('.'); return [t[0] || '2', t[1] || '11']; };
 
   const CSS = (size) => `@page{size:${size || 'A3'} landscape;margin:10mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;font-size:9px;color:#000;margin:12px}
-    h4{margin:0;text-align:center;font-size:12px;line-height:1.5}.meta{font-size:10px;font-weight:700;margin:10px 0 4px}
+    h4{margin:0;text-align:center;font-size:12px;line-height:1.25}h4:first-child{margin-bottom:4px}.meta{font-size:10px;font-weight:700;margin:10px 0 4px}
     table{border-collapse:collapse;width:100%;margin-top:6px}th,td{border:1px solid #000;padding:3px 4px;vertical-align:middle}
     th{text-align:center;font-weight:600;background:#fff}.c{text-align:center}.r{text-align:right;white-space:nowrap}.k{text-align:center;white-space:nowrap;padding:3px 2px}
     tr.g td{font-weight:700}tr.g2 td{background:#e9e9e9}tr.g3 td{background:#f4f4f4}tr{page-break-inside:avoid}thead{display:table-header-group}

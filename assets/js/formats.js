@@ -120,7 +120,7 @@
       if (!rowsS.length) body += `<tr>${left}<td></td><td></td><td></td><td></td><td></td></tr>`;
       rowsS.forEach(({ s, ii }) => { sn++; ii.forEach((i, j) => { body += `<tr>${first ? left : ''}${j === 0 ? `<td rowspan="${ii.length}" class="c">${sn}.</td><td rowspan="${ii.length}">${esc(nm(s))}</td>` : ''}<td>${i ? esc(i.nama) : ''}</td><td class="c">${i ? esc(i.satuan || '') : ''}</td><td class="c">${i ? esc(tv(i, y) || '') : ''}</td></tr>`; first = false; }); });
     });
-    const css = BASE('A4') + `body{font-size:8pt}.hd{text-align:center;font-weight:700;font-size:8.5pt;line-height:1.45;margin-bottom:16pt}.hd img{width:40pt;display:block;margin:0 auto 12pt}
+    const css = BASE('A4') + `body{font-size:8pt}.hd{text-align:center;font-weight:700;font-size:8.5pt;line-height:1.25;margin-bottom:16pt}.hd img{width:40pt;display:block;margin:0 auto 12pt}
       th,td{padding:5pt 6pt;line-height:1.35}th{font-size:8pt}.ttd{margin:26pt 0 0 58%;line-height:1.15;font-size:8pt}.ttd .g{height:58pt}`;
     const t2 = /kabupaten/i.test(inst()) ? inst() : inst() + ' Kabupaten Bengkalis';
     const head = `<div class="hd"><img src="${logo()}" alt="">Rencana Kinerja Tahunan<br>${esc(t2)}<br>Tahun ${esc(y)}</div>`;
@@ -150,7 +150,7 @@
         });
       });
     });
-    const css = BASE('A4') + `body{font-size:6pt}.hd{text-align:center;font-weight:700;font-size:7.5pt;line-height:1.5;margin-bottom:12pt}.meta{font-size:6pt;line-height:1.7;margin-bottom:2pt}
+    const css = BASE('A4') + `body{font-size:6pt}.hd{text-align:center;font-weight:700;font-size:7.5pt;line-height:1.25;margin-bottom:12pt}.meta{font-size:6pt;line-height:1.7;margin-bottom:2pt}
       th,td{padding:2pt 3pt;line-height:1.3}th{font-weight:400;font-size:6pt}td.k{text-align:center;white-space:nowrap;padding:2pt 1.5pt}tr.g td{font-weight:700}`;
     const head = `<div class="hd">(SF) Program dan Kegiatan Perangkat Daerah<br>Kabupaten Bengkalis<br>Tahun ${esc(y)}</div><div class="meta">Unit Organisasi : ${esc(unitOrg())} ${esc(inst())}<br>Sub Unit Organisasi : ${esc(unitOrg())} ${esc(inst())}</div>`;
     const W = [1.4, 1.6, 1.6, 2.2, 1.2, 8.6, 8.6, 8.6, 9, 4.8, 4.4, 4.4, 4.4, 6.8, 4.6, 4.4, 9.8, 6.8, 6.8];
@@ -188,7 +188,7 @@
       });
     });
     rows += `<tr class="g"><td colspan="16" class="c b">JUMLAH KESELURUHAN</td>${pg(allV)}<td></td></tr>`;
-    const css = BASE('A4') + `body{font-size:5.8pt;font-family:'Open Sans',Arial,sans-serif}.hd{text-align:center;font-weight:700;font-size:7.5pt;line-height:1.45;margin-bottom:12pt}.meta{font-size:5.8pt;font-weight:700;line-height:1.9;margin-bottom:2pt}
+    const css = BASE('A4') + `body{font-size:5.8pt;font-family:'Open Sans',Arial,sans-serif}.hd{text-align:center;font-weight:700;font-size:7.5pt;line-height:1.25;margin-bottom:12pt}.meta{font-size:5.8pt;font-weight:700;line-height:1.9;margin-bottom:2pt}
       th,td{padding:2.5pt 3pt;line-height:1.5;vertical-align:middle}th{font-size:5.8pt}td.k{text-align:center;white-space:nowrap;padding:2pt 1.5pt}tr.g td{font-weight:700}`;
     const head = `<div class="hd">PERUBAHAN PROGRAM DAN KEGIATAN PERANGKAT DAERAH<br>KABUPATEN BENGKALIS<br>TAHUN ${esc(y)}</div><div class="meta">Unit Organisasi : ${esc(unitOrg())} ${esc(inst())}<br>Sub Unit Organisasi : ${esc(unitOrg())} ${esc(inst())}</div>`;
     const W = [1.2, 1.5, 1.5, 2.1, 1.4, 6.6, 7.2, 7.4, 7.4, 3.6, 3.4, 3.4, 4.2, 4.2, 3.8, 3.8, 6.6, 6.6, 6.6, 6.6, 5.6];
@@ -220,7 +220,7 @@
         });
       });
     });
-    const css = BASE('A4') + `body{font-size:6.2pt;font-family:Inter,Arial,sans-serif}.hd{text-align:center;font-weight:700;font-size:8pt;line-height:1.4;margin-bottom:16pt}
+    const css = BASE('A4') + `body{font-size:6.2pt;font-family:Inter,Arial,sans-serif}.hd{text-align:center;font-weight:700;font-size:8pt;line-height:1.25;margin-bottom:16pt}
       th,td{padding:3pt 4pt;line-height:1.35}th{font-size:6.2pt}td.n{padding-right:0;width:2%}td.m{padding:0}tr.sp td{height:8pt;padding:0}td.b{font-weight:700}
       table{border-bottom:1.6pt double #000}`;
     const head = `<div class="hd">RENCANA AKSI KINERJA TAHUN ${esc(y)}<br>${esc(String(inst()).toUpperCase())}${/kabupaten/i.test(inst()) ? '' : ' KABUPATEN BENGKALIS'}</div>`;
@@ -306,7 +306,7 @@
     const sig = (lbl, jab, nmx, pk, nip, w) => `<div class="sig" style="width:${w}"><b>${lbl},</b><br>Bengkalis,&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;${bulan}&nbsp;-&nbsp;${esc(tyear)}<br><div class="jb"><b>${jab}</b></div><div class="g"></div><b><u>${esc(nmx || '')}</u></b><br>${esc(pk || '')}<br>NIP. ${esc(fNip(nip))}</div>`;
     const css = `@page{size:legal landscape;margin:9mm 8mm 9mm 8mm;@top-right{content:"Hal " counter(page) " dari " counter(pages);font:6pt Arial,sans-serif;color:#000}}
       *{box-sizing:border-box;font-style:normal!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;color:#000;font-family:'Arial Narrow','Liberation Sans Narrow',Arial,sans-serif;font-size:5.6pt}
-      .hd{text-align:center;font-family:'Franklin Gothic Medium','Franklin Gothic Book',Arial,sans-serif;font-weight:700;font-size:7pt;line-height:1.9}.hd img{width:40pt;display:block;margin:0 auto 10pt}
+      .hd{text-align:center;font-family:'Franklin Gothic Medium','Franklin Gothic Book',Arial,sans-serif;font-weight:700;font-size:7pt;line-height:1.3}.hd img{width:40pt;display:block;margin:0 auto 10pt}
       .sp{font-size:6.2pt;margin:12pt 0 14pt}
       table.ev{border-collapse:collapse;width:100%;table-layout:auto}table.ev th,table.ev td{border-left:.6pt solid #000;border-right:.6pt solid #000;padding:1.6pt 2pt;line-height:1.5;vertical-align:top;overflow-wrap:normal;word-break:normal;hyphens:none}
       table.ev thead th,table.ev thead td{border:.6pt solid #000;font-weight:400;text-align:center;vertical-align:middle;font-family:'Franklin Gothic Book',Arial,sans-serif;font-size:5.4pt;line-height:1.7}

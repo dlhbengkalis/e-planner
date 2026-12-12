@@ -154,7 +154,7 @@
       <tr>${'<th>K</th><th>Rp</th>'.repeat(10)}</tr>
       <tr class="no"><td>1</td><td>2</td><td>3</td><td colspan="2">4</td><td colspan="2">5</td><td colspan="2">6</td><td colspan="2">7</td><td colspan="2">8</td><td colspan="2">9</td><td colspan="2">10</td><td colspan="2">11</td><td colspan="2">12</td><td colspan="2">13</td><td>14</td></tr></thead>`;
     const CSS = `@page{size:A4 landscape;margin:8mm 6mm}*{box-sizing:border-box}body{font-family:'Arial Narrow','Liberation Sans Narrow','Roboto Condensed',Arial,sans-serif;font-size:5.8pt;color:#000;margin:0}
-      .hd{text-align:center;font-weight:700;font-size:7.5pt;line-height:1.35}.hd img{width:34pt;height:auto;display:block;margin:0 auto 6pt}
+      .hd{text-align:center;font-weight:700;font-size:7.5pt;line-height:1.25}.hd img{width:34pt;height:auto;display:block;margin:0 auto 6pt}
       .sp{font-size:6.5pt;margin:10pt 0 4pt}
       table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{border:.5pt solid #000;padding:1.5pt 2pt;vertical-align:top;overflow-wrap:anywhere}
       th{font-weight:700;text-align:center;vertical-align:middle;font-size:5.4pt}thead{display:table-header-group}tr{page-break-inside:avoid}
