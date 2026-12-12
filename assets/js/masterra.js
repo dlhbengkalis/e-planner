@@ -16,13 +16,14 @@
       const [rows, st, pj] = await Promise.all([all('ep_master_ra'), all('ep_ra_tahun'), all('ep_ra_pj')]);
       G.rows = rows; G.set = new Map(st.map((r) => [r.tahun + '|' + r.master_id, r.menus || {}])); G.pj = new Map(pj.map((r) => [r.tahun + '|' + r.sub_kode, r])); G.ok = true;
       if (V.rows) V.rows = rows.slice();
-    } catch (_) { G.ok = false; }
+    } catch (e) { G.ok = false; console.warn('Master rencana aksi gagal dimuat', e); }
+    G.loading = null;
   }
   if (EP.load && !EP.load._mra) { const base = EP.load; EP.load = async function () { const r = await base.apply(this, arguments); if (EP.sb) await loadAll(); return r; }; EP.load._mra = true; }
   const mKey = (kode, ura) => kode + '\u0001' + String(ura || '').replace(/\s+/g, ' ').trim();
   const masterOf = (ra) => { const sb = ra.parent; if (!sb || !sb.kode) return null; const k = mKey(sb.kode, ra.kinerja); return G.rows.find((m) => mKey(m.sub_kode, m.uraian) === k) || null; };
   // apakah rencana aksi diterapkan pada menu tertentu di tahun berkenaan (bawaan: ya)
-  EP.raOn = (ra, menu, y) => { if (!G.ok || !ra || ra.level !== 'rencana_aksi') return true; const m = masterOf(ra); if (!m) return true; const st = G.set.get(String(y || EP.state.year) + '|' + m.id); return !st || (!st.off && st[menu] !== false); };
+  EP.raOn = (ra, menu, y) => { if (!G.ok && !G.loading && EP.sb) { G.loading = loadAll().then(() => { if (G.ok && EP.route) EP.route(); }); } if (!G.ok || !ra || ra.level !== 'rencana_aksi') return true; const m = masterOf(ra); if (!m) return true; const st = G.set.get(String(y || EP.state.year) + '|' + m.id); return !st || (!st.off && st[menu] !== false); };
   // penanggung jawab rencana aksi per sub kegiatan di tahun berkenaan
   EP.raPJ = (sub, y) => {
     if (!sub || !sub.kode) return ''; const r = G.pj.get(String(y || EP.state.year) + '|' + sub.kode); if (!r) return '';

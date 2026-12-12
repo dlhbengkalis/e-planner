@@ -226,7 +226,7 @@ const lines = (d, more, own, kind) => {
     const nodeRows = (n, d, open, hasKids, more, own) => {
       const tg = hasKids ? `<button class="sp-tg" data-tog="${n.id}" aria-label="Buka/tutup" title="${open ? 'Tutup' : 'Buka'}">${open ? '−' : '+'}</button>` : '<span class="sp-tgx"></span>';
       const kid = CHILD[n.level];
-      const raN = n.children.filter((c) => c.level === 'rencana_aksi').length;
+      const raN = n.children.filter((c) => c.level === 'rencana_aksi' && (!EP.raOn || EP.raOn(c, 'renstra'))).length;
       const raBtn = n.level === 'subkegiatan' ? `<button class="sp-ab ra" data-ra="${n.id}" title="Rencana Aksi (${raN})">${EP.icon('file')}<i class="ra-n">${raN}</i></button>` : '';
       const act = `<td class="sp-act"><div class="act-w">${raBtn}${canEdit && kid && n.level !== 'subkegiatan' ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}</div></td>`;
       const sel = R.sel === n.id ? ' sel' : '';

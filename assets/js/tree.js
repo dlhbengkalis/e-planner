@@ -80,9 +80,17 @@
       rows.push({ gap: 5 });
       rows.push({ t: `Pagu ${y}: ${EP.rp(p)}`, size: 11.5, weight: 700, color: p ? '#0050BC' : '#B45309', lh: 15 });
     }
-    if (T.st.showPj && n.pj) {
+    // rencana aksi: volume & satuan dari Master Rencana Aksi
+    if (n.level === 'rencana_aksi' && (n.volume != null || n.satuan)) {
       rows.push({ gap: 3 });
-      n.pj.split(/\r?\n/).filter(Boolean).forEach((pj) => push(wrap(pj, 11, 400, inner), 11, 400, '#64748B', 14));
+      push(wrap(`Volume: ${n.volume != null ? Number(n.volume).toLocaleString('id-ID') : '-'} ${n.satuan || ''}`.trim(), 11, 600, inner), 11, 600, '#4D7C0F', 14);
+    }
+    // penanggung jawab: dari Master Rencana Aksi (per sub kegiatan, tahun terpilih) bila sudah dipilih
+    const pjM = EP.raPJ && ['subkegiatan', 'rencana_aksi'].includes(n.level) ? EP.raPJ(n.level === 'subkegiatan' ? n : n.parent, y) : '';
+    const pjTxt = pjM || n.pj;
+    if (T.st.showPj && pjTxt) {
+      rows.push({ gap: 3 });
+      pjTxt.split(/\r?\n/).filter(Boolean).forEach((pj) => push(wrap(pj, 11, 400, inner), 11, 400, '#64748B', 14));
     }
     let h = PAD + 18 + 4;
     rows.forEach((r) => (h += r.gap != null ? r.gap : r.lh));
@@ -100,6 +108,7 @@
     const mk = (n) => {
       const lvIdx = EP.LEVELS.indexOf(n.level);
       const kids = (!T.st.collapsed.has(n.id) && lvIdx < maxLv) ? n.children.filter((c) => EP.LEVELS.indexOf(c.level) <= maxLv && !zeroPagu(c) && (c.level !== 'rencana_aksi' || !EP.raOn || EP.raOn(c, 'cascading'))) : [];
+      if (n.level === 'subkegiatan') kids.sort((a, b) => (a.level === 'rencana_aksi' && b.level === 'rencana_aksi' ? (a.urutan || 0) - (b.urutan || 0) || a.id - b.id : 0));
       return { n, kids: kids.map(mk), hidden: n.children.length - kids.length };
     };
     return roots.map(mk);
