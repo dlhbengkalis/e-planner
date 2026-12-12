@@ -270,7 +270,7 @@
   // Menu Cetak & Ekspor: satu baris per dokumen
   EP.views.ekspor = function (view) {
     const list = docList();
-    view.innerHTML = `<div class="card"><div class="card-h"><h3>Cetak</h3></div>
+    view.innerHTML = `<div class="card"><div class="card-h"><h3>SAKIP</h3></div>
       <style>.ck-tbl td,.ck-tbl th{padding-top:4px;padding-bottom:4px;line-height:1.35;vertical-align:middle}.ck-tbl .btn.sm{padding:3px 9px}</style><div class="tbl-wrap"><table class="tbl ck-tbl"><thead><tr><th style="width:44px">No</th><th>Dokumen</th><th>Keterangan</th><th style="width:60px"></th></tr></thead><tbody>
       ${list.map(([k, d], i) => `${!i || list[i - 1][1].group !== d.group ? `<tr><td colspan="4" style="background:#EEF4FF;font-weight:700;color:#1D4ED8;letter-spacing:.04em;text-transform:uppercase;font-size:12px">${esc(d.group || 'Lainnya')}</td></tr>` : ''}<tr><td class="c">${i + 1}</td><td style="white-space:nowrap"><b>${esc(d.label)}</b></td><td class="muted" style="font-size:12.5px">${esc(d.ket)}</td>
         <td style="text-align:right"><button class="icon-btn" data-ck="${k}" title="Pratinjau" aria-label="Pratinjau" style="color:#2F80D8">${EP.icon('eye')}</button></td></tr>`).join('')}

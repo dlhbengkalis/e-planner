@@ -18,7 +18,7 @@
     { path: 'iku', label: 'IKU/IKK', icon: 'flag' },
     { path: 'pegawai', label: 'Pegawai', icon: 'idcard' },
     { path: 'pengaturan', label: 'Pengaturan', icon: 'settings', admin: true },
-    { path: 'ekspor', label: 'Cetak', icon: 'print', sec: 'Keluaran' },
+    { path: 'ekspor', label: 'SAKIP', icon: 'print', sec: 'Keluaran' },
     { path: 'pengguna', label: 'Kelola Pengguna', icon: 'users', admin: true, bottom: true }
   ];
   const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
