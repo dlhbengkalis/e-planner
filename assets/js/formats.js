@@ -130,7 +130,7 @@
   }
 
   /* ================= 2. MATRIK RENJA (SF) ================= */
-  const kode5 = (k) => { const t = String(k || '').split('.'); return [t[0] || '', t[1] || '', t[2] || '', t.length >= 5 ? t[3] + '.' + t[4] : '', t.length >= 6 ? String(parseInt(t[5], 10) || t[5]) : '']; };
+  const kode5 = (k) => { const t = String(k || '').split('.'); return [t[0] || '', t[1] || '', t[2] || '', t.length >= 5 ? t[3] + '.' + t[4] : '', t.length >= 6 ? (/^\d+$/.test(t[5]) ? t[5].padStart(4, '0') : t[5]) : '']; };
   const urus = () => { const p = lvl('program')[0], t = String((p && p.kode) || '2.11').split('.'); return [t[0] || '2', t[1] || '11']; };
   function docRenja(y, P, auto) {
     if (P) return docRenjaP(y, auto);
