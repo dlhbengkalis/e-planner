@@ -142,7 +142,7 @@
       const st = d.createElement('style'); st.id = 'dv-deco';
       const sh = 'box-shadow:0 1px 3px rgba(0,0,0,.2),0 4px 16px rgba(0,0,0,.08);background:#fff !important';
       const pgFixed = [...d.querySelectorAll('.pg')].some((x) => /absolute/.test(getComputedStyle(x.firstElementChild || x).position));
-      st.textContent = `.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}
+      st.textContent = `td,th{border-width:.5px !important}table{border-width:.5px !important}.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}
         @media screen{html{background:#E9EAEE}body{margin:0 !important;padding:24px 0 60px !important;background:transparent !important;width:auto !important;min-height:0 !important;box-shadow:none !important}.pg{box-sizing:border-box;width:${pg.w}mm;min-height:${pg.h}mm;padding:${pg.m}mm;margin:0 auto 18px !important;overflow:hidden;${sh}}}`;
       d.head.appendChild(st);
       if (!pgFixed && !flat) {
@@ -177,31 +177,75 @@
       if (b.dataset.dl === 'xls') return o.onXls(doc(), raw, fname());
       pdfDl();
     };
-    // unduh PDF langsung: setiap lembar pratinjau (.pg) digambar ke satu halaman PDF
+    // unduh PDF langsung, berupa teks & garis vektor (setara "Simpan sebagai PDF" dari menu cetak):
+    // setiap lembar pratinjau (.pg) digambar ulang dari tata letak pratinjau — posisi, huruf, garis, warna, gambar
     const loadJs = (w, src, test) => new Promise((ok, no) => { if (test(w)) return ok(); const sc = w.document.createElement('script'); sc.src = src; sc.onload = () => ok(); sc.onerror = () => no(new Error('Gagal memuat ' + src)); w.document.head.appendChild(sc); });
+    const rgb = (c) => { const m = String(c || '').match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/); if (!m || (m[4] != null && +m[4] < 0.05)) return null; return [+m[1], +m[2], +m[3]]; };
+    const SKIP = '.ck-cr,.ck-ttd-tb,.ttd-tb,.cr-h,.dv-skip,script,style';
+    const drawPage = async (pdf, P, w) => {
+      const pr = P.getBoundingClientRect(), k = pg.w / pr.width, X = (x) => (x - pr.left) * k, Y = (y) => (y - pr.top) * k;
+      const all = [P, ...P.querySelectorAll('*')].filter((e) => !e.closest(SKIP));
+      const vis = new Map(); all.forEach((e) => { const cs = w.getComputedStyle(e); vis.set(e, cs); });
+      // 1. latar
+      all.forEach((e) => { if (e === P) return; const cs = vis.get(e); if (cs.display === 'none' || cs.visibility === 'hidden') return; const c = rgb(cs.backgroundColor); if (!c || (c[0] > 250 && c[1] > 250 && c[2] > 250)) return; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return; pdf.setFillColor(c[0], c[1], c[2]); pdf.rect(X(r.left), Y(r.top), r.width * k, r.height * k, 'F'); });
+      // 2. gambar
+      for (const im of all.filter((e) => e.tagName === 'IMG')) { try { const r = im.getBoundingClientRect(); if (!r.width) continue; const cv = w.document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0); pdf.addImage(cv.toDataURL('image/png'), 'PNG', X(r.left), Y(r.top), r.width * k, r.height * k, undefined, 'FAST'); } catch (_) { /* gambar lintas domain dilewati */ } }
+      // 3. garis (semua garis tabel dibuat paling halus)
+      const LW = 0.1;
+      all.forEach((e) => {
+        const cs = vis.get(e); if (cs.display === 'none' || cs.visibility === 'hidden') return; const r = e.getBoundingClientRect(); if (!r.width && !r.height) return;
+        [['top', r.left, r.top, r.right, r.top], ['bottom', r.left, r.bottom, r.right, r.bottom], ['left', r.left, r.top, r.left, r.bottom], ['right', r.right, r.top, r.right, r.bottom]].forEach(([sd, x1, y1, x2, y2]) => {
+          const st = cs[`border-${sd}-style`], bw = parseFloat(cs[`border-${sd}-width`]) || 0; if (st === 'none' || st === 'hidden' || bw <= 0) return;
+          const c = rgb(cs[`border-${sd}-color`]) || [0, 0, 0]; pdf.setDrawColor(c[0], c[1], c[2]); pdf.setLineWidth(st === 'double' ? LW * 2 : LW);
+          pdf.setLineDashPattern(st === 'dashed' ? [0.9, 0.6] : st === 'dotted' ? [0.2, 0.5] : [], 0);
+          pdf.line(X(x1), Y(y1), X(x2), Y(y2));
+        });
+      });
+      pdf.setLineDashPattern([], 0);
+      // 4. teks: per kata, digabung per baris tampilan
+      const tw = w.document.createTreeWalker(P, w.NodeFilter.SHOW_TEXT), rg = w.document.createRange();
+      let n; const runs = [];
+      while ((n = tw.nextNode())) {
+        const el = n.parentElement; if (!el || el.closest(SKIP)) continue; const cs = vis.get(el) || w.getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        const t = n.textContent; if (!t.trim()) continue;
+        const re = /\S+/g; let m;
+        while ((m = re.exec(t))) {
+          rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const rs = [...rg.getClientRects()].filter((x) => x.width > 0); if (!rs.length) continue;
+          // kata yang terpecah ke beberapa baris: tiap potongan dicari per huruf
+          if (rs.length > 1) { let s0 = m.index; for (let i = m.index + 1; i <= m.index + m[0].length; i++) { rg.setStart(n, s0); rg.setEnd(n, i); const q = [...rg.getClientRects()].filter((x) => x.width > 0); if (q.length > 1 || i === m.index + m[0].length) { const end = q.length > 1 ? i - 1 : i; rg.setEnd(n, end); const rr = rg.getBoundingClientRect(); runs.push({ el, cs, t: t.slice(s0, end), l: rr.left, r: rr.right, top: rr.top, b: rr.bottom }); s0 = end; } } continue; }
+          runs.push({ el, cs, t: m[0], l: rs[0].left, r: rs[0].right, top: rs[0].top, b: rs[0].bottom });
+        }
+      }
+      const lines = []; runs.forEach((x) => { const L = lines[lines.length - 1]; if (L && L.el === x.el && Math.abs(L.top - x.top) < 1.5 && x.l >= L.r - 1 && x.l - L.r < parseFloat(x.cs.fontSize) * 1.2) { L.t += ' ' + x.t; L.r = x.r; L.b = Math.max(L.b, x.b); } else lines.push(Object.assign({}, x)); });
+      lines.forEach((L) => {
+        const cs = L.cs, px = parseFloat(cs.fontSize) || 12, bold = +cs.fontWeight >= 600 || cs.fontWeight === 'bold';
+        const ital = cs.fontStyle === 'italic';
+        pdf.setFont('helvetica', bold ? (ital ? 'bolditalic' : 'bold') : (ital ? 'italic' : 'normal'));
+        const pt = px * k * 72 / 25.4; pdf.setFontSize(pt);
+        const c = rgb(cs.color) || [0, 0, 0]; pdf.setTextColor(c[0], c[1], c[2]);
+        const txt = L.t.replace(/[−]/g, '-').replace(/[ ]/g, ' ');
+        const target = (L.r - L.l) * k, nat = pdf.getTextWidth(txt) || 1, hs = Math.max(0.55, Math.min(1.25, target / nat));
+        const h = L.b - L.top, base = L.top + h / 2 + px * 0.34;
+        pdf.text(txt, X(L.l), Y(base), { horizontalScale: hs, baseline: 'alphabetic' });
+        if (/underline/.test(cs.textDecorationLine || '') || (L.el.closest('u'))) { pdf.setLineWidth(px * k * 0.06); pdf.setDrawColor(c[0], c[1], c[2]); pdf.line(X(L.l), Y(base) + px * k * 0.12, X(L.r), Y(base) + px * k * 0.12); }
+      });
+    };
     let busy = false;
     const pdfDl = async () => {
       if (busy) return; busy = true; const d = doc(), w = win(); if (!d || !d.body) { busy = false; return; }
       EP.toast('Menyiapkan PDF…');
-      const z0 = d.body.style.zoom, hide = d.createElement('style');
-      hide.textContent = '.ck-cr,.ck-ttd-tb,.ttd-tb,.cr-h{display:none!important}.ck-ttd,.ttd{outline:0!important}.pg{box-shadow:none!important;margin:0 auto!important}';
+      const z0 = d.body.style.zoom;
       try {
         await loadJs(window, 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', (x) => x.jspdf);
-        await loadJs(w, 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', (x) => x.html2canvas);
-        d.head.appendChild(hide); d.body.style.zoom = 1; await new Promise((r) => setTimeout(r, 120));
-        if (d.fonts && d.fonts.ready) await d.fonts.ready;
-        const P = [...d.querySelectorAll('.pg')], list = P.length ? P : [d.body];
-        const land = pg.w > pg.h, pdf = new window.jspdf.jsPDF({ orientation: land ? 'l' : 'p', unit: 'mm', format: [Math.min(pg.w, pg.h), Math.max(pg.w, pg.h)], compress: true });
-        for (let i = 0; i < list.length; i++) {
-          const cv = await w.html2canvas(list[i], { scale: 2.2, backgroundColor: '#ffffff', useCORS: true, logging: false });
-          if (i) pdf.addPage([Math.min(pg.w, pg.h), Math.max(pg.w, pg.h)], land ? 'l' : 'p');
-          const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), r = Math.min(pw / cv.width, ph / cv.height);
-          pdf.addImage(cv.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, cv.width * r, cv.height * r, undefined, 'FAST');
-        }
+        d.body.style.zoom = 1; await new Promise((r) => setTimeout(r, 80)); if (d.fonts && d.fonts.ready) await d.fonts.ready;
+        const P = [...d.querySelectorAll('.pg')], list = P.length ? P : [d.body], land = pg.w > pg.h, fmt = [Math.min(pg.w, pg.h), Math.max(pg.w, pg.h)];
+        const pdf = new window.jspdf.jsPDF({ orientation: land ? 'l' : 'p', unit: 'mm', format: fmt, compress: true });
+        for (let i = 0; i < list.length; i++) { if (i) pdf.addPage(fmt, land ? 'l' : 'p'); await drawPage(pdf, list[i], w); }
+        pdf.setProperties({ title: String(fname()), creator: 'e-planner' });
         pdf.save(String(fname()).replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.pdf');
         EP.toast('PDF diunduh');
-      } catch (e) { EP.toast('PDF gagal dibuat: ' + e.message, true); }
-      finally { hide.remove(); d.body.style.zoom = z0; busy = false; upd(); }
+      } catch (e) { console.error(e); EP.toast('PDF gagal dibuat: ' + e.message, true); }
+      finally { d.body.style.zoom = z0; busy = false; upd(); }
     };
     const z = (f) => { zoom = Math.min(2.5, Math.max(0.4, Math.round(zoom * f * 100) / 100)); const d = doc(); if (d && d.body) d.body.style.zoom = zoom; upd(); };
     // perbesar/perkecil: Ctrl + roda tetikus atau Ctrl +/- ; ukuran awal mengikuti lebar layar
