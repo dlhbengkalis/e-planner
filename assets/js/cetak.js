@@ -256,7 +256,7 @@
           $('#ck-cn').onclick = () => { E.editing = false; btn(false); show(); };
           $('#ck-sv').onclick = async () => {
             const d = v.doc(); if (!d) return;
-            d.designMode = 'off'; ['#dv-deco', '#ck-fmt'].forEach((x) => { const n = d.querySelector(x); if (n) n.remove(); }); d.body.style.zoom = ''; d.body.style.outline = ''; if (!d.body.getAttribute('style')) d.body.removeAttribute('style');
+            d.designMode = 'off'; ['#dv-deco', '#ck-fmt', '#ck-ttd-css'].forEach((x) => { const n = d.querySelector(x); if (n) n.remove(); }); d.querySelectorAll('.ck-ttd-tb').forEach((x) => x.remove()); d.querySelectorAll('.ck-ttd').forEach((x) => { x.classList.remove('ck-ttd'); x.removeAttribute('title'); }); d.body.style.zoom = ''; d.body.style.outline = ''; if (!d.body.getAttribute('style')) d.body.removeAttribute('style');
             const html = '<!doctype html>' + d.documentElement.outerHTML;
             const { error } = await EP.sb.from('ep_cetak_doc').upsert({ doc: key, var: vk(), html, updated_at: new Date().toISOString() });
             if (error) { EP.toast('Gagal menyimpan: ' + error.message, true); d.designMode = 'on'; return; }
@@ -269,6 +269,56 @@
             delete E.snaps[vk()]; show(); EP.toast('Kembali ke data aplikasi');
           };
         }
+        // ---- TTD: geser, rata teks, ukuran, edit teks (seperti pratinjau Data Teknis) ----
+        const ttdEl = (d) => { const a = [...d.querySelectorAll('.ttd,.sigs,table.sg')].filter((e) => !(e.parentElement && e.parentElement.closest('.ttd,.sigs,table.sg'))); return a[a.length - 1] || null; };
+        const TT = () => (E.prefs.ttd = E.prefs.ttd || {});
+        const SVG2 = (p2) => `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${p2}</svg>`;
+        const hookTtd = () => {
+          if (E.editing) return; const d = v.doc(); if (!d || !d.body) return; const el = ttdEl(d); if (!el) return;
+          const T = E.prefs.ttd || {}, H = (E.prefs.ttdH || {})[vk()];
+          if (H) el.innerHTML = H;
+          const setAl = (al) => { [el, ...el.querySelectorAll('div,td,p')].forEach((x) => { x.style.textAlign = al || ''; }); };
+          el.style.position = 'relative'; el.style.left = (T.x || 0) + 'mm'; el.style.top = (T.y || 0) + 'mm'; el.style.zoom = T.fs ? T.fs / 100 : ''; if (T.al) setAl(T.al);
+          if (!canEd) return;
+          if (!d.getElementById('ck-ttd-css')) { const st2 = d.createElement('style'); st2.id = 'ck-ttd-css'; st2.textContent = `.ck-ttd-tb{position:absolute;top:-30px;left:50%;transform:translateX(-50%);display:none;gap:2px;background:#fff;border:1px solid #CBD5E1;border-radius:8px;padding:2px;box-shadow:0 2px 8px rgba(15,23,42,.15);z-index:9;font:12px Arial,sans-serif;white-space:nowrap;zoom:1}
+            .ck-ttd:hover .ck-ttd-tb,.ck-ttd[contenteditable] .ck-ttd-tb,.ck-ttd.drag .ck-ttd-tb{display:flex}.ck-ttd{outline:1px dashed transparent;cursor:move}.ck-ttd:hover{outline-color:#93C5FD}.ck-ttd[contenteditable]{cursor:text;outline:1px solid #2F80D8}
+            .ck-ttd-tb b{display:flex;align-items:center;justify-content:center;gap:3px;min-width:24px;height:22px;border-radius:5px;color:#334155;cursor:pointer;font-weight:400;padding:0 4px}.ck-ttd-tb b:hover{background:#EEF4FF;color:#1D4ED8}.ck-ttd-tb b.on{background:#DBEAFE;color:#1D4ED8}
+            @media print{.ck-ttd-tb{display:none!important}.ck-ttd{outline:0!important}}`; d.head.appendChild(st2); }
+          el.classList.add('ck-ttd'); el.title = 'Seret untuk menggeser · klik 2x untuk mengedit teks';
+          const tb = d.createElement('span'); tb.className = 'ck-ttd-tb'; tb.contentEditable = 'false';
+          const al = T.al || '';
+          tb.innerHTML = `<b data-a="drag" title="Seret untuk menggeser">${SVG2('<path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/>')}&nbsp;Geser</b>`
+            + [['left', '<path d="M3 6h18M3 10h12M3 14h18M3 18h12"/>'], ['center', '<path d="M3 6h18M6 10h12M3 14h18M6 18h12"/>'], ['right', '<path d="M3 6h18M9 10h12M3 14h18M9 18h12"/>']].map(([k, p2]) => `<b data-a="${k}" class="${al === k ? 'on' : ''}" title="Rata ${k === 'left' ? 'kiri' : k === 'center' ? 'tengah' : 'kanan'}">${SVG2(p2)}</b>`).join('')
+            + `<b data-a="fs-" title="Perkecil">A−</b><b data-a="fsv" style="cursor:default">${T.fs || 100}%</b><b data-a="fs+" title="Perbesar">A+</b><b data-a="edit" title="Edit teks">✎</b><b data-a="reset" title="Kembalikan TTD ke bawaan">↺</b>`;
+          el.appendChild(tb);
+          const clean = () => { const c = el.cloneNode(true); c.querySelectorAll('.ck-ttd-tb').forEach((x) => x.remove()); return c.innerHTML; };
+          let editing = false;
+          const startEdit = () => { editing = true; el.contentEditable = 'true'; el.focus(); };
+          const finish = () => { if (!editing) return; editing = false; el.removeAttribute('contenteditable'); const h = clean(); E.prefs.ttdH = E.prefs.ttdH || {}; E.prefs.ttdH[vk()] = h; savePrefs(); EP.toast('TTD disimpan'); };
+          tb.addEventListener('mousedown', (e) => {
+            const b = e.target.closest('b[data-a]'); if (!b || b.dataset.a === 'drag') return; e.preventDefault(); e.stopPropagation();
+            const a = b.dataset.a, t = TT();
+            if (a === 'fsv') return;
+            if (a === 'edit') return startEdit();
+            if (a === 'reset') { delete E.prefs.ttd; if (E.prefs.ttdH) delete E.prefs.ttdH[vk()]; savePrefs(); show(); return; }
+            if (a === 'fs-' || a === 'fs+') { t.fs = Math.max(60, Math.min(180, (t.fs || 100) + (a === 'fs+' ? 10 : -10))); el.style.zoom = t.fs / 100; tb.querySelector('[data-a="fsv"]').textContent = t.fs + '%'; savePrefs(); return; }
+            t.al = a; setAl(a); tb.querySelectorAll('b[data-a]').forEach((x) => x.classList.toggle('on', x === b)); savePrefs();
+          });
+          el.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return; const viaH = !!e.target.closest('b[data-a="drag"]');
+            if (editing && !viaH) return; if (e.target.closest('.ck-ttd-tb') && !viaH) return;
+            e.preventDefault();
+            const t = TT(), zm = (parseFloat(d.body.style.zoom) || 1) * (parseFloat(el.style.zoom) || 1), mm = 96 / 25.4, x0 = e.clientX, y0 = e.clientY, X0 = t.x || 0, Y0 = t.y || 0;
+            let X = X0, Y = Y0; el.classList.add('drag');
+            const mv = (ev) => { X = Math.round((X0 + (ev.clientX - x0) / zm / mm) * 2) / 2; Y = Math.round((Y0 + (ev.clientY - y0) / zm / mm) * 2) / 2; el.style.left = X + 'mm'; el.style.top = Y + 'mm'; };
+            const up = () => { d.removeEventListener('mousemove', mv); d.removeEventListener('mouseup', up); el.classList.remove('drag'); if (X !== X0 || Y !== Y0) { t.x = X; t.y = Y; savePrefs(); } };
+            d.addEventListener('mousemove', mv); d.addEventListener('mouseup', up);
+          });
+          el.addEventListener('dblclick', (e) => { if (editing || e.target.closest('.ck-ttd-tb')) return; startEdit(); });
+          el.addEventListener('focusout', (e) => { if (e.relatedTarget && el.contains(e.relatedTarget)) return; setTimeout(() => { if (d.activeElement !== el) finish(); }, 0); });
+          el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); el.blur(); finish(); } });
+        };
+        v.frame().addEventListener('load', () => setTimeout(hookTtd, 40));
         perOpts(); render();
         EP.sb.from('ep_cetak_doc').select('var,prefs,html').eq('doc', key).then(({ data }) => {
           (data || []).forEach((r) => { if (r.var === '') E.prefs = r.prefs || {}; else if (r.html) E.snaps[r.var] = r.html; });
