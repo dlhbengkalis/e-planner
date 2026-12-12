@@ -94,7 +94,7 @@
       : String(n.pj || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean).map((j) => { const p = PEG.find((q) => norm(q.jabatan) === norm(j)); return { j, nm: p ? p.nama : '' }; });
     if (T.st.showPj && pjList.length) {
       rows.push({ gap: 3 });
-      pjList.forEach((x) => { if (x.j) push(wrap(x.j, 11, 400, inner), 11, 400, '#64748B', 14); if (x.nm) push(wrap(x.nm, 11, 700, inner), 11, 700, '#334155', 14); });
+      pjList.forEach((x) => { if (x.nm) push(wrap(x.nm, 11, 700, inner), 11, 700, '#334155', 14); else if (x.j) push(wrap(x.j, 11, 400, inner), 11, 400, '#64748B', 14); }); // hanya nama; jabatan bila nama belum dikenali
     }
     let h = PAD + 18 + 4;
     rows.forEach((r) => (h += r.gap != null ? r.gap : r.lh));
