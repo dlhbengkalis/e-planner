@@ -141,7 +141,15 @@
       st.textContent = `.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}
         @media screen{html{background:#E9EAEE}body{margin:0 !important;padding:24px 0 60px !important;background:transparent !important;width:auto !important;min-height:0 !important;box-shadow:none !important}.pg{box-sizing:border-box;width:${pg.w}mm;min-height:${pg.h}mm;padding:${pg.m}mm;margin:0 auto 18px !important;overflow:hidden;${sh}}}`;
       d.head.appendChild(st);
-      if (!pgFixed && !flat) { try { paginate(d); } catch (e) { console.warn('paginate', e); } }
+      if (!pgFixed && !flat) {
+        try { paginate(d); } catch (e) { console.warn('paginate', e); }
+        // cetak = sama persis dengan pratinjau: satu .pg = satu lembar, tanpa margin tambahan dan tanpa zoom layar
+        const sp = d.createElement('style'); sp.id = 'dv-print';
+        sp.textContent = `@media print{@page{margin:0}html,body{margin:0 !important;padding:0 !important;background:#fff !important;zoom:1 !important;width:auto !important}.pg{box-sizing:border-box;position:relative;width:${pg.w}mm;height:${(pg.h - 0.4).toFixed(1)}mm;padding:${pg.m}mm;margin:0 !important;overflow:hidden;box-shadow:none !important}}`;
+        d.head.appendChild(sp);
+        // nomor halaman "Hal x dari y" bila dokumen memintanya lewat @page (counter(pages))
+        if (/counter\(pages\)/.test(raw)) { const P = [...d.querySelectorAll('.pg')]; P.forEach((x, i) => { x.style.position = 'relative'; const n = d.createElement('div'); n.className = 'dv-pno'; n.textContent = `Hal ${i + 1} dari ${P.length}`; n.style.cssText = `position:absolute;top:${Math.max(3, pg.m / 2).toFixed(1)}mm;right:${pg.m}mm;font:6pt Arial,sans-serif;color:#000`; x.appendChild(n); }); }
+      }
       d.body.style.zoom = zoom; upd();
       win().addEventListener('scroll', upd);
       win().addEventListener('wheel', (e) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); z(e.deltaY < 0 ? 1.1 : 1 / 1.1); } }, { passive: false });

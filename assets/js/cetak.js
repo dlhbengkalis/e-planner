@@ -288,7 +288,7 @@
           $('#ck-cn').onclick = () => { E.editing = false; btn(false); show(); };
           $('#ck-sv').onclick = async () => {
             const d = v.doc(); if (!d) return;
-            d.designMode = 'off'; d.querySelectorAll('td,th').forEach((x) => { x.style.outline = ''; }); d.querySelectorAll('td[style=""],th[style=""]').forEach((x) => x.removeAttribute('style')); ['#dv-deco', '#ck-fmt', '#ck-ttd-css'].forEach((x) => { const n = d.querySelector(x); if (n) n.remove(); }); d.querySelectorAll('.ck-ttd-tb').forEach((x) => x.remove()); d.querySelectorAll('.ck-ttd').forEach((x) => { x.classList.remove('ck-ttd'); x.removeAttribute('title'); }); d.body.style.zoom = ''; d.body.style.outline = ''; if (!d.body.getAttribute('style')) d.body.removeAttribute('style');
+            d.designMode = 'off'; d.querySelectorAll('td,th').forEach((x) => { x.style.outline = ''; }); d.querySelectorAll('td[style=""],th[style=""]').forEach((x) => x.removeAttribute('style')); ['#dv-deco', '#dv-print', '#ck-fmt', '#ck-ttd-css'].forEach((x) => { const n = d.querySelector(x); if (n) n.remove(); }); d.querySelectorAll('.ck-ttd-tb').forEach((x) => x.remove()); d.querySelectorAll('.ck-ttd').forEach((x) => { x.classList.remove('ck-ttd'); x.removeAttribute('title'); }); d.body.style.zoom = ''; d.body.style.outline = ''; if (!d.body.getAttribute('style')) d.body.removeAttribute('style');
             const html = '<!doctype html>' + d.documentElement.outerHTML;
             const { error } = await EP.sb.from('ep_cetak_doc').upsert({ doc: key, var: vk(), html, updated_at: new Date().toISOString() });
             if (error) { EP.toast('Gagal menyimpan: ' + error.message, true); d.designMode = 'on'; return; }
