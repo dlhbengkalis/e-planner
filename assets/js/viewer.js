@@ -6,13 +6,13 @@
   const EP = window.EP, esc = EP.esc;
   const CSS = `<style id="dv-css">
   .dv{position:fixed;inset:0;z-index:90;background:#E9EAEE;display:flex;flex-direction:column;font-family:inherit}
-  .dv-top{height:68px;flex:none;background:#fff;border-bottom:1px solid #DADCE0;display:flex;align-items:center;gap:14px;padding:0 22px}
+  .dv-top{min-height:68px;flex:none;background:#fff;border-bottom:1px solid #DADCE0;display:flex;align-items:center;flex-wrap:nowrap;gap:8px 14px;padding:10px 22px}
   .dv-av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#2F80D8,#16a34a);color:#fff;display:grid;place-items:center;flex:none}
   .dv-av svg{width:20px;height:20px}
-  .dv-tt{min-width:0;flex:1}.dv-tt .t{font-size:15px;font-weight:600;color:#1f2937;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dv-tt .s{font-size:12.5px;color:#6b7280;margin-top:2px}
-  .dv-ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .dv-ctl select{height:34px;border:1px solid #DADCE0;border-radius:999px;padding:0 12px;font:inherit;font-size:13px;background:#fff;color:#1f2937}
-  .dv-ctl label{font-size:12px;color:#6b7280;display:flex;align-items:center;gap:6px}
+  .dv-tt{min-width:160px;flex:0 1 300px}.dv-tt .t{font-size:15px;font-weight:600;color:#1f2937;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dv-tt .s{font-size:12.5px;color:#6b7280;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dv-ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;flex:1 1 0;min-width:0}
+  .dv-ctl select{max-width:260px;text-overflow:ellipsis;height:34px;border:1px solid #DADCE0;border-radius:999px;padding:0 12px;font:inherit;font-size:13px;background:#fff;color:#1f2937}
+  .dv-ctl label{font-size:12px;color:#6b7280;display:flex;align-items:center;gap:6px;white-space:nowrap}
   .dv-pill{height:42px;border:1px solid #DADCE0;border-radius:999px;background:#fff;padding:0 20px;display:inline-flex;align-items:center;gap:8px;font:inherit;font-size:14px;font-weight:600;color:#1f2937;cursor:pointer}
   .dv-pill:hover{background:#F1F3F4}.dv-pill svg{width:17px;height:17px}
   .dv-ic{width:40px;height:40px;border:0;border-radius:50%;background:none;color:#3c4043;display:grid;place-items:center;cursor:pointer;flex:none}
@@ -37,7 +37,7 @@
   .dv-dm b{font-size:10px;font-weight:700;color:#fff;border-radius:4px;padding:2px 5px}.dv-dm b.pdf{background:#DC2626}.dv-dm b.xls{background:#16A34A}
   .dv.dv-side{left:auto;width:min(1040px,64vw);z-index:60;border-left:1px solid #DADCE0;box-shadow:-12px 0 32px rgba(15,23,42,.22)}
   .dv.dv-side .dv-top{height:auto;min-height:68px;flex-wrap:wrap;padding:10px 14px;gap:8px}
-  .dv.dv-side .dv-tt{flex:1 1 220px}
+  .dv.dv-side .dv-tt{flex:1 1 220px}.dv.dv-side .dv-ctl{order:9;flex:1 1 100%;justify-content:flex-start}
   @media (max-width:900px){.dv.dv-side{width:100vw}}
   </style>`;
   const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
