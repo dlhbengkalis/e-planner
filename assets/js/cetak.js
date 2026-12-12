@@ -161,7 +161,9 @@
   };
 
   // urutan dokumen (sama dengan nomor di menu Cetak) → nama berkas "01_Renstra Tahun 2026-2030"
-  const docList = () => { const ORD = ['Perencanaan', 'SAKIP', 'Monev', 'Lainnya']; return Object.entries(DOCS).filter(([, d]) => !d.admin || EP.can('admin')).map((e, i) => [e[0], e[1], i]).sort((a, b) => (ORD.indexOf(a[1].group) - ORD.indexOf(b[1].group)) || a[2] - b[2]); };
+  // urutan dokumen: per kelompok, lalu urutan hasil drag di menu Data SAKIP (ep_settings.cetak_order)
+  const ordList = () => { try { const a = JSON.parse((EP.state.settings || {}).cetak_order || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } };
+  const docList = () => { const ORD = ['Perencanaan', 'SAKIP', 'Monev', 'Lainnya'], co = ordList(), pos = (k, i) => { const p = co.indexOf(k); return p < 0 ? 10000 + i : p; }; return Object.entries(DOCS).filter(([, d]) => !d.admin || EP.can('admin')).map((e, i) => [e[0], e[1], pos(e[0], i)]).sort((a, b) => (ORD.indexOf(a[1].group) - ORD.indexOf(b[1].group)) || a[2] - b[2]); };
   const ROMW = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' };
   const fileNameOf = (key, D, st) => {
     const no = String(Math.max(1, docList().findIndex((x) => x[0] === key) + 1)).padStart(2, '0'), ys = EP.years();
@@ -274,10 +276,31 @@
   EP.views.ekspor = function (view) {
     const list = docList();
     view.innerHTML = `<div class="card"><div class="card-h"><h3>Data SAKIP</h3></div>
-      <style>.ck-tbl td,.ck-tbl th{padding-top:4px;padding-bottom:4px;line-height:1.35;vertical-align:middle}.ck-tbl .btn.sm{padding:3px 9px}</style><div class="tbl-wrap"><table class="tbl ck-tbl"><thead><tr><th style="width:44px">No</th><th>Dokumen</th><th>Keterangan</th><th style="width:60px"></th></tr></thead><tbody>
-      ${list.map(([k, d], i) => `${!i || list[i - 1][1].group !== d.group ? `<tr><td colspan="4" style="background:#EEF4FF;font-weight:700;color:#1D4ED8;letter-spacing:.04em;text-transform:uppercase;font-size:12px">${esc(d.group || 'Lainnya')}</td></tr>` : ''}<tr><td class="c">${i + 1}</td><td style="white-space:nowrap"><b class="ck-nm" data-ed="${k}" title="${EP.can('admin') ? 'Klik untuk mengubah nama & keterangan' : ''}" style="${EP.can('admin') ? 'cursor:pointer' : ''}">${esc(lbl(k, d).label)}</b></td><td class="muted" style="font-size:12.5px">${esc(lbl(k, d).ket)}</td>
+      <style>.ck-tbl td,.ck-tbl th{padding-top:4px;padding-bottom:4px;line-height:1.35;vertical-align:middle}.ck-tbl .btn.sm{padding:3px 9px}
+        .ck-tbl tr[data-row]{cursor:${EP.can('admin') ? 'grab' : 'default'}}.ck-tbl tr.ck-drag{opacity:.45}.ck-tbl tr.ck-over-t td{box-shadow:inset 0 2px 0 #2F80D8}.ck-tbl tr.ck-over-b td{box-shadow:inset 0 -2px 0 #2F80D8}
+        .ck-hd{color:#9CA3AF;margin-right:6px;font-size:13px;letter-spacing:-2px;user-select:none}</style><div class="tbl-wrap"><table class="tbl ck-tbl"><thead><tr><th style="width:44px">No</th><th>Dokumen</th><th>Keterangan</th><th style="width:60px"></th></tr></thead><tbody>
+      ${list.map(([k, d], i) => `${!i || list[i - 1][1].group !== d.group ? `<tr><td colspan="4" style="background:#EEF4FF;font-weight:700;color:#1D4ED8;letter-spacing:.04em;text-transform:uppercase;font-size:12px">${esc(d.group || 'Lainnya')}</td></tr>` : ''}<tr data-row="${k}" data-grp="${esc(d.group || '')}"${EP.can('admin') ? ' draggable="true"' : ''}><td class="c" style="white-space:nowrap">${EP.can('admin') ? '<span class="ck-hd" title="Seret untuk mengubah urutan">⋮⋮</span>' : ''}${i + 1}</td><td style="white-space:nowrap"><b class="ck-nm" data-ed="${k}" title="${EP.can('admin') ? 'Klik untuk mengubah nama & keterangan' : ''}" style="${EP.can('admin') ? 'cursor:pointer' : ''}">${esc(lbl(k, d).label)}</b></td><td class="muted" style="font-size:12.5px">${esc(lbl(k, d).ket)}</td>
         <td style="text-align:right"><button class="icon-btn" data-ck="${k}" title="Pratinjau" aria-label="Pratinjau" style="color:#2F80D8">${EP.icon('eye')}</button></td></tr>`).join('')}
       </tbody></table></div></div>`;
+    if (EP.can('admin')) {
+      const tb = view.querySelector('.ck-tbl tbody'); let drag = null;
+      const clr = () => tb.querySelectorAll('.ck-over-t,.ck-over-b').forEach((r) => r.classList.remove('ck-over-t', 'ck-over-b'));
+      tb.addEventListener('dragstart', (e) => { const r = e.target.closest('tr[data-row]'); if (!r) return; drag = r; r.classList.add('ck-drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', r.dataset.row); } catch (_) {} });
+      tb.addEventListener('dragend', () => { if (drag) drag.classList.remove('ck-drag'); drag = null; clr(); });
+      tb.addEventListener('dragover', (e) => {
+        const r = e.target.closest('tr[data-row]'); if (!drag || !r || r === drag || r.dataset.grp !== drag.dataset.grp) return;
+        e.preventDefault(); clr(); const bx = r.getBoundingClientRect(); r.classList.add(e.clientY < bx.top + bx.height / 2 ? 'ck-over-t' : 'ck-over-b');
+      });
+      tb.addEventListener('drop', async (e) => {
+        const r = e.target.closest('tr[data-row]'); if (!drag || !r || r === drag || r.dataset.grp !== drag.dataset.grp) return;
+        e.preventDefault(); const after = r.classList.contains('ck-over-b'); clr();
+        r.parentNode.insertBefore(drag, after ? r.nextSibling : r);
+        const v = JSON.stringify([...tb.querySelectorAll('tr[data-row]')].map((x) => x.dataset.row));
+        const { error } = await EP.sb.from('ep_settings').upsert([{ k: 'cetak_order', v }]);
+        if (error) { EP.toast('Urutan gagal disimpan: ' + error.message, true); return EP.views.ekspor(view); }
+        EP.state.settings.cetak_order = v; EP.views.ekspor(view); EP.toast('Urutan disimpan');
+      });
+    }
     view.onclick = (e) => {
       const b = e.target.closest('[data-ck]'); if (b) return EP.cetakPreview(b.dataset.ck);
       const n = e.target.closest('[data-ed]'); if (!n || !EP.can('admin')) return;
