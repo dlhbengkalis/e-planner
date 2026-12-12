@@ -28,6 +28,9 @@
   .dv-find{position:absolute;top:12px;right:22px;background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.15);padding:8px;display:flex;gap:6px;align-items:center}
   .dv-find input{height:34px;border:1px solid #DADCE0;border-radius:8px;padding:0 10px;font:inherit;font-size:13px;width:240px}
   .dv-find.hidden{display:none}
+  .dv-dl{position:relative}.dv-dm{position:absolute;right:0;top:46px;background:#fff;border:1px solid #DADCE0;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.16);padding:6px;min-width:190px;z-index:5}
+  .dv-dm button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:9px 10px;border-radius:8px;font:inherit;font-size:13.5px;color:#1f2937;cursor:pointer;text-align:left}.dv-dm button:hover{background:#F1F3F4}
+  .dv-dm b{font-size:10px;font-weight:700;color:#fff;border-radius:4px;padding:2px 5px}.dv-dm b.pdf{background:#DC2626}.dv-dm b.xls{background:#16A34A}
   .dv.dv-side{left:auto;width:min(1040px,64vw);z-index:60;border-left:1px solid #DADCE0;box-shadow:-12px 0 32px rgba(15,23,42,.22)}
   .dv.dv-side .dv-top{height:auto;min-height:68px;flex-wrap:wrap;padding:10px 14px;gap:8px}
   .dv.dv-side .dv-tt{flex:1 1 220px}
@@ -61,9 +64,9 @@
     const el = document.createElement('div'); el.className = 'dv' + (o.side ? ' dv-side' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', o.side ? 'false' : 'true');
     el.innerHTML = `<div class="dv-top"><div class="dv-av">${I.doc}</div><div class="dv-tt"><div class="t">${esc(o.fileName ? (typeof o.fileName === 'function' ? o.fileName() : o.fileName) : (o.title || 'Pratinjau'))}</div><div class="s" id="dv-sub">${esc(o.sub || stamp())}</div></div>
         <div class="dv-ctl">${o.controls || ''}</div>
-        <button class="dv-pill" id="dv-prt" title="Cetak">${I.print} Cetak</button>
+        <button class="dv-ic" id="dv-prt" title="Cetak">${I.print}</button>
         <button class="dv-ic" id="dv-fnd" title="Cari di dokumen">${I.search}</button>
-        ${o.onXls ? `<button class="dv-ic" id="dv-xls" title="Ekspor Excel">${I.dl}</button>` : ''}
+        <div class="dv-dl"><button class="dv-ic" id="dv-dlb" title="Unduh">${I.dl}</button><div class="dv-dm hidden" id="dv-dm"><button data-dl="pdf"><b class="pdf">PDF</b> Unduh PDF</button>${o.onXls ? '<button data-dl="xls"><b class="xls">XLS</b> Unduh Excel</button>' : ''}</div></div>
         <button class="dv-ic" id="dv-x" title="Tutup">${I.x}</button></div>
       <div class="dv-body"><iframe id="dv-if" title="Pratinjau dokumen"></iframe>
         <div class="dv-find hidden" id="dv-fb"><input id="dv-fq" placeholder="Cari di dokumen…"><button class="dv-ic" id="dv-fn" title="Berikutnya" style="width:34px;height:34px">${I.down}</button></div>
@@ -165,7 +168,15 @@
     document.addEventListener('keydown', esc2);
     $('#dv-x').onclick = api.close;
     $('#dv-prt').onclick = () => { const t0 = document.title, n = fname(); try { const d = doc(); if (d) d.title = n; document.title = n; win().focus(); win().print(); } catch (e) { EP.toast('Tidak dapat mencetak: ' + e.message, true); } setTimeout(() => { document.title = t0; }, 1500); };
-    if (o.onXls) $('#dv-xls').onclick = () => o.onXls(doc(), raw, fname());
+    // tombol unduh: PDF (lewat dialog cetak → Simpan sebagai PDF) dan Excel
+    const dm = $('#dv-dm'), dlClose = (e) => { if (!e || !e.target.closest('.dv-dl')) { dm.classList.add('hidden'); document.removeEventListener('mousedown', dlClose); } };
+    $('#dv-dlb').onclick = () => { const op = dm.classList.toggle('hidden'); if (!op) document.addEventListener('mousedown', dlClose); };
+    dm.onclick = (e) => {
+      const b = e.target.closest('[data-dl]'); if (!b) return; dlClose();
+      if (b.dataset.dl === 'xls') return o.onXls(doc(), raw, fname());
+      EP.toast('Pada jendela cetak, pilih Tujuan/Printer: "Simpan sebagai PDF", lalu Simpan.');
+      setTimeout(() => $('#dv-prt').click(), 350);
+    };
     const z = (f) => { zoom = Math.min(2.5, Math.max(0.4, Math.round(zoom * f * 100) / 100)); const d = doc(); if (d && d.body) d.body.style.zoom = zoom; upd(); };
     // perbesar/perkecil: Ctrl + roda tetikus atau Ctrl +/- ; ukuran awal mengikuti lebar layar
     const keyZ = (e) => { if (!(e.ctrlKey || e.metaKey)) return; if (e.key === '+' || e.key === '=') { e.preventDefault(); z(1.15); } else if (e.key === '-') { e.preventDefault(); z(1 / 1.15); } else if (e.key === '0') { e.preventDefault(); fit(); upd(); } };
