@@ -56,6 +56,7 @@
     const mg = String(html).match(/@page\s*\{[^}]*margin\s*:\s*(\d+(?:\.\d+)?)mm/i);
     return { w: land ? p[1] : p[0], h: land ? p[0] : p[1], m: mg ? +mg[1] : 12 };
   };
+  EP.pageOf = (html) => pageOf(html);
   const stamp = () => { const d = new Date(), p = (x) => String(x).padStart(2, '0'); return `Dibuat ${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} pukul ${p(d.getHours())}.${p(d.getMinutes())}`; };
 
   EP.docViewer = function (o) {

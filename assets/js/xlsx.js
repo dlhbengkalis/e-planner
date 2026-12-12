@@ -100,21 +100,9 @@
       if (thead && titleRows == null) titleRows = `${startR}:${startR + thead - 1}`;
       R += t.rows.length;
     };
-    const doBlock = async (el) => {
-      if (/^(SCRIPT|STYLE|COLGROUP)$/.test(el.tagName)) return;
-      const cs = win.getComputedStyle(el); if (cs.display === 'none') return;
-      if (el.tagName === 'TABLE') { doTable(el); R++; return; }
-      if (el.querySelector('table') || (el.children.length && [...el.children].some((c) => /^(DIV|SECTION|H\d|P|TABLE|IMG)$/.test(c.tagName)) && el.tagName !== 'P')) { for (const ch of [...el.childNodes]) { if (ch.nodeType === 1) await doBlock(ch); else if (String(ch.textContent).trim()) { setCell(R, 1, String(ch.textContent).trim(), styleOf(el, win)); R++; } } return; }
-      const img = el.tagName === 'IMG' ? el : null;
-      if (img) {
-        const d = await imgData(img), b = img.getBoundingClientRect();
-        if (d) { const id = wb.addImage({ base64: d, extension: 'png' }); const c = colAt(b.left); ws.addImage(id, { tl: { col: c - 1 + Math.max(0, ((b.left - x0) - widths.slice(0, c - 1).reduce((a, x) => a + x, 0)) / widths[c - 1]), row: R - 1 }, ext: { width: b.width, height: b.height } }); }
-        const rows = Math.max(1, Math.ceil(b.height / 16)); for (let i = 0; i < rows; i++) ws.getRow(R + i).height = 12; R += rows; return;
-      }
-      const lines = String(el.innerText || '').replace(/ /g, ' ').split('\n');
-      if (!lines.join('').trim()) { R++; return; }
-      const st = styleOf(el, win), b = el.getBoundingClientRect(), mL = parseFloat(cs.marginLeft) || 0;
-      const center = st.alignment.horizontal === 'center' && b.width > totW * 0.6;
+    const emitText = (el, nodes) => {
+      const cs = win.getComputedStyle(el), st = styleOf(el, win), eb = el.getBoundingClientRect(), rg = el.ownerDocument.createRange(); rg.setStartBefore(nodes[0]); rg.setEndAfter(nodes[nodes.length - 1]); const rb = rg.getBoundingClientRect(), b = rb.width ? rb : eb;
+      const center = st.alignment.horizontal === 'center' && eb.width > totW * 0.6;
       const c1 = center ? 1 : colAt(b.left + 2), pre = /pre/.test(cs.whiteSpace);
       // per baris: gaya huruf diambil dari elemen teks baris itu (mis. nama tebal & bergaris bawah pada tanda tangan)
       const segs = []; let cur = { t: '', el: null };
@@ -126,7 +114,7 @@
         if (/block|flex|list-item/.test(ccs.display)) { if (cur.t.trim()) push(); walk(c); if (cur.t.trim()) push(); return; }
         walk(c);
       });
-      walk(el); if (cur.t.trim() || !segs.length) push();
+      walk({ childNodes: nodes }); if (cur.t.trim() || !segs.length) push();
       while (segs.length > 1 && !segs[segs.length - 1].t.trim()) segs.pop();
       segs.forEach((sg) => {
         const v = pre ? sg.t.replace(/\s+$/, '') : sg.t.replace(/\s+/g, ' ').trim();
@@ -137,7 +125,31 @@
         setCell(R, c1, v || null, cst); if (center && N > 1) ws.mergeCells(R, 1, R, N);
         R++;
       });
-      if (mL > 50 || /ttd/.test(el.className)) return;
+    };
+    const doBlock = async (el) => {
+      if (/^(SCRIPT|STYLE|COLGROUP)$/.test(el.tagName)) return;
+      const cs = win.getComputedStyle(el); if (cs.display === 'none') return;
+      if (el.tagName === 'TABLE') { doTable(el); R++; return; }
+      if (el.querySelector('table') || (el.children.length && [...el.children].some((c) => /^(DIV|SECTION|H\d|P|TABLE|IMG)$/.test(c.tagName)) && el.tagName !== 'P')) {
+        // berdampingan (flex baris): tiap anak mulai di baris yang sama
+        if (/flex/.test(cs.display) && !/column/.test(cs.flexDirection)) { const r0 = R; let rm = R; for (const ch of [...el.children]) { R = r0; await doBlock(ch); rm = Math.max(rm, R); } R = rm; return; }
+        // teks/inline di antara blok (mis. judul di bawah logo, teks TTD) diproses sebagai satu blok teks
+        let run = [];
+        const flush = () => { if (run.some((n) => n.nodeType === 1 ? n.tagName !== 'BR' && String(n.textContent).trim() : String(n.textContent).trim())) emitText(el, run); run = []; };
+        for (const ch of [...el.childNodes]) {
+          const blk = ch.nodeType === 1 && ch.tagName !== 'BR' && (/^(DIV|SECTION|H\d|P|TABLE|IMG|UL|OL)$/.test(ch.tagName) || /block|flex|table|list-item/.test(win.getComputedStyle(ch).display));
+          if (blk) { flush(); await doBlock(ch); } else run.push(ch);
+        }
+        flush(); return;
+      }
+      const img = el.tagName === 'IMG' ? el : null;
+      if (img) {
+        const d = await imgData(img), b = img.getBoundingClientRect();
+        if (d) { const id = wb.addImage({ base64: d, extension: 'png' }); const c = colAt(b.left); ws.addImage(id, { tl: { col: c - 1 + Math.max(0, ((b.left - x0) - widths.slice(0, c - 1).reduce((a, x) => a + x, 0)) / widths[c - 1]), row: R - 1 }, ext: { width: b.width, height: b.height } }); }
+        const rows = Math.max(1, Math.ceil(b.height / 16)); for (let i = 0; i < rows; i++) ws.getRow(R + i).height = 12; R += rows; return;
+      }
+      if (!String(el.innerText || '').trim()) { R++; return; }
+      emitText(el, [...el.childNodes]);
     };
     for (const ch of [...root.childNodes]) { if (ch.nodeType === 1) await doBlock(ch); }
     // rumus
@@ -151,7 +163,7 @@
       f = f.replace(/^=/, '');
       const cell = ws.getCell(p.r, p.c); cell.value = { formula: f, result: p.res == null ? undefined : p.res };
     });
-    ws.pageSetup = Object.assign(ws.pageSetup || {}, { orientation: land ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } });
+    ws.pageSetup = Object.assign(ws.pageSetup || {}, ws._paper ? { paperSize: ws._paper } : {}, { orientation: land ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } });
     if (titleRows) ws.pageSetup.printTitlesRow = titleRows;
     ws.views = [{ showGridLines: false }];
   }
@@ -159,19 +171,22 @@
   EP.htmlToXlsx = async function (html, name) {
     EP.toast('Menyiapkan berkas Excel…');
     let ExcelJS; try { ExcelJS = await lib(); } catch (e) { return EP.toast(e.message, true); }
-    const page = String(html).match(/@page\s*\{[^}]*size\s*:\s*([A-Za-z0-9]+)?\s*(landscape|portrait)?/i), land = !!(page && /landscape/i.test(page[0]));
+    // lebar render = lebar isi lembar pratinjau, agar lebar kolom & posisi teks sama dengan pratinjau
+    const pg = EP.pageOf ? EP.pageOf(html) : { w: 297, h: 210, m: 10 }, land = pg.w > pg.h, pxmm = 96 / 25.4;
     const fr = document.createElement('iframe');
-    fr.style.cssText = `position:fixed;left:-20000px;top:0;width:${land ? 1080 : 760}px;height:1000px;border:0;visibility:hidden`;
+    fr.style.cssText = `position:fixed;left:-20000px;top:0;width:${Math.round((pg.w - 2 * pg.m) * pxmm + 16)}px;height:1000px;border:0;visibility:hidden`;
     document.body.appendChild(fr);
     try {
-      await new Promise((ok) => { fr.onload = ok; fr.srcdoc = String(html).replace(/<script>\s*window\.onload[\s\S]*?<\/script>/i, ''); });
-      const d = fr.contentDocument, w = fr.contentWindow;
+      await new Promise((ok) => { fr.onload = ok; fr.srcdoc = String(html).replace(/<script>\s*window\.onload[\s\S]*?<\/script>/i, '').replace(/<\/head>/i, '<style>html,body{margin:0!important;padding:0 8px!important}</style></head>'); });
+      const d = fr.contentDocument, w = fr.contentWindow; if (d.fonts && d.fonts.ready) await d.fonts.ready;
+      const PS = { A4: 9, A3: 8, LETTER: 1, LEGAL: 5 }, mmk = (a, b2) => Math.abs(Math.min(pg.w, pg.h) - a) < 2 && Math.abs(Math.max(pg.w, pg.h) - b2) < 2;
+      const paper = mmk(210, 297) ? PS.A4 : mmk(297, 420) ? PS.A3 : mmk(216, 356) ? PS.LEGAL : mmk(216, 279) ? PS.LETTER : null;
       await Promise.all([...d.images].map((im) => (im.complete ? 1 : new Promise((r) => { im.onload = im.onerror = r; }))));
       const wb = new ExcelJS.Workbook(); wb.creator = 'e-planner'; wb.calcProperties = { fullCalcOnLoad: true };
       const secs = [...d.body.children].filter((x) => x.tagName === 'SECTION' || (x.classList && x.classList.contains('pg')));
       const used = new Set(), sname = (t, i) => { let s = String(t || 'Data').replace(/[\\/?*[\]:]/g, ' ').slice(0, 28).trim() || 'Data'; let k = s, j = 2; while (used.has(k)) k = s.slice(0, 25) + ' ' + j++; used.add(k); return k; };
-      if (secs.length > 1) { for (let i = 0; i < secs.length; i++) { const t = (secs[i].innerText.match(/Sub Kegiatan\s*:\s*([\d.]+)/) || [])[1]; await sheetFrom(wb, wb.addWorksheet(sname(t || 'Hal ' + (i + 1))), secs[i], w, land); } }
-      else await sheetFrom(wb, wb.addWorksheet(sname(String(name || '').replace(/^\d+_/, ''))), d.body, w, land);
+      if (secs.length > 1) { for (let i = 0; i < secs.length; i++) { const t = (secs[i].innerText.match(/Sub Kegiatan\s*:\s*([\d.]+)/) || [])[1]; const ws1 = wb.addWorksheet(sname(t || 'Hal ' + (i + 1))); ws1._paper = paper; await sheetFrom(wb, ws1, secs[i], w, land); } }
+      else { const ws1 = wb.addWorksheet(sname(String(name || '').replace(/^\d+_/, ''))); ws1._paper = paper; await sheetFrom(wb, ws1, d.body, w, land); }
       const buf = await wb.xlsx.writeBuffer();
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
       a.download = String(name || 'Dokumen').replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.xlsx'; document.body.appendChild(a); a.click();
