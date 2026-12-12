@@ -163,7 +163,7 @@
       f = f.replace(/^=/, '');
       const cell = ws.getCell(p.r, p.c); cell.value = { formula: f, result: p.res == null ? undefined : p.res };
     });
-    ws.pageSetup = Object.assign(ws.pageSetup || {}, ws._paper ? { paperSize: ws._paper } : {}, { orientation: land ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } });
+    ws.pageSetup = Object.assign(ws.pageSetup || {}, ws._paper ? { paperSize: ws._paper } : {}, { orientation: land ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.4, right: 0.4, top: 0.4, bottom: 0.5, header: 0.2, footer: 0.2 } });
     if (titleRows) ws.pageSetup.printTitlesRow = titleRows;
     ws.views = [{ showGridLines: false }];
   }
