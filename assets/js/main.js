@@ -12,13 +12,13 @@
     { path: 'rka', label: 'RKA', icon: 'wallet' },
     { path: 'pk', label: 'PK', icon: 'check' },
     { path: 'sakip', label: 'Realisasi', icon: 'chart' },
-    { path: 'kinerja', label: 'Kinerja', icon: 'target' },
-    { path: 'data', label: 'Data', icon: 'grid', sec: 'Data' },
+    { path: 'kinerja', label: 'Data Kinerja', icon: 'target' },
+    { path: 'data', label: 'Data Teknis', icon: 'grid', sec: 'Data' },
     { path: 'master', label: 'Nomenklatur', icon: 'db', sec: 'Master' },
     { path: 'iku', label: 'IKU/IKK', icon: 'flag' },
     { path: 'pegawai', label: 'Pegawai', icon: 'idcard' },
     { path: 'pengaturan', label: 'Pengaturan', icon: 'settings', admin: true },
-    { path: 'ekspor', label: 'SAKIP', icon: 'print', sec: 'Keluaran' },
+    { path: 'ekspor', label: 'Data SAKIP', icon: 'print', sec: 'Keluaran' },
     { path: 'pengguna', label: 'Kelola Pengguna', icon: 'users', admin: true, bottom: true }
   ];
   const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
