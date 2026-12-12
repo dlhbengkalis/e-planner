@@ -141,7 +141,7 @@
       th,td{border:1px solid #000;padding:3px 4px;vertical-align:top}th{background:#f2f2f2;text-align:center;vertical-align:middle}
       .rs-c{text-align:center}.rs-n{text-align:right;white-space:nowrap}.rs-k0,.rs-k1,.rs-k2,.rs-k3,.rs-k4{text-align:center;white-space:nowrap}
       .rs-urusan td,.rs-program td,.rs-kegiatan td{font-weight:700}.rs-urusan td,.rs-program td{background:#e5e5e5}.rs-kegiatan td{background:#f2f2f2}
-      tr{page-break-inside:avoid}.ttd{margin:24px 0 0 70%;text-align:center;line-height:1.15}</style></head><body>
+      tr{page-break-inside:avoid}.ttd{margin:24px 0 0 70%;text-align:left;line-height:1.15}</style></head><body>
       ${judul().map((t) => `<h4>${esc(t)}</h4>`).join('')}
       <table>${headHtml(years)}<tbody>${bodyHtml(rows, years, false)}</tbody></table>
       <div class="ttd">Bengkalis, ......................................<br>KEPALA ${esc(inst)}<br><br><br><br><b><u>${esc(s.kepala_nama || '')}</u></b><br>${s.kepala_nip ? 'NIP. ' + esc(s.kepala_nip) : ''}</div>

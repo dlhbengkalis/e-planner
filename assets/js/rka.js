@@ -239,7 +239,7 @@
       .rc tr.no td{text-align:center;font-size:8px}.c{text-align:center}.r{text-align:right;white-space:nowrap}
       .rc tr.h1 td,.rc tr.h2 td,.rc tr.h3 td,.rc tr.h4 td,.rc tr.h5 td{font-weight:700}.rc tr.h6 td{font-weight:700}
       .rc tr.g td{font-weight:400}.rc tr.g2 td{font-style:normal}.rc td.it{padding-left:14px}.spk{color:#333;margin-top:1px}
-      .rc tr{page-break-inside:avoid}.ttd{margin:20px 0 0 66%;text-align:center;line-height:1.15;page-break-inside:avoid}</style></head><body>
+      .rc tr{page-break-inside:avoid}.ttd{margin:20px 0 0 66%;text-align:left;line-height:1.15;page-break-inside:avoid}</style></head><body>
       ${subs.map((s) => docSub(s, y, judul, ver)).join('')}
       </body></html>`;
   }

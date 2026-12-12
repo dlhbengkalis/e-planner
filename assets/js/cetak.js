@@ -39,7 +39,7 @@
     const inst = String(s.nama_instansi || 'Dinas Lingkungan Hidup').replace(/\s+Kabupaten.*$/i, '').toUpperCase();
     const isKd = !p.jabatan || /^(plt\.?\s*)?kepala dinas\s*$/i.test(String(p.jabatan).trim());
     const jab = isKd ? `${plt ? 'Plt. ' : ''}KEPALA ${esc(inst)}<br>KABUPATEN BENGKALIS` : esc(String(p.jabatan).toUpperCase());
-    return `<div class="ttd" style="margin:${o.mt || '22px'} 0 0 ${o.ml || '64%'};text-align:center;line-height:1.2;font-size:${o.fs || '10px'};page-break-inside:avoid">Bengkalis, ............................ ${esc(y)}<br>${jab}<div style="height:${o.gap || '52px'}"></div><b><u>${esc(nama)}</u></b><br>${esc(String(p.pangkat || '').toUpperCase())}<br>NIP. ${esc(nip)}</div>`;
+    return `<div class="ttd" style="margin:${o.mt || '22px'} 0 0 ${o.ml || '64%'};text-align:left;line-height:1.2;font-size:${o.fs || '10px'};page-break-inside:avoid">Bengkalis, ............................ ${esc(y)}<br>${jab}<div style="height:${o.gap || '52px'}"></div><b><u>${esc(nama)}</u></b><br>${esc(String(p.pangkat || '').toUpperCase())}<br>NIP. ${esc(nip)}</div>`;
   };
   // pilihan pejabat penanda tangan (menu Pegawai); bawaan: Kepala Dinas
   EP.pejabatEx = () => {
