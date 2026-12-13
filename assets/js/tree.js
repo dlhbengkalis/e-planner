@@ -450,7 +450,7 @@
       </div>
       <div class="card tree-view" id="tree-host">
         <div id="tree-empty" class="hidden" style="position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)">Belum ada data pohon kinerja. Tambahkan di menu Pengisian Cascading.</div>
-        <div class="zoom-ctl"><button id="z-in" title="Perbesar">+</button><button id="z-out" title="Perkecil">−</button><button id="z-fit" title="Paskan" style="font-size:12px">⤢</button><button id="tr-full" class="z-full" title="${T.isFull() ? 'Keluar layar penuh (Esc)' : 'Layar penuh'}">${EP.icon(T.isFull() ? 'collapse' : 'expand')}</button><button id="z-col" class="z-full" title="Ciutkan ke program">${EP.icon('collapse')}</button></div>
+        <div class="zoom-ctl"><button id="z-in" title="Perbesar">+</button><button id="z-out" title="Perkecil">−</button><button id="z-fit" title="Paskan" style="font-size:12px">⤢</button><button id="tr-full" class="z-full" title="${T.isFull() ? 'Keluar layar penuh (Esc)' : 'Layar penuh'}">${EP.icon(T.isFull() ? 'collapse' : 'expand')}</button></div>
       </div>`;
     EP.$('#top-actions').innerHTML = '';
     T.svg = null;
@@ -464,7 +464,6 @@
     EP.$('#tr-ra').onchange = (e) => { st.showRA = e.target.checked; st.raOpen = new Set(); render(true); };
     EP.$('#tr-zero').onchange = (e) => { st.hideZero = !e.target.checked; render(true); };
     EP.$('#tr-stack').onchange = (e) => { st.stack = e.target.checked; render(true); };
-    EP.$('#z-col').onclick = () => T.collapseTo('program');
     EP.$('#tr-png').onclick = T.exportPNG;
     EP.$('#tr-full').onclick = () => T.setFull(!T.isFull());
     EP.$('#z-in').onclick = () => T.svg.transition().call(T.zoom.scaleBy, 1.25);
