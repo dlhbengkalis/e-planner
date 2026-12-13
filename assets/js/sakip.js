@@ -28,6 +28,8 @@
     EP.load = async function () { const r = await base.apply(this, arguments); try { if (EP.sb) await loadSakip(); } catch (e) { EP.state.sakip = null; S.ok = false; } return r; };
     EP.load._sakip = true;
   }
+  // indikator node: nama/satuan/target dari Master (hasil impor Eselon III/IV) bila ada; kunci tetap ID indikator Cascading sehingga isian lama cocok
+  const indsOf = (n) => { if (!n || !Array.isArray(n.inds)) return (n && n.inds) || []; return n.inds.map((i) => { const m = EP.pkIndRow && EP.pkIndRow(i.id); return m ? Object.assign({}, i, { nama: m.indikator, satuan: m.satuan, targets: m.target || {} }) : i; }); };
   const rowI = (y, i) => S.ind.get(y + '|' + i.id), rowN = (y, n) => S.node.get(y + '|' + n.id);
   const get = (row, f, k) => (row && row[f] && row[f][k] != null && row[f][k] !== '' ? row[f][k] : '');
   const tI = (y, i, k) => get(rowI(y, i), 't', k), rI = (y, i, k) => get(rowI(y, i), 'r', k);
@@ -37,7 +39,7 @@
   const realAt = (y, i, tw) => { for (let k = +tw; k >= 1; k--) { const v = rI(y, i, String(k)); if (v !== '') return v; } return ''; };
   const capI = (y, i, tw) => { const t = pn(tgtAt(y, i, tw)), r = pn(realAt(y, i, tw)); return t && r != null ? (r / t) * 100 : null; };
   const avg = (a) => { const b = a.filter((x) => x != null && isFinite(x)); return b.length ? b.reduce((s, x) => s + x, 0) / b.length : null; };
-  const capN = (y, n, tw) => avg(n.inds.map((i) => capI(y, i, tw)));
+  const capN = (y, n, tw) => avg(indsOf(n).map((i) => capI(y, i, tw)));
   // anggaran: sub kegiatan menyimpan rencana (t) & realisasi (r) kumulatif Rp per TW; induk = jumlah
   const subsOf = (n) => (n.level === 'subkegiatan' ? [n] : EP.flat((x) => x.level === 'subkegiatan' && EP.path(x).includes(n)));
   // pagu bersumber dari DPA (DPA-P bila periode perubahan dan tersedia); 0 bila DPA tahun itu belum ada
@@ -116,16 +118,16 @@
     view.querySelector('#sk-nar').onclick = () => EP.narForm && EP.narForm(y, V.tw);
     view.querySelector('#sk-prt').onclick = () => { if (!EP.cetakPreview) return; EP.cetakMenu(['sk_lk', 'sk_ukur', 'sk_tahap', 'sk_cang', 'sk_csas', 'sk_efi', 'sk_les', 'monev', 'evrenstra'], false, { title: 'Cetak — Realisasi', ex: { tw: V.tw } }); };
     const inp = (kind, id, f, tw, v, cls) => `<input class="input sk-in ${cls || ''}" data-kind="${kind}" data-id="${id}" data-f="${f}" data-tw="${tw}" value="${esc(v)}"${dis}>`;
-    const hit = (n) => { const s = V.q.trim().toLowerCase(); return !s || [n.kode, nm(n), ...n.inds.map((i) => i.nama)].some((x) => x && String(x).toLowerCase().includes(s)); };
+    const hit = (n) => { const s = V.q.trim().toLowerCase(); return !s || [n.kode, nm(n), ...indsOf(n).map((i) => i.nama)].some((x) => x && String(x).toLowerCase().includes(s)); };
     const fmtV = (v) => (v === '' ? '' : fmt(+v));
     const lastCap = (i) => { for (let k = 4; k >= 1; k--) if (rI(y, i, String(k)) !== '') return capI(y, i, k); return null; };
     const drawKin = () => {
       const lv = V.lv ? [V.lv] : ['tujuan', 'sasaran', 'program', 'kegiatan', 'subkegiatan'];
-      const nodes = ordered(lv).filter((n) => n.inds.length && hit(n) && (!V.pkOnly || PKN.has(n.id)));
+      const nodes = ordered(lv).filter((n) => indsOf(n).length && hit(n) && (!V.pkOnly || PKN.has(n.id)));
       const head = V.lv ? (LVOPT.find((o) => o[0] === V.lv) || [, 'Uraian'])[1] : 'Uraian';
       body.innerHTML = `<div class="sk-wrap"><table class="sk-tbl" id="sk-tbl"><thead><tr><th rowspan="2" style="min-width:220px">${esc(head)}</th><th rowspan="2" style="min-width:220px">Indikator Kinerja</th><th rowspan="2">Satuan</th><th rowspan="2">Target ${esc(y)}</th><th colspan="4" class="tg">Target s.d. Triwulan</th><th colspan="4" class="rl">Realisasi s.d. Triwulan</th><th rowspan="2">Capaian (%)</th></tr>
         <tr>${TW.map((k) => `<th class="tg2">${TWL[k]}</th>`).join('')}${TW.map((k) => `<th class="rl2">${TWL[k]}</th>`).join('')}</tr></thead><tbody>
-        ${nodes.map((n) => n.inds.map((i, k) => `<tr>${k === 0 ? `<td rowspan="${n.inds.length}">${n.kode && EP.hasNomenklatur(n.level) ? `<span class="mono muted">${esc(n.kode)}</span> ` : ''}${esc(nm(n))}${V.lv ? '' : ` <span class="muted" style="font-size:11px">(${esc(EP.LEVEL_LABEL[n.level])})</span>`}</td>` : ''}<td>${esc(i.nama)}</td><td class="c">${esc(i.satuan || '')}</td><td class="c">${esc(wu(annual(i, y), ''))}</td>
+        ${nodes.map((n) => indsOf(n).map((i, k) => `<tr>${k === 0 ? `<td rowspan="${indsOf(n).length}">${n.kode && EP.hasNomenklatur(n.level) ? `<span class="mono muted">${esc(n.kode)}</span> ` : ''}${esc(nm(n))}${V.lv ? '' : ` <span class="muted" style="font-size:11px">(${esc(EP.LEVEL_LABEL[n.level])})</span>`}</td>` : ''}<td>${esc(i.nama)}</td><td class="c">${esc(i.satuan || '')}</td><td class="c">${esc(wu(annual(i, y), ''))}</td>
             ${TW.map((t) => `<td class="c">${inp('i', i.id, 't', t, tI(y, i, t))}</td>`).join('')}${TW.map((t) => `<td class="c">${inp('i', i.id, 'r', t, rI(y, i, t))}</td>`).join('')}
             <td class="r" data-cap="${i.id}">${pct(lastCap(i))}</td></tr>`).join('')).join('') || '<tr><td colspan="13" class="muted" style="padding:20px;text-align:center">Tidak ada indikator pada level/pencarian ini.</td></tr>'}</tbody></table></div>`;
     };
@@ -143,7 +145,7 @@
       const keg = ks[ix], tw = V.tw, subs = keg.children.filter((c) => c.level === 'subkegiatan').sort(byK);
       let sA = 0, sR = 0; const fis = [];
       const rows = subs.map((s, k) => {
-        const a = paguN(s, y), r = relN(s, y, tw), i = s.inds[0], vol = i ? pn(annual(i, y)) : null, rv = i ? pn(realAt(y, i, tw)) : null;
+        const a = paguN(s, y), r = relN(s, y, tw), i = indsOf(s)[0], vol = i ? pn(annual(i, y)) : null, rv = i ? pn(realAt(y, i, tw)) : null;
         const pf = vol && rv != null ? (rv / vol) * 100 : null, pk = a && r != null ? (r / a) * 100 : null;
         sA += a; sR += r || 0; if (pf != null) fis.push(pf);
         const sat = i && i.satuan ? `<div class="sat">${esc(i.satuan)}</div>` : '';
@@ -172,7 +174,7 @@
     };
     // Form realisasi fisik & keuangan per triwulan (isian per triwulan; persentase kumulatif)
     const editRea = (s, tw) => {
-      const ROM = ['I', 'II', 'III', 'IV'], i = s.inds[0], sat = i ? i.satuan || '' : '';
+      const ROM = ['I', 'II', 'III', 'IV'], i = indsOf(s)[0], sat = i ? i.satuan || '' : '';
       const vol = i ? pn(annual(i, y)) : null, ang = paguN(s, y);
       const cumOf = (getK) => { let prev = 0; return TW.map((k) => { const c = getK(k); if (c == null) return ''; const e = c - prev; prev = c; return e; }); };
       const eF = i ? cumOf((k) => pn(rI(y, i, k))) : TW.map(() => ''), eK = cumOf((k) => pn(get(rowN(y, s), 'r', k)));
@@ -252,7 +254,7 @@
       queue(async () => {
         try {
           await saveCell(y, kind, id, f, tw, val); t.classList.add('saved'); setTimeout(() => t.classList.remove('saved'), 900);
-          if (kind === 'i') { const i = EP.flat().flatMap((n) => n.inds).find((x) => x.id === id), td = body.querySelector(`[data-cap="${id}"]`); if (i && td) td.textContent = pct(lastCap(i)); }
+          if (kind === 'i') { const i = EP.flat().flatMap((n) => indsOf(n)).find((x) => x.id === id), td = body.querySelector(`[data-cap="${id}"]`); if (i && td) td.textContent = pct(lastCap(i)); }
           else { const n = EP.model.byId.get(id), td = body.querySelector(`[data-ser="${id}"]`); if (n && td) td.textContent = pct(serap(n, y, 4)); }
         } catch (err) { t.classList.add('err'); EP.toast(err.message, true); }
       });
@@ -271,7 +273,7 @@
   const jjLv = { 2: ['sasaran'], 3: ['program', 'kegiatan'], 4: ['subkegiatan'] };
   const EXJJ = { id: 'jj', label: 'Jenjang', def: '2', opts: [['2', 'Eselon II'], ['3', 'Eselon III'], ['4', 'Eselon IV / Fungsional']] };
   const EXTW = { id: 'tw', label: 'Triwulan', def: '4', opts: [['1', 'TW I'], ['2', 'TW II'], ['3', 'TW III'], ['4', 'TW IV']] };
-  const indCells = (n, y, tw) => [L(n.inds.map((i) => i.nama)), L(n.inds.map((i) => i.satuan || '')), L(n.inds.map((i) => annual(i, y) || '')), L(n.inds.map((i) => realAt(y, i, tw))), L(n.inds.map((i) => pct(capI(y, i, tw))))];
+  const indCells = (n, y, tw) => [L(indsOf(n).map((i) => i.nama)), L(indsOf(n).map((i) => i.satuan || '')), L(indsOf(n).map((i) => annual(i, y) || '')), L(indsOf(n).map((i) => realAt(y, i, tw))), L(indsOf(n).map((i) => pct(capI(y, i, tw))))];
 
 
   // Master IKU (menu IKU/IKK) sebagai sumber tujuan/sasaran/indikator dokumen SAKIP
@@ -288,14 +290,14 @@
       return doc('Renstra SAKIP', ['RENCANA STRATEGIS — TUJUAN DAN SASARAN STRATEGIS', inst().toUpperCase(), `PERIODE ${ys[0]}-${ys[ys.length - 1]}`], th2, body2, auto, ys[0]);
     }
     const nodes = ordered(['tujuan', 'sasaran']);
-    const body = nodes.map((n) => { const ii = n.inds.length ? n.inds : [null], R = ii.length; return ii.map((i, k) => `<tr${n.level === 'tujuan' ? ' class="g g3"' : ''}>${k === 0 ? `<td rowspan="${R}" class="c">${esc(EP.LEVEL_LABEL[n.level])}</td><td rowspan="${R}">${esc(nm(n))}</td>` : ''}<td>${i ? esc(i.nama) : ''}</td><td class="c">${i ? esc(i.satuan || '') : ''}</td><td class="c">${i ? esc(i.baseline || '') : ''}</td>${ys.map((yy) => `<td class="c">${i ? esc(annual(i, yy) || '') : ''}</td>`).join('')}${k === 0 ? `<td rowspan="${R}">${esc(n.pj || '').replace(/\n/g, '<br>')}</td>` : ''}</tr>`).join(''); }).join('');
+    const body = nodes.map((n) => { const ii = indsOf(n).length ? indsOf(n) : [null], R = ii.length; return ii.map((i, k) => `<tr${n.level === 'tujuan' ? ' class="g g3"' : ''}>${k === 0 ? `<td rowspan="${R}" class="c">${esc(EP.LEVEL_LABEL[n.level])}</td><td rowspan="${R}">${esc(nm(n))}</td>` : ''}<td>${i ? esc(i.nama) : ''}</td><td class="c">${i ? esc(i.satuan || '') : ''}</td><td class="c">${i ? esc(i.baseline || '') : ''}</td>${ys.map((yy) => `<td class="c">${i ? esc(annual(i, yy) || '') : ''}</td>`).join('')}${k === 0 ? `<td rowspan="${R}">${esc(n.pj || '').replace(/\n/g, '<br>')}</td>` : ''}</tr>`).join(''); }).join('');
     const th = `<thead><tr><th>Level</th><th>Tujuan / Sasaran Strategis</th><th>Indikator Kinerja</th><th>Satuan</th><th>Kondisi Awal</th>${ys.map((yy) => `<th>Target ${yy}</th>`).join('')}<th>Penanggung Jawab</th></tr></thead>`;
     return doc('Renstra SAKIP', ['RENCANA STRATEGIS — TUJUAN DAN SASARAN STRATEGIS', inst().toUpperCase(), `PERIODE ${ys[0]}-${ys[ys.length - 1]}`], th, body, auto, ys[0]);
   }
   // 2. PK — Eselon II
   function dPK(y, P, auto) {
     const sas = ordered(['sasaran']), progs = ordered(['program']), ik = IK(y);
-    let no = 0; const b1 = ik.any ? ik.flatMap((t) => t.sas).map((x) => { no++; const R = Math.max(1, x.inds.length); return x.inds.map((i, k) => `<tr>${k === 0 ? `<td rowspan="${R}" class="c">${no}</td><td rowspan="${R}">${esc(x.text)}</td>` : ''}<td>${esc(i.nama)}</td><td class="c">${esc(wu(nv(i.target), i.satuan))}</td></tr>`).join(''); }).join('') : sas.map((n) => { no++; const ii = n.inds.length ? n.inds : [null], R = ii.length; return ii.map((i, k) => `<tr>${k === 0 ? `<td rowspan="${R}" class="c">${no}</td><td rowspan="${R}">${esc(nm(n))}</td>` : ''}<td>${i ? esc(i.nama) : ''}</td><td class="c">${i ? esc(wu(annual(i, y), i.satuan)) : ''}</td></tr>`).join(''); }).join('');
+    let no = 0; const b1 = ik.any ? ik.flatMap((t) => t.sas).map((x) => { no++; const R = Math.max(1, x.inds.length); return x.inds.map((i, k) => `<tr>${k === 0 ? `<td rowspan="${R}" class="c">${no}</td><td rowspan="${R}">${esc(x.text)}</td>` : ''}<td>${esc(i.nama)}</td><td class="c">${esc(wu(nv(i.target), i.satuan))}</td></tr>`).join(''); }).join('') : sas.map((n) => { no++; const ii = indsOf(n).length ? indsOf(n) : [null], R = ii.length; return ii.map((i, k) => `<tr>${k === 0 ? `<td rowspan="${R}" class="c">${no}</td><td rowspan="${R}">${esc(nm(n))}</td>` : ''}<td>${i ? esc(i.nama) : ''}</td><td class="c">${i ? esc(wu(annual(i, y), i.satuan)) : ''}</td></tr>`).join(''); }).join('');
     const tot = progs.reduce((a, p) => a + paguN(p, y), 0);
     const b2 = progs.map((p, k) => `<tr data-g="pkp"><td class="c">${k + 1}</td><td colspan="2">${esc(nm(p))}</td><td class="r">${fmt(paguN(p, y))}</td></tr>`).join('') + `<tr class="g"><td></td><td colspan="2" class="r">JUMLAH</td><td class="r" data-f="SUM({SUM:pkp})">${fmt(tot)}</td></tr>`;
     const th = '<thead><tr><th style="width:30px">No</th><th>Sasaran Strategis</th><th>Indikator Kinerja</th><th>Target</th></tr></thead>';
@@ -311,16 +313,16 @@
         const items = ordered(LV3).filter((n) => all || (n.level === 'subkegiatan' ? subIds.has(n.id) : EP.flat((m) => m.level === 'subkegiatan' && subIds.has(m.id) && EP.path(m).includes(n)).length)); const R = Math.max(1, items.length);
         const left = `<td rowspan="${R}">${esc(x.text)}</td><td rowspan="${R}">${L(x.inds.map((i) => i.nama))}</td><td rowspan="${R}" class="c">${L(x.inds.map((i) => wu(nv(i.target), i.satuan)))}</td>`;
         if (!items.length) body += `<tr>${left}<td></td><td></td><td></td><td></td></tr>`;
-        items.forEach((n, k) => { body += `<tr class="${n.level === 'program' ? 'g g2' : n.level === 'kegiatan' ? 'g g3' : ''}">${k === 0 ? left : ''}<td>${esc((n.kode ? n.kode + ' ' : '') + nm(n))}</td><td>${L(n.inds.map((i) => i.nama))}</td><td class="c">${L(n.inds.map((i) => wu(annual(i, y), i.satuan)))}</td><td class="r">${fmt(paguN(n, y))}</td></tr>`; });
+        items.forEach((n, k) => { body += `<tr class="${n.level === 'program' ? 'g g2' : n.level === 'kegiatan' ? 'g g3' : ''}">${k === 0 ? left : ''}<td>${esc((n.kode ? n.kode + ' ' : '') + nm(n))}</td><td>${L(indsOf(n).map((i) => i.nama))}</td><td class="c">${L(indsOf(n).map((i) => wu(annual(i, y), i.satuan)))}</td><td class="r">${fmt(paguN(n, y))}</td></tr>`; });
       });
       const th0 = `<thead><tr><th colspan="3">Sasaran Strategis</th><th colspan="4">Program / Kegiatan / Sub Kegiatan</th></tr><tr><th>Uraian</th><th>Indikator Kinerja</th><th>Target</th><th>Uraian</th><th>Indikator Kinerja</th><th>Target</th><th>Alokasi ${y} (Rp)</th></tr></thead>`;
       return doc('RKT', ['RENCANA KINERJA TAHUNAN', inst(), 'TAHUN ' + y], th0, body, auto, y);
     }
     ordered(['sasaran']).forEach((s) => {
       const items = ordered(LV3).filter((n) => EP.path(n).includes(s)); const R = Math.max(1, items.length);
-      const left = `<td rowspan="${R}">${esc(nm(s))}</td><td rowspan="${R}">${L(s.inds.map((i) => i.nama))}</td><td rowspan="${R}" class="c">${L(s.inds.map((i) => wu(annual(i, y), i.satuan)))}</td>`;
+      const left = `<td rowspan="${R}">${esc(nm(s))}</td><td rowspan="${R}">${L(indsOf(s).map((i) => i.nama))}</td><td rowspan="${R}" class="c">${L(indsOf(s).map((i) => wu(annual(i, y), i.satuan)))}</td>`;
       if (!items.length) body += `<tr>${left}<td></td><td></td><td></td><td></td></tr>`;
-      items.forEach((n, k) => { body += `<tr class="${n.level === 'program' ? 'g g2' : n.level === 'kegiatan' ? 'g g3' : ''}">${k === 0 ? left : ''}<td>${esc((n.kode ? n.kode + ' ' : '') + nm(n))}</td><td>${L(n.inds.map((i) => i.nama))}</td><td class="c">${L(n.inds.map((i) => wu(annual(i, y), i.satuan)))}</td><td class="r">${fmt(paguN(n, y))}</td></tr>`; });
+      items.forEach((n, k) => { body += `<tr class="${n.level === 'program' ? 'g g2' : n.level === 'kegiatan' ? 'g g3' : ''}">${k === 0 ? left : ''}<td>${esc((n.kode ? n.kode + ' ' : '') + nm(n))}</td><td>${L(indsOf(n).map((i) => i.nama))}</td><td class="c">${L(indsOf(n).map((i) => wu(annual(i, y), i.satuan)))}</td><td class="r">${fmt(paguN(n, y))}</td></tr>`; });
     });
     const th = `<thead><tr><th colspan="3">Sasaran Strategis</th><th colspan="4">Program / Kegiatan / Sub Kegiatan</th></tr><tr><th>Uraian</th><th>Indikator Kinerja</th><th>Target</th><th>Uraian</th><th>Indikator Kinerja</th><th>Target</th><th>Alokasi ${y} (Rp)</th></tr></thead>`;
     return doc('RKT', ['RENCANA KINERJA TAHUNAN', inst(), 'TAHUN ' + y], th, body, auto, y);
@@ -329,13 +331,13 @@
   const leftRight = (jj) => (jj === '2' ? { left: ['tujuan'], right: ['sasaran'], lh: 'Tujuan', rh: 'Sasaran Strategis' } : { left: ['sasaran'], right: jj === '3' ? ['program', 'kegiatan'] : LV3, lh: 'Sasaran Strategis', rh: 'Program / Kegiatan / Sub Kegiatan' });
   function dRA(y, P, auto, ex) {
     const jj = ex.jj || '2', M = leftRight(jj); let body = '', no = 0;
-    const twc = (n) => TW.map((k) => `<td class="c">${L(n.inds.map((i) => tI(y, i, k)))}</td>`).join('');
+    const twc = (n) => TW.map((k) => `<td class="c">${L(indsOf(n).map((i) => tI(y, i, k)))}</td>`).join('');
     ordered(M.left).forEach((lf) => {
       const items = ordered(M.right).filter((n) => EP.path(n).includes(lf)); if (!items.length && jj !== '2') return; no++;
       const R = Math.max(1, items.length);
       const left = `<td rowspan="${R}" class="c">${no}.</td><td rowspan="${R}">${esc(nm(lf))}</td><td rowspan="${R}">${L(lf.inds.map((i) => i.nama))}</td>${TW.map((k) => `<td rowspan="${R}" class="c">${L(lf.inds.map((i) => tI(y, i, k)))}</td>`).join('')}<td rowspan="${R}" class="c">${L(lf.inds.map((i) => wu(annual(i, y), i.satuan)))}</td>`;
       if (!items.length) body += `<tr>${left}${'<td></td>'.repeat(11)}</tr>`;
-      items.forEach((n, k) => { const det = jj !== '4' || n.level === 'subkegiatan'; body += `<tr class="${n.level === 'program' ? 'g g2' : n.level === 'kegiatan' && jj === '4' ? 'g g3' : ''}">${k === 0 ? left : ''}<td>${esc((n.kode ? n.kode + ' ' : '') + nm(n))}</td><td>${det ? L(n.inds.map((i) => i.nama)) : ''}</td>${det ? twc(n) : '<td></td>'.repeat(4)}<td class="c">${det ? L(n.inds.map((i) => wu(annual(i, y), i.satuan))) : ''}</td><td class="r">${fmt(paguN(n, y))}</td><td>${esc(n.pj || '').replace(/\n/g, '<br>')}</td><td>${L(n.inds.map((i) => (rowI(y, i) || {}).ket || ''))}</td></tr>`; });
+      items.forEach((n, k) => { const det = jj !== '4' || n.level === 'subkegiatan'; body += `<tr class="${n.level === 'program' ? 'g g2' : n.level === 'kegiatan' && jj === '4' ? 'g g3' : ''}">${k === 0 ? left : ''}<td>${esc((n.kode ? n.kode + ' ' : '') + nm(n))}</td><td>${det ? L(indsOf(n).map((i) => i.nama)) : ''}</td>${det ? twc(n) : '<td></td>'.repeat(4)}<td class="c">${det ? L(indsOf(n).map((i) => wu(annual(i, y), i.satuan))) : ''}</td><td class="r">${fmt(paguN(n, y))}</td><td>${esc(n.pj || '').replace(/\n/g, '<br>')}</td><td>${L(indsOf(n).map((i) => (rowI(y, i) || {}).ket || ''))}</td></tr>`; });
     });
     const th = `<thead><tr><th rowspan="3">No</th><th colspan="7">${M.lh}</th><th colspan="10">${M.rh}</th></tr>
       <tr><th rowspan="2">Uraian</th><th rowspan="2">Indikator Kinerja</th><th colspan="4">Target Capaian</th><th rowspan="2">Kondisi s.d. Akhir Tahun</th><th rowspan="2">Uraian</th><th rowspan="2">Indikator Kinerja</th><th colspan="4">Target Capaian</th><th rowspan="2">Kondisi s.d. Akhir Tahun</th><th rowspan="2">Pagu Anggaran (Rp)</th><th rowspan="2">Penanggung Jawab</th><th rowspan="2">Ket.</th></tr>
@@ -357,17 +359,17 @@
   }
   // 6. Pengukuran Kinerja
   // uraian dengan data pengukuran (target atau realisasi tahun berkenaan)
-  const hasData = (n, y) => (n.inds || []).some((i) => { const t = (i.targets || {})[y]; if (t != null && String(t).trim() !== '') return true; return [1, 2, 3, 4].some((k) => { const r = rI(y, i, String(k)); return r != null && String(r).trim() !== ''; }); });
+  const hasData = (n, y) => indsOf(n).some((i) => { const t = (i.targets || {})[y]; if (t != null && String(t).trim() !== '') return true; return [1, 2, 3, 4].some((k) => { const r = rI(y, i, String(k)); return r != null && String(r).trim() !== ''; }); });
   function dUkur(y, P, auto, ex) {
     const jj = ex.jj || '2', tw = ex.tw || '4'; let no = 0;
-    const body = ordered(jjLv[jj]).filter((n) => n.inds.length && hasData(n, y)).map((n) => { no++; const R = n.inds.length; return n.inds.map((i, k) => { const c = capI(y, i, tw); return `<tr>${k === 0 ? `<td rowspan="${R}" class="c">${no}</td><td rowspan="${R}">${esc((n.kode ? n.kode + ' ' : '') + nm(n))}</td>` : ''}<td>${esc(i.nama)}</td><td class="c">${esc(i.satuan || '')}</td><td class="c">${esc(tgtAt(y, i, tw) || '')}</td><td class="c">${esc(realAt(y, i, tw))}</td><td class="c">${pct(c)}</td><td class="c">${kat(c)}</td></tr>`; }).join(''); }).join('');
+    const body = ordered(jjLv[jj]).filter((n) => indsOf(n).length && hasData(n, y)).map((n) => { no++; const R = indsOf(n).length; return indsOf(n).map((i, k) => { const c = capI(y, i, tw); return `<tr>${k === 0 ? `<td rowspan="${R}" class="c">${no}</td><td rowspan="${R}">${esc((n.kode ? n.kode + ' ' : '') + nm(n))}</td>` : ''}<td>${esc(i.nama)}</td><td class="c">${esc(i.satuan || '')}</td><td class="c">${esc(tgtAt(y, i, tw) || '')}</td><td class="c">${esc(realAt(y, i, tw))}</td><td class="c">${pct(c)}</td><td class="c">${kat(c)}</td></tr>`; }).join(''); }).join('');
     const th = `<thead><tr><th>No</th><th>${jj === '2' ? 'Sasaran Strategis' : 'Program / Kegiatan / Sub Kegiatan'}</th><th>Indikator Kinerja</th><th>Satuan</th><th>Target</th><th>Realisasi</th><th>Capaian (%)</th><th>Kategori</th></tr></thead>`;
     return doc('Pengukuran Kinerja', ['PENGUKURAN KINERJA ' + JJ[jj], inst().toUpperCase(), `TAHUN ${y} — S.D. ${TWL[tw]}`], th, body, auto, y, 'A4');
   }
   // 7. Tahap Capaian (per triwulan)
   function dTahap(y, P, auto, ex) {
     const jj = ex.jj || '2'; let no = 0;
-    const body = ordered(jjLv[jj]).filter((n) => n.inds.length && hasData(n, y)).map((n) => { no++; const R = n.inds.length; return n.inds.map((i, k) => `<tr>${k === 0 ? `<td rowspan="${R}" class="c">${no}</td><td rowspan="${R}">${esc((n.kode ? n.kode + ' ' : '') + nm(n))}</td>` : ''}<td>${esc(i.nama)}</td><td class="c">${esc(wu(annual(i, y), i.satuan))}</td>${TW.map((t) => `<td class="c">${esc(tI(y, i, t))}</td><td class="c">${esc(rI(y, i, t))}</td><td class="c">${rI(y, i, t) !== '' ? pct(capI(y, i, t)) : ''}</td>`).join('')}</tr>`).join(''); }).join('');
+    const body = ordered(jjLv[jj]).filter((n) => indsOf(n).length && hasData(n, y)).map((n) => { no++; const R = indsOf(n).length; return indsOf(n).map((i, k) => `<tr>${k === 0 ? `<td rowspan="${R}" class="c">${no}</td><td rowspan="${R}">${esc((n.kode ? n.kode + ' ' : '') + nm(n))}</td>` : ''}<td>${esc(i.nama)}</td><td class="c">${esc(wu(annual(i, y), i.satuan))}</td>${TW.map((t) => `<td class="c">${esc(tI(y, i, t))}</td><td class="c">${esc(rI(y, i, t))}</td><td class="c">${rI(y, i, t) !== '' ? pct(capI(y, i, t)) : ''}</td>`).join('')}</tr>`).join(''); }).join('');
     const th = `<thead><tr><th rowspan="2">No</th><th rowspan="2">Uraian</th><th rowspan="2">Indikator Kinerja</th><th rowspan="2">Target ${y}</th>${TW.map((k) => `<th colspan="3">${TWL[k]}</th>`).join('')}</tr><tr>${TW.map(() => '<th>T</th><th>R</th><th>%</th>').join('')}</tr></thead>`;
     return doc('Tahap Capaian', ['TAHAPAN CAPAIAN KINERJA PER TRIWULAN ' + JJ[jj], inst().toUpperCase(), 'TAHUN ' + y], th, body, auto, y);
   }
@@ -389,7 +391,7 @@
       if (!rows.length) return; no++;
       rows.forEach((r, k) => {
         const tw = TW.map((t) => { const pg = r.sb ? paguN(r.sb, y) : 0, T = r.sb ? pn(get(rowN(y, r.sb), 't', t)) : null, R = r.sb ? pn(get(rowN(y, r.sb), 'r', t)) : null; return `<td class="r">${fmt(T)}</td><td class="r">${fmt(R)}</td><td class="c">${pg && T != null ? pct((T / pg) * 100) : ''}</td><td class="c">${pg && R != null ? pct((R / pg) * 100) : ''}</td>`; }).join('');
-        body += `<tr>${k === 0 ? `<td rowspan="${rows.length}" class="c">${no}</td><td rowspan="${rows.length}">${esc(nm(s))}</td><td rowspan="${rows.length}">${L(s.inds.map((i) => i.nama))}</td><td rowspan="${rows.length}" class="c">${L(s.inds.map((i) => i.satuan || ''))}</td><td rowspan="${rows.length}" class="c">${L(s.inds.map((i) => annual(i, y) || ''))}</td>` : ''}${r.first ? `<td rowspan="${r.n}">${esc(nm(r.p))}</td><td rowspan="${r.n}" class="r">${fmt(paguN(r.p, y))}</td>` : ''}<td>${r.sb ? esc(nm(r.sb)) : ''}</td><td class="r">${r.sb ? fmt(paguN(r.sb, y)) : ''}</td>${tw}</tr>`;
+        body += `<tr>${k === 0 ? `<td rowspan="${rows.length}" class="c">${no}</td><td rowspan="${rows.length}">${esc(nm(s))}</td><td rowspan="${rows.length}">${L(indsOf(s).map((i) => i.nama))}</td><td rowspan="${rows.length}" class="c">${L(indsOf(s).map((i) => i.satuan || ''))}</td><td rowspan="${rows.length}" class="c">${L(indsOf(s).map((i) => annual(i, y) || ''))}</td>` : ''}${r.first ? `<td rowspan="${r.n}">${esc(nm(r.p))}</td><td rowspan="${r.n}" class="r">${fmt(paguN(r.p, y))}</td>` : ''}<td>${r.sb ? esc(nm(r.sb)) : ''}</td><td class="r">${r.sb ? fmt(paguN(r.sb, y)) : ''}</td>${tw}</tr>`;
       });
     });
     const th = `<thead><tr><th rowspan="3">No</th><th rowspan="3">Sasaran Strategis</th><th rowspan="3">Indikator Kinerja</th><th rowspan="3">Satuan</th><th rowspan="3">Target</th><th rowspan="3">Program</th><th rowspan="3">Anggaran</th><th rowspan="3">Sub Kegiatan</th><th rowspan="3">Anggaran</th>${TW.map((k) => `<th colspan="4">Triwulan ${k}</th>`).join('')}</tr>
@@ -403,7 +405,7 @@
     const body = ik.any ? ik.flatMap((t) => t.sas).map((x) => { no++; const R = Math.max(1, x.inds.length);
       const subIds = new Set(x.inds.flatMap((i) => i.sub_ids.map(Number))), all = x.inds.some((i) => i.sub_all), sb = EP.flat((n) => n.level === 'subkegiatan' && (all || subIds.has(n.id)));
       const pg = sb.reduce((a, n) => a + paguN(n, y), 0), rl = sb.reduce((a, n) => a + (relN(n, y, tw) || 0), 0);
-      return x.inds.map((i, k) => `<tr>${k === 0 ? `<td rowspan="${R}" class="c">${no}</td><td rowspan="${R}">${esc(x.text)}</td>` : ''}<td>${esc(i.nama)}</td><td class="c">${esc(i.satuan)}</td><td class="c">${nv(i.target)}</td><td class="c">${nv(i.realisasi)}</td><td class="c">${pct(i.capaian)}</td><td class="c">${kat(i.capaian)}</td>${k === 0 ? `<td rowspan="${R}" class="r">${fmt(pg)}</td><td rowspan="${R}" class="r">${fmt(rl)}</td><td rowspan="${R}" class="c">${pct(pg ? (rl / pg) * 100 : null)}</td>` : ''}</tr>`).join(''); }).join('') : ordered(['sasaran']).map((s) => { no++; const ii = s.inds.length ? s.inds : [null], R = ii.length, progs = ordered(['program']).filter((p) => EP.path(p).includes(s)); const pg = progs.reduce((a, p) => a + paguN(p, y), 0), rl = progs.reduce((a, p) => a + (relN(p, y, tw) || 0), 0);
+      return x.inds.map((i, k) => `<tr>${k === 0 ? `<td rowspan="${R}" class="c">${no}</td><td rowspan="${R}">${esc(x.text)}</td>` : ''}<td>${esc(i.nama)}</td><td class="c">${esc(i.satuan)}</td><td class="c">${nv(i.target)}</td><td class="c">${nv(i.realisasi)}</td><td class="c">${pct(i.capaian)}</td><td class="c">${kat(i.capaian)}</td>${k === 0 ? `<td rowspan="${R}" class="r">${fmt(pg)}</td><td rowspan="${R}" class="r">${fmt(rl)}</td><td rowspan="${R}" class="c">${pct(pg ? (rl / pg) * 100 : null)}</td>` : ''}</tr>`).join(''); }).join('') : ordered(['sasaran']).map((s) => { no++; const ii = indsOf(s).length ? indsOf(s) : [null], R = ii.length, progs = ordered(['program']).filter((p) => EP.path(p).includes(s)); const pg = progs.reduce((a, p) => a + paguN(p, y), 0), rl = progs.reduce((a, p) => a + (relN(p, y, tw) || 0), 0);
       return ii.map((i, k) => { const c = i ? capI(y, i, tw) : null; return `<tr>${k === 0 ? `<td rowspan="${R}" class="c">${no}</td><td rowspan="${R}">${esc(nm(s))}</td>` : ''}<td>${i ? esc(i.nama) : ''}</td><td class="c">${i ? esc(i.satuan || '') : ''}</td><td class="c">${i ? esc(tgtAt(y, i, tw) || '') : ''}</td><td class="c">${i ? esc(realAt(y, i, tw)) : ''}</td><td class="c">${pct(c)}</td><td class="c">${kat(c)}</td>${k === 0 ? `<td rowspan="${R}" class="r">${fmt(pg)}</td><td rowspan="${R}" class="r">${fmt(rl)}</td><td rowspan="${R}" class="c">${pg ? pct((rl / pg) * 100) : ''}</td>` : ''}</tr>`; }).join(''); }).join('');
     const th = `<thead><tr><th rowspan="2">No</th><th rowspan="2">Sasaran Strategis</th><th rowspan="2">Indikator Kinerja</th><th rowspan="2">Satuan</th><th colspan="4">Kinerja</th><th colspan="3">Anggaran Program Pendukung</th></tr><tr><th>Target</th><th>Realisasi</th><th>Capaian (%)</th><th>Kategori</th><th>Pagu (Rp)</th><th>Realisasi (Rp)</th><th>Serapan (%)</th></tr></thead>`;
     return doc('Capaian Sasaran', ['CAPAIAN SASARAN STRATEGIS', inst().toUpperCase(), `TAHUN ${y} — S.D. ${TWL[tw]}`], th, body, auto, y);
@@ -423,7 +425,7 @@
     let body = '';
     [...grp.entries()].forEach(([pj, list]) => {
       body += `<tr class="g g2"><td colspan="9">${esc(pj)}</td></tr>`;
-      list.forEach((n) => { const ii = n.inds.length ? n.inds : [null], R = ii.length; ii.forEach((i, k) => { const c = i ? capI(y, i, tw) : null; body += `<tr>${k === 0 ? `<td rowspan="${R}">${esc((n.kode ? n.kode + ' ' : '') + nm(n))}</td>` : ''}<td>${i ? esc(i.nama) : ''}</td><td class="c">${i ? esc(wu(tgtAt(y, i, tw), i.satuan)) : ''}</td><td class="c">${i ? esc(realAt(y, i, tw)) : ''}</td><td class="c">${pct(c)}</td><td class="c">${kat(c)}</td>${k === 0 ? `<td rowspan="${R}" class="r">${fmt(paguN(n, y))}</td><td rowspan="${R}" class="r">${fmt(relN(n, y, tw))}</td><td rowspan="${R}" class="c">${pct(serap(n, y, tw))}</td>` : ''}</tr>`; }); });
+      list.forEach((n) => { const ii = indsOf(n).length ? indsOf(n) : [null], R = ii.length; ii.forEach((i, k) => { const c = i ? capI(y, i, tw) : null; body += `<tr>${k === 0 ? `<td rowspan="${R}">${esc((n.kode ? n.kode + ' ' : '') + nm(n))}</td>` : ''}<td>${i ? esc(i.nama) : ''}</td><td class="c">${i ? esc(wu(tgtAt(y, i, tw), i.satuan)) : ''}</td><td class="c">${i ? esc(realAt(y, i, tw)) : ''}</td><td class="c">${pct(c)}</td><td class="c">${kat(c)}</td>${k === 0 ? `<td rowspan="${R}" class="r">${fmt(paguN(n, y))}</td><td rowspan="${R}" class="r">${fmt(relN(n, y, tw))}</td><td rowspan="${R}" class="c">${pct(serap(n, y, tw))}</td>` : ''}</tr>`; }); });
     });
     const th = '<thead><tr><th>Uraian</th><th>Indikator Kinerja</th><th>Target</th><th>Realisasi</th><th>Capaian (%)</th><th>Kategori</th><th>Pagu (Rp)</th><th>Realisasi (Rp)</th><th>Serapan (%)</th></tr></thead>';
     return doc('Laporan Es.', ['LAPORAN KINERJA ' + JJ[jj] + ' PER PENANGGUNG JAWAB', inst().toUpperCase(), `TAHUN ${y} — S.D. ${TWL[tw]}`], th, body, auto, y);
@@ -432,7 +434,7 @@
   function dRekap(y, P, auto, ex) {
     const tw = ex.tw || '4';
     const body = ['tujuan', 'sasaran', 'program', 'kegiatan', 'subkegiatan'].map((lv) => {
-      const nodes = ordered([lv]), inds = nodes.flatMap((n) => n.inds), caps = inds.map((i) => (realAt(y, i, tw) !== '' ? capI(y, i, tw) : null)).filter((c) => c != null);
+      const nodes = ordered([lv]), inds = nodes.flatMap((n) => indsOf(n)), caps = inds.map((i) => (realAt(y, i, tw) !== '' ? capI(y, i, tw) : null)).filter((c) => c != null);
       const a = avg(caps), ok = caps.filter((c) => c >= 100).length;
       const pg = lv === 'program' ? nodes.reduce((s, n) => s + paguN(n, y), 0) : 0;
       const rl = lv === 'program' ? nodes.reduce((s, n) => s + (relN(n, y, tw) || 0), 0) : 0;
