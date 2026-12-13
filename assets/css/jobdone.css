@@ -189,3 +189,8 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 #view .ipr-tbl td.ipr-c2{min-width:260px;max-width:260px!important}
 #view .ipr-tbl th:nth-child(3),#view .ipr-tbl tr:not(.ipr-anggaran) td:nth-child(3){min-width:280px}
 #view .ipr-tbl th:nth-child(4),#view .ipr-tbl tr:not(.ipr-anggaran) td:nth-child(4){min-width:90px}
+/* koreksi 2: kolom Kode dan angka tidak boleh menyempit di bawah isinya */
+#view .ipr-tbl th,#view .ipr-tbl td{overflow-wrap:break-word!important}
+#view .ipr-tbl td.ipr-c1,#view .ipr-tbl th.ipr-c1{min-width:140px!important;max-width:none!important;white-space:nowrap!important}
+#view .ipr-tbl td.num,#view .ipr-tbl th.num{min-width:118px!important;white-space:nowrap!important}
+#view .ipr-tbl td.num .input{min-width:100px!important}
