@@ -325,8 +325,7 @@ html:has(.ipr-wrap),body:has(.ipr-wrap){overflow:hidden!important}
 /* Input Renja: area teks lokasi/sumber dana wajib membungkus di dalam sel */
 #view table#ipj-tbl.ipr-fit td:has(>textarea.ipr-txt){padding:2px 4px!important;overflow:hidden}
 #view table#ipj-tbl.ipr-fit textarea.ipr-txt{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:break-word!important;text-overflow:clip!important;height:auto;min-height:48px}
-/* Input Renstra/Renja: sel yang sedang diisi disorot #dbeafe (termasuk baris anggaran) */
-#view table.ipr-tbl tbody td:focus-within,#view table.ipr-tbl tbody tr.ipr-anggaran td:focus-within{background:#dbeafe!important}
+/* sorotan biru sel yang sedang diisi dihapus */
 /* Input Renja: hanya sub kegiatan; kolom aksi hapus + dialog pilih sub kegiatan */
 #view table#ipj-tbl.ipr-fit thead th:nth-child(n+5):nth-last-child(n+4){width:10%!important}
 #view table#ipj-tbl.ipr-fit thead th:nth-last-child(3){width:8%!important}
