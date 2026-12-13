@@ -62,3 +62,6 @@ table thead th{color:#3B4A68;font-weight:700}
 .nav-sub{top:38px!important}
 /* teks "e-planner": gradien hijau → kuning → oranye (senada logo) */
 .side .brand-txt,.lg2-brand span{background:linear-gradient(90deg,#2BAA7A 0%,#9BC23A 35%,#FFC21A 65%,#F78B2D 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important;font-weight:800!important}
+/* toolbar Matrik (Program/cari/Ekspor/Cetak): font 12px */
+#re-main .md-filter .md-btn,#re-main .md-filter .md-in,#re-main .md-filter input,#re-main .md-filter select{font-size:12px!important}
+#re-main .md-filter .md-btn svg{width:14px;height:14px}
