@@ -331,7 +331,7 @@ const lines = (d, more, own, kind) => {
       view.classList.add('re-open'); panel.style.display = '';
       const dh = view.querySelector('#re-dh'), db = view.querySelector('#re-db'), ft = view.querySelector('#re-ft'); ft.innerHTML = '';
       const kid = CHILD[n.level];
-      dh.innerHTML = `<h3 style="font-size:16px;font-weight:700;color:${C[n.level]};margin:0">${L[n.level]}</h3><div class="spacer"></div><button class="btn sm re-bt green" id="re-px">← Kembali ke daftar</button><span id="re-acts" style="display:flex;gap:8px;align-items:center"></span>`;
+      dh.innerHTML = `<div class="spacer"></div><button class="btn sm re-bt green" id="re-px">← Kembali ke daftar</button><span id="re-acts" style="display:flex;gap:8px;align-items:center"></span>`;
       const delFn = async () => {
         const desc = EP.flat().filter((x) => EP.path(x).includes(n)).length - 1;
         if (!confirm(`Hapus "${nameOf(n)}"${desc ? ` beserta ${desc} turunannya` : ''}? Tindakan ini tidak dapat dibatalkan.`)) return;
