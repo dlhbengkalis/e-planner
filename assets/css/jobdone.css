@@ -70,3 +70,6 @@ table thead th{color:#3B4A68;font-weight:700}
 .toolbar select.input{max-width:100%}
 /* form node: kolom Kode–Nomenklatur & Urutan Tampil sama tinggi */
 #f-knsel,#f-urut,#f-kode,#f-nom{height:42px!important;box-sizing:border-box!important;padding-top:0!important;padding-bottom:0!important}
+/* editor indikator: Satuan & Jenis lebih kecil, Formula lebih besar; semua kolom sama tinggi */
+.ind-edit .grid3{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr)!important}
+.ind-edit .grid3 .input{height:42px!important;box-sizing:border-box!important;padding-top:0!important;padding-bottom:0!important}
