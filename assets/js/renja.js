@@ -29,7 +29,7 @@
     EP.state.settings[k] = v;
   };
   // node (atau salah satu turunannya) termasuk daftar Renja
-  EP.renjaIn = (n, y, sel) => { sel = sel || EP.renjaSel(y); return n.level === 'subkegiatan' ? sel.has(n.id) : n.children.some((c) => SCOPE.includes(c.level) && EP.renjaIn(c, y, sel)); };
+  EP.renjaIn = (n, y, sel) => { sel = sel || EP.renjaSel(y); return n.level === 'subkegiatan' ? sel.has(n.id) && (EP.renjaEff(n, baseY(y)) > 0 || EP.renjaEff(n, baseY(y) + 'P') > 0) : n.children.some((c) => SCOPE.includes(c.level) && EP.renjaIn(c, y, sel)); };
   // pagu Renja efektif khusus tampilan Renja: sub kegiatan yang tidak dipilih tidak dihitung
   EP.renjaEffS = (n, y, sel) => { sel = sel || EP.renjaSel(EP.state.year); if (n.level === 'subkegiatan') return sel.has(n.id) ? EP.renjaEff(n, y) : 0; if (EP.isLeaf(n)) return 0; return n.children.filter((c) => SCOPE.includes(c.level)).reduce((a, c) => a + EP.renjaEffS(c, y, sel), 0); };
   EP.renjaFallback = (n, y) => { y = String(y); return /P$/.test(y) ? EP.renjaVal(n, y) == null && EP.renjaFallback(n, y.slice(0, -1)) : EP.isLeaf(n) && EP.renjaVal(n, y) == null && !!(+(n.pagu && n.pagu[y])); };
