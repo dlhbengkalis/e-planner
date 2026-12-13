@@ -132,3 +132,4 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 .ind-edit .grid3.ind-row1>.ind-jn{gap:3px!important}
 .ind-edit .grid3.ind-row1{gap:8px!important}
 #view .ind-edit .grid3.ind-row1>.field .input,#view .ind-edit .grid3.ind-row1>.field select{font-size:14px!important}
+.ind-edit .grid3.ind-row1>.ind-jn{gap:0!important}
