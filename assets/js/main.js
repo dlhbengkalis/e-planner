@@ -229,6 +229,19 @@
   }));
   $('#side .brand').style.cursor = 'pointer';
   $('#side .brand').title = 'Dashboard';
+  // pencarian menu di header: ketik nama menu lalu Enter/Cari
+  (() => {
+    const f = $('#top-find'); if (!f) return; const dl = $('#top-ql');
+    const fill = () => { dl.innerHTML = ROUTES.filter((r) => EP.views[r.path] && (!r.admin || EP.can('admin'))).map((r) => `<option value="${EP.esc(r.label)}">`).join(''); };
+    f.addEventListener('focusin', fill);
+    f.addEventListener('submit', (e) => {
+      e.preventDefault(); const q = String($('#top-q').value || '').trim().toLowerCase(); if (!q) return;
+      const L = ROUTES.filter((r) => EP.views[r.path] && (!r.admin || EP.can('admin')));
+      const r = L.find((x) => x.label.toLowerCase() === q) || L.find((x) => x.label.toLowerCase().startsWith(q)) || L.find((x) => x.label.toLowerCase().includes(q));
+      if (!r) return EP.toast('Menu "' + $('#top-q').value + '" tidak ditemukan.', true);
+      $('#top-q').value = ''; $('#top-q').blur(); navReset(); location.hash = '#/' + r.path;
+    });
+  })();
   $('#side .brand').addEventListener('click', () => { navReset(); if (location.hash === '#/dashboard') route(); else location.hash = '#/dashboard'; });
   const akunMenu = $('#akun-menu');
   $('#nav-bottom').addEventListener('click', (e) => {
