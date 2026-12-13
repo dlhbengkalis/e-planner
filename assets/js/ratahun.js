@@ -20,6 +20,8 @@
   };
   const pkTitle = (p) => { const g = peg(p.p1_pegawai_id); const nm = g ? g.jabatan || g.nama : p.p1_jabatan || p.p1_nama || 'PK #' + p.id; return (p.lampiran === 'kegiatan' ? 'Es. III' : 'Es. IV/JF') + ' · ' + nm; };
   const nameOf = (n) => (EP.hasNomenklatur(n.level) ? n.nomenklatur || n.kinerja || '' : n.kinerja || '');
+  // indikator node: nama/satuan/target dari Master bila sudah diimpor (kunci tetap ID indikator Cascading, data lama tetap cocok)
+  const indsOf = (n) => n.inds.map((i) => { const m = EP.pkIndRow && EP.pkIndRow(i.id); return m ? Object.assign({}, i, { nama: m.indikator, satuan: m.satuan, targets: m.target || {} }) : i; });
   const rowsOf = (nodeId, indId) => V.rows.filter((r) => r.node_id === nodeId && String(r.ind_id == null ? '' : r.ind_id) === String(indId == null ? '' : indId)).sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id - b.id);
   const filled = (r) => MON.filter((_, i) => String((r.target || {})['b' + (i + 1)] ?? '').trim() !== '').length;
 
@@ -49,7 +51,7 @@
       const g = peg(pk.p1_pegawai_id), nm = g ? g.nama : pk.p1_nama || '', jb = g ? g.jabatan : pk.p1_jabatan || '';
       let no = 0, body = '';
       subsOf(pk, y).forEach((n) => {
-        const groups = (n.inds.length ? n.inds : [null]).map((i) => ({ i, ras: rowsOf(n.id, i ? i.id : null) }));
+        const groups = (indsOf(n).length ? indsOf(n) : [null]).map((i) => ({ i, ras: rowsOf(n.id, i ? i.id : null) }));
         const total = groups.reduce((a, gr) => a + Math.max(1, gr.ras.length), 0);
         let firstSub = true;
         groups.forEach((gr) => {
@@ -149,8 +151,8 @@
     const subs = subsOf(pk, y), ctxOf = (n, ind) => ({ pk, n, ind, y, after: async () => { await load(String(y)); EP.route(); } });
     const btn = (a, attrs, ic, t, cls) => `<button class="sp-ab${cls ? ' ' + cls : ''}" data-a="${a}" ${attrs} title="${t}">${EP.icon(ic)}</button>`;
     const blocks = subs.map((n) => {
-      const groups = n.inds.length ? n.inds.map((i) => ({ i, ras: rowsOf(n.id, i.id) })) : [{ i: null, ras: rowsOf(n.id, null) }];
-      const known = new Set(n.inds.map((i) => String(i.id))), orphan = V.rows.filter((r) => r.node_id === n.id && r.ind_id != null && !known.has(String(r.ind_id)));
+      const groups = indsOf(n).length ? indsOf(n).map((i) => ({ i, ras: rowsOf(n.id, i.id) })) : [{ i: null, ras: rowsOf(n.id, null) }];
+      const known = new Set(indsOf(n).map((i) => String(i.id))), orphan = V.rows.filter((r) => r.node_id === n.id && r.ind_id != null && !known.has(String(r.ind_id)));
       if (orphan.length) groups.push({ i: { id: 'x', nama: '(indikator tidak lagi ada di Cascading)', _o: orphan }, ras: orphan });
       return `<div class="card" style="margin-bottom:12px"><div class="card-h"><h3 style="font-size:14px">${esc(nameOf(n))} <span class="muted" style="font-weight:400">${esc(n.kode || '')}</span></h3></div><div class="card-b">${groups.map((g) => `
         <div style="margin-bottom:12px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:13px">${g.i ? esc(g.i.nama) : 'Tanpa indikator'}</b>${g.i && g.i.satuan ? `<span class="muted" style="font-size:12px">${esc(g.i.satuan)}${(g.i.targets || {})[y] != null ? ' · target ' + esc(y) + ': ' + esc((g.i.targets || {})[y]) : ''}</span>` : ''}<span style="flex:1"></span>${ed && !g.i?._o ? `<button class="btn sm" data-a="add-m" data-n="${n.id}" data-i="${g.i ? g.i.id : ''}">Dari Master</button><button class="btn sm" data-a="add-x" data-n="${n.id}" data-i="${g.i ? g.i.id : ''}">+ Manual</button>` : ''}</div>
@@ -169,10 +171,10 @@
     };
     view.onclick = (e) => {
       const b = e.target.closest('[data-a]'); if (!b) return;
-      const n = EP.model.byId.get(+b.dataset.n), ind = n && b.dataset.i !== '' && b.dataset.i != null ? n.inds.find((i) => String(i.id) === b.dataset.i) : null;
+      const n = EP.model.byId.get(+b.dataset.n), ind = n && b.dataset.i !== '' && b.dataset.i != null ? indsOf(n).find((i) => String(i.id) === b.dataset.i) : null;
       if (b.dataset.a === 'add-m') pickMaster(ctxOf(n, ind));
       else if (b.dataset.a === 'add-x') { const c = ctxOf(n, ind); editRow(c, { pj_id: pk.p1_pegawai_id || null, urutan: Math.max(0, ...rowsOf(n.id, ind ? ind.id : null).map((r) => r.urutan || 0)) + 1 }); }
-      else if (b.dataset.a === 'ed') { const r = V.rows.find((x) => x.id === +b.dataset.id); if (!r) return; const nn = EP.model.byId.get(r.node_id); if (!nn) return; const ii = r.ind_id != null ? nn.inds.find((i) => String(i.id) === String(r.ind_id)) || null : null; editRow(ctxOf(nn, ii), r); }
+      else if (b.dataset.a === 'ed') { const r = V.rows.find((x) => x.id === +b.dataset.id); if (!r) return; const nn = EP.model.byId.get(r.node_id); if (!nn) return; const ii = r.ind_id != null ? indsOf(nn).find((i) => String(i.id) === String(r.ind_id)) || null : null; editRow(ctxOf(nn, ii), r); }
     };
   };
 })();

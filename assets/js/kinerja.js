@@ -503,6 +503,7 @@
   };
   EP.kinerjaReady = () => K.ok;
   // indikator Eselon III/IV sebuah node dari Master (hasil impor); null bila belum ada di Master → pemanggil memakai Cascading
+  EP.pkIndRow = (indId) => (K.pkRows || []).find((x) => +x.ind_id === +indId) || null; // baris Master untuk indikator Cascading tertentu
   EP.pkIndOf = (n) => { const r = (K.pkRows || []).filter((x) => +x.node_id === n.id).sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id - b.id); return r.length ? r.map((x) => ({ nama: x.indikator, satuan: x.satuan, targets: x.target || {}, polaritas: x.polaritas })) : null; };
   // Master IKU untuk dokumen lain (PK, Renstra, RKT, Capaian Sasaran): tujuan → sasaran → indikator
   // IKU periode terbaru (berlaku_dari paling akhir), dipakai seluruh dokumen Data SAKIP
