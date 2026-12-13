@@ -60,3 +60,5 @@ table thead th{color:#3B4A68;font-weight:700}
 .nav-gh,#nav>a,#nav-bottom>a{height:32px!important;border-radius:6px!important}
 .nav-gh:hover,#nav>a:hover,.nav-grp.drop>.nav-gh,.nav-grp:has(a.active)>.nav-gh,#nav>a.active,.nav-sub a:hover,.nav-sub a.active{background:#5EBE92!important;color:#fff!important}
 .nav-sub{top:38px!important}
+/* teks "e-planner": gradien hijau → kuning → oranye (senada logo) */
+.side .brand-txt,.lg2-brand span{background:linear-gradient(90deg,#2BAA7A 0%,#9BC23A 35%,#FFC21A 65%,#F78B2D 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important;font-weight:800!important}
