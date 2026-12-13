@@ -652,6 +652,6 @@
     draw(); drawPanel();
   };
   };
-  make({ route: 'rka', label: 'RKA', sub: C.sub, rek: C.rek, item: C.item, key: 'rka_periode', main: true });
+  make({ route: 'rka', label: 'RKA', sub: 'ep_rka_sub', rek: 'ep_rka_rek', item: 'ep_rka_item', key: 'rka_periode', main: true });
   make({ route: 'dpa', label: 'DPA', sub: 'ep_dpa_sub', rek: 'ep_dpa_rek', item: 'ep_dpa_item', key: 'dpa_periode', main: false });
 })();
