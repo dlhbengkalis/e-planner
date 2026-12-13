@@ -175,3 +175,4 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 .ipr-tbl td.ipr-acc{padding:5px 8px!important}
 .ipr-tbl tr.ipr-anggaran td{border-bottom:2px solid #B9C4DA!important}
 .ipr-tbl td.num{vertical-align:middle}
+.ipr-tbl td.ipr-c2,.ipr-tbl td.ipr-c1{text-align:left!important;padding-left:8px!important}

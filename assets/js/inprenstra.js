@@ -61,7 +61,7 @@
         for (let k = 0; k < L; k++) {
           const i = inds[k];
           out += `<tr class="${cls}" data-nid="${n.id}"${i ? ` data-iid="${i.id}"` : ''}>`
-            + (k === 0 ? `<td rowspan="${L + 1}" class="ipr-c1 ipr-kode">${esc(n.kode || '')}</td><td rowspan="${L + 1}" class="ipr-c2" style="padding-left:${10 + depth * 14}px">${esc(n.nomenklatur || EP.title(n))}</td>` : '')
+            + (k === 0 ? `<td rowspan="${L + 1}" class="ipr-c1 ipr-kode">${esc(n.kode || '')}</td><td rowspan="${L + 1}" class="ipr-c2" >${esc(n.nomenklatur || EP.title(n))}</td>` : '')
             + (i
               ? `<td>${esc(i.nama)}</td><td>${esc(i.satuan || '')}</td><td class="num"><input class="input mono num-r" data-b="1" value="${esc(i.baseline || '')}"${ed ? '' : ' readonly'}></td>${years.map((y) => `<td class="num"><input class="input mono num-r" data-t="${y}" value="${esc((i.targets && i.targets[y]) || '')}"${ed ? '' : ' readonly'}></td>`).join('')}<td class="num ipr-acc" data-itot="1">${esc(totT(i, years.map((y) => i.targets && i.targets[y])))}</td>`
               : `<td class="muted" colspan="${years.length + 4}" style="font-style:italic">Belum ada indikator (tambahkan di Master → Nomenklatur)</td>`)

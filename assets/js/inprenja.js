@@ -63,7 +63,7 @@
         for (let k = 0; k < L; k++) {
           const i = inds[k];
           out += `<tr class="ipr-${n.level}">`
-            + (k === 0 ? `<td rowspan="${L}" class="ipr-c1 ipr-kode">${esc(n.kode || '')}</td><td rowspan="${L}" class="ipr-c2" style="padding-left:${10 + depth * 14}px">${esc(n.nomenklatur || EP.title(n))}</td>` : '')
+            + (k === 0 ? `<td rowspan="${L}" class="ipr-c1 ipr-kode">${esc(n.kode || '')}</td><td rowspan="${L}" class="ipr-c2" >${esc(n.nomenklatur || EP.title(n))}</td>` : '')
             + (i ? `<td>${esc(i.nama)}</td><td>${esc(i.satuan || '')}</td><td class="num">${esc(val(n, i, y))}</td>${y2 ? `<td class="num">${esc(val(n, i, y2))}</td>` : ''}`
               : `<td class="muted" colspan="${y2 ? 4 : 3}" style="font-style:italic">Belum ada indikator</td>`)
             + (k === 0 ? acuan + pc + txt : '') + '</tr>';
