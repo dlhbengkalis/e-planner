@@ -69,7 +69,7 @@
 
   /* ---------- Rencana Aksi: baris uraian + volume + satuan (form Renstra/Renja & jendela Rencana Aksi) ---------- */
   EP.raEditor = function (box, sub, ed, after) {
-    const menuK = EP.state.route === 'renja' ? 'renja' : 'renstra'; // checklist Master Rencana Aksi
+    const menuK = EP.state.route === 'renja' ? 'renja' : EP.state.route === 'pk' ? 'pk' : 'renstra'; // checklist Master Rencana Aksi
     const ras = () => { const c = EP.model.byId.get(sub.id); return c ? c.children.filter((x) => x.level === 'rencana_aksi' && (!EP.raOn || EP.raOn(x, menuK))) : []; };
     const vfmt = (v) => (v == null || v === '' ? '' : Number(v).toLocaleString('id-ID', { maximumFractionDigits: 4 }));
     const ro = ed ? '' : ' readonly';

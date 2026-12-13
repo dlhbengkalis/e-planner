@@ -210,6 +210,7 @@
           <div id="k-subs"><div class="sec-title" style="margin-top:8px" id="k-subt">Sub Kegiatan yang menjadi Tanggung Jawab:</div>
             <div id="k-sl"></div>
             <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><select class="input" id="k-sa" style="flex:1"></select><button type="button" class="btn sm primary" id="k-sb">${EP.icon('plus')} Tambah</button></div></div>
+          <div id="k-ra"></div>
           <div id="k-acc"></div><div class="err" id="k-e" style="margin-top:10px"></div>`,
         foot: `${pk ? `<button class="btn danger-solid" id="k-del">${EP.icon('trash')} Hapus</button>` : ''}<span style="flex:1"></span><button class="btn" data-close>Batal</button><button class="btn primary" id="k-ok">Simpan</button>`,
         onMount: (m) => {
@@ -245,11 +246,25 @@
             return `<div class="sec-title" style="margin-top:10px">Akumulasi anggaran bawahan langsung (dari DPA ${esc(y)}):</div><table class="tbl" style="width:100%;font-size:12.5px"><tbody><tr><td>Sub kegiatan langsung PK ini (${sel.length})</td><td style="text-align:right">${rpn(own)}</td></tr>${rowsK.map((r) => `<tr><td>${esc(r.j)} (${r.n} sub kegiatan)</td><td style="text-align:right">${rpn(r.a)}</td></tr>`).join('')}<tr><td><b>Total akumulasi</b></td><td style="text-align:right"><b>${rpn(tot)}</b></td></tr></tbody></table>${EP.dpaHas(yk2) ? '' : '<div class="muted" style="font-size:12px">DPA belum ada, sehingga nilainya Rp 0.</div>'}`;
           };
           const drawAcc = () => { $('#k-acc').innerHTML = acc(); };
-          drawSubs(); drawAcc();
-          $('#k-sb').onclick = () => { const v = +$('#k-sa').value; if (!v) return; sel.push(v); if (!pjOrig.has(v)) { const n1 = EP.model.byId.get(v); const pv = String((n1 && n1.pj) || ''); pjMap.set(v, pv); pjOrig.set(v, pv); } drawSubs(); drawAcc(); };
+          // Rencana Aksi tiap sub kegiatan yang ditetapkan (disimpan langsung, tidak menunggu tombol Simpan PK)
+          const raBoxes = new Map();
+          const drawRA = () => {
+            const host = $('#k-ra'), subs = sel.filter((id) => { const n9 = EP.model.byId.get(id); return n9 && n9.level === 'subkegiatan'; });
+            [...raBoxes.keys()].forEach((id) => { if (!subs.includes(id)) { raBoxes.get(id).remove(); raBoxes.delete(id); } });
+            subs.forEach((id) => {
+              if (raBoxes.has(id)) return;
+              const n9 = EP.model.byId.get(id), w = document.createElement('div'); w.style.marginTop = '14px';
+              w.innerHTML = `<div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:4px">Rencana Aksi : ${esc(nameOf(n9))}</div><div data-rabox></div>`;
+              host.appendChild(w); raBoxes.set(id, w);
+              EP.raEditor(w.querySelector('[data-rabox]'), n9, true, () => EP.load());
+              const h = w.querySelector('.ra-sec-h'); if (h) h.style.display = 'none';
+            });
+          };
+          drawSubs(); drawAcc(); drawRA();
+          $('#k-sb').onclick = () => { const v = +$('#k-sa').value; if (!v) return; sel.push(v); if (!pjOrig.has(v)) { const n1 = EP.model.byId.get(v); const pv = String((n1 && n1.pj) || ''); pjMap.set(v, pv); pjOrig.set(v, pv); } drawSubs(); drawAcc(); drawRA(); };
           $('#k-sl').addEventListener('change', (e) => { const el = e.target.closest('[data-pj]'); if (!el) return; const id = +el.dataset.pj; const rest = String(pjOrig.get(id) || '').split(/\r?\n/).slice(1).map((x) => x.trim()).filter(Boolean); pjMap.set(id, [el.value].concat(rest).filter(Boolean).join('\n')); });
-          $('#k-sl').addEventListener('click', (e) => { const b = e.target.closest('[data-sr]'); if (!b) return; sel.splice(sel.indexOf(+b.dataset.sr), 1); drawSubs(); drawAcc(); });
-          $('#k-at').onchange = sync; $('#k-lp').onchange = () => { sync(); drawSubs(); drawAcc(); }; $('#k-q2').onchange = sync; sync();
+          $('#k-sl').addEventListener('click', (e) => { const b = e.target.closest('[data-sr]'); if (!b) return; sel.splice(sel.indexOf(+b.dataset.sr), 1); drawSubs(); drawAcc(); drawRA(); });
+          $('#k-at').onchange = sync; $('#k-lp').onchange = () => { sync(); drawSubs(); drawAcc(); drawRA(); }; $('#k-q2').onchange = sync; sync();
           // daftar pilihan menampilkan nama — jabatan; kolom yang terpilih hanya menampilkan nama
           ['#k-p1', '#k-at', '#k-q2'].forEach((sl) => {
             const el = $(sl); if (!el) return;
