@@ -56,3 +56,7 @@ table thead th{color:#3B4A68;font-weight:700}
 .top{padding:6px 28px 0!important;gap:8px!important;min-height:0!important}
 .top:not(:has(.top-actions > *)){padding:0!important}
 .content{padding-top:10px!important}
+/* blok menu navigasi atas: setinggi tombol "Tambah" (32px), sorotan kembali hijau */
+.nav-gh,#nav>a,#nav-bottom>a{height:32px!important;border-radius:6px!important}
+.nav-gh:hover,#nav>a:hover,.nav-grp.drop>.nav-gh,.nav-grp:has(a.active)>.nav-gh,#nav>a.active,.nav-sub a:hover,.nav-sub a.active{background:#5EBE92!important;color:#fff!important}
+.nav-sub{top:38px!important}
