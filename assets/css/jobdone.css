@@ -113,3 +113,4 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 .re-bt,#re-ft .btn,#re-acts .btn,#re-dh .btn{width:auto!important;min-width:0!important;padding:0 12px!important}
 /* label kolom Baseline/Target/Total target (form Renstra): 14px */
 .ind-lock .years .field label{font-size:14px!important}
+.ind-lock .years .field label{text-align:right;display:block}
