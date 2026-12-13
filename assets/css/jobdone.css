@@ -282,3 +282,4 @@ html:has(.ipr-wrap),body:has(.ipr-wrap){overflow:hidden!important}
 #view table#ipr-tbl.ipr-fit thead th:nth-child(2){width:18.5%!important}
 #view table#ipr-tbl.ipr-fit thead th:nth-child(3){width:18.5%!important}
 #view table#ipr-tbl.ipr-fit td.ipr-c1{white-space:nowrap!important;overflow-wrap:normal!important}
+#view table#ipr-tbl.ipr-fit td.ipr-sat{overflow-wrap:normal!important;word-break:normal!important}
