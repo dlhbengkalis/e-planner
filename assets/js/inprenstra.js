@@ -120,5 +120,12 @@
     $('#ipr-prog').onchange = (e) => { Q.prog = e.target.value; draw(); };
     $('#ipr-q').oninput = (e) => { Q.q = e.target.value; draw(); };
     draw();
+    // satu gulir saja: gulir halaman dimatikan, tabel menggulir di dalam kartunya setinggi sisa layar
+    const fit = () => {
+      const w = view.querySelector('.ipr-wrap'); if (!w || !document.body.contains(w)) { window.removeEventListener('resize', fit); return; }
+      const h = Math.max(240, window.innerHeight - w.getBoundingClientRect().top - 72);
+      w.style.setProperty('max-height', h + 'px', 'important'); w.style.setProperty('overflow-y', 'auto', 'important');
+    };
+    window.addEventListener('resize', fit); fit(); setTimeout(fit, 300);
   };
 })();

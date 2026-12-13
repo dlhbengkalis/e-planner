@@ -241,7 +241,6 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 .md-filter .md-f.ipr-sr{flex:0 0 220px!important;width:220px;margin-left:auto}
 
 /* Input Renstra: tampil semua baris (tanpa gulir dalam), kolom angka selalu muat */
-.ipr-wrap{max-height:none!important;overflow-y:visible!important}
 .ipr-wrap:has(.ipr-fit){overflow-x:clip!important}
 #view table.ipr-fit{table-layout:auto!important;width:100%!important}
 #view table.ipr-fit th,#view table.ipr-fit td{width:auto!important}
@@ -260,3 +259,7 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 .ms-ind-g input.input,.ms-ind-g select.input{height:64px!important;min-height:64px!important;box-sizing:border-box}
 .ms-ind-g textarea.ms-fml{resize:vertical;min-height:64px;padding:10px 14px!important;line-height:1.4;box-sizing:border-box}
 .ms-ind-g input.input,.ms-ind-g select.input{padding:0 14px!important}
+
+/* halaman Input: hanya satu gulir (dalam tabel); gulir halaman dimatikan */
+html:has(.ipr-wrap),body:has(.ipr-wrap){overflow:hidden!important}
+#view table.ipr-fit thead th{position:sticky!important;top:0;z-index:3}
