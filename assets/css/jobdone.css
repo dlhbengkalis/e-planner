@@ -165,3 +165,4 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 .ipr-tbl .ipr-p{min-width:118px;font-weight:700}
 .ipr-tbl .ipr-acc{background:#F1F4FA!important;font-weight:700;white-space:nowrap;min-width:118px}
 .ipr-tbl .ipr-tot{min-width:130px}
+.ipr-tbl td .input.ipr-txt{text-align:left;min-width:150px}

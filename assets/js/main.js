@@ -9,6 +9,7 @@
     { path: 'pohon', label: 'Cascading', icon: 'tree', sec: 'Kinerja' },
     { path: 'matrik', label: 'Renstra', icon: 'layers' },
     { path: 'inprenstra', label: 'Input Renstra', icon: 'layers', hide: true },
+    { path: 'inprenja', label: 'Input Renja', icon: 'calendar', hide: true },
     { path: 'renja', label: 'Renja', icon: 'calendar' },
     { path: 'rka', label: 'RKA', icon: 'wallet' },
     { path: 'dpa', label: 'DPA', icon: 'wallet' },

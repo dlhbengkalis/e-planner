@@ -136,6 +136,7 @@ const lines = (d, more, own, kind) => {
       <div class="md-card">
         <div class="md-filter" style="align-items:center;flex-wrap:wrap;padding-bottom:16px">
           ${canEdit ? `<button class="md-btn ol" id="rj-addprog">${EP.icon('plus')} Program ▾</button>` : ''}
+          <button class="md-btn ol" id="rj-inp" title="Entri Renja dalam bentuk tabel (pagu, lokasi, sumber dana)">${EP.icon('grid')} Input Renja</button>
             <div class="md-f grow" style="min-width:240px"><input class="md-in" id="rj-q" placeholder="Cari kode / uraian / indikator" value="${esc(R.q)}" autocomplete="off" list="rj-dl" aria-label="Cari">${EP.searchList('rj-dl', SCOPE)}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="md-btn ol" id="rj-xls">${EP.icon('download')} Ekspor</button><button class="md-btn ol" id="rj-prt">${EP.icon('print')} Cetak</button></div>
         </div>
@@ -147,6 +148,7 @@ const lines = (d, more, own, kind) => {
       </div></div>
       <div class="card isi-detail re-panel" id="rj-panel" style="display:none"></div>`;
     view.classList.add('re-layout');
+    view.querySelector('#rj-inp').onclick = () => { location.hash = '#/inprenja'; };
     const wrap = view.querySelector('#rj-wrap'), tbl = view.querySelector('#rj-tbl'), stat = view.querySelector('#rj-stat');
     const say = (m, bad) => { stat.textContent = m; stat.style.display = m ? '' : 'none'; stat.classList.toggle('bad', !!bad); };
 
