@@ -116,3 +116,5 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 .ind-lock .years .field label{text-align:right;display:block}
 /* isian kolom Baseline/Target/Anggaran (form Renstra): 14px */
 #view .ind-lock .years .input,#view .ind-lock .years input,#view #f-paguwrap .years .input,#view #f-paguwrap .years input{font-size:14px!important}
+/* jarak antara baris Satuan/Jenis target dan baris Baseline/Target */
+.ind-edit.ind-lock .grid3.ind-row1{margin-bottom:18px!important}
