@@ -165,7 +165,7 @@
       </div>
       <div id="f-rawrap"></div>
       <div class="field" id="f-pjfield" style="margin-top:14px;${opts.hidePjSub && ['program', 'kegiatan', 'subkegiatan'].includes(level) ? 'display:none' : ''}"><label>${hasNm ? 'Penanggung Jawab ' + EP.LEVEL_LABEL[level] : 'Pejabat Penanggung Jawab'}</label><div id="f-pj-list"></div><div><button type="button" class="btn sm" id="f-addpj">${EP.icon('plus')} Tambah penanggung jawab</button></div><span class="hint">Boleh lebih dari satu.</span></div>
-      <div class="field" style="margin-top:14px"><label>Catatan</label><textarea class="input" id="f-cat" rows="2" placeholder="${esc(opts.noteHint || '')}">${esc(node ? node.catatan || '' : '')}</textarea></div>
+      <div class="field" style="margin-top:14px"><label>Catatan</label><textarea class="input" id="f-cat" rows="1" style="min-height:0;height:38px;resize:none;overflow:hidden" placeholder="${esc(opts.noteHint || '')}">${esc(node ? node.catatan || '' : '')}</textarea></div>
       <div class="err" id="f-err" style="margin-top:12px"></div>`;
 
     const cfg = {
