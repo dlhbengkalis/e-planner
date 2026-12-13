@@ -63,6 +63,9 @@
     const byId = new Map(), roots = [];
     EP.state.nodes.forEach((n) => byId.set(n.id, Object.assign(n, { children: [], inds: [], parent: null })));
     EP.state.ind.forEach((i) => { const n = byId.get(i.node_id); if (n) n.inds.push(i); });
+    // Pernyataan kinerja program/kegiatan/sub kegiatan selalu mengikuti menu Nomenklatur (Master) berdasarkan kode
+    const mk = new Map(); (EP.state.master || []).forEach((m) => { if (m && m.kode && m.kinerja && String(m.kinerja).trim()) mk.set(m.level + '|' + m.kode, m.kinerja); });
+    if (mk.size) byId.forEach((n) => { if (n.kode && (n.level === 'program' || n.level === 'kegiatan' || n.level === 'subkegiatan')) { const v = mk.get(n.level + '|' + n.kode); if (v) n.kinerja = v; } });
     EP.state.nodes.forEach((n) => {
       const p = n.parent_id != null ? byId.get(n.parent_id) : null;
       if (p) { n.parent = p; p.children.push(n); } else roots.push(n);
