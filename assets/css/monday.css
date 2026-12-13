@@ -310,3 +310,6 @@ body{background:var(--k-bg)}
 .tbl tbody tr td:first-child,.sp-tbl tbody tr td:first-child,.sk-tbl tbody tr td:first-child,.tbl thead th:first-child,.sp-tbl thead tr:first-child th:first-child,.sk-tbl thead tr:first-child th:first-child{box-shadow:none!important}
 .re-node td.re-u,.re-node td.re-kd,.re-node td.re-act{box-shadow:none!important}
 .isi-list .tt-row.on{box-shadow:none!important}
+/* tanpa garis warna di tepi kiri tabel/kartu */
+.tbl tbody tr td:first-child,.sp-tbl tbody tr td:first-child,.sk-tbl tbody tr td:first-child,.tbl thead th:first-child,.sp-tbl thead tr:first-child th:first-child,.sk-tbl thead tr:first-child th:first-child{box-shadow:none!important}
+.kn-kpi{border-left-width:1px!important}
