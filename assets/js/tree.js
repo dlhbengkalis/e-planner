@@ -446,16 +446,13 @@
         <label class="check" title="Dicentang: program, kegiatan, dan sub kegiatan berpagu Rp 0 pada tahun terpilih ikut ditampilkan. Tidak dicentang: disembunyikan."><input type="checkbox" id="tr-zero" ${st.hideZero ? '' : 'checked'}> Pagu Rp.0</label>
         <label class="check" title="Sub kegiatan disusun bertumpuk di bawah kegiatan"><input type="checkbox" id="tr-stack" ${st.stack ? 'checked' : ''}> Bertumpuk</label>
         <div class="spacer"></div>
-        <button class="btn sm" id="tr-exp" title="Buka semua">${EP.icon('expand')} Buka semua</button>
+        <button class="btn sm" id="tr-png" title="Unduh pohon kinerja sebagai gambar PNG">${EP.icon('image')} PNG</button>
       </div>
       <div class="card tree-view" id="tree-host">
         <div id="tree-empty" class="hidden" style="position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)">Belum ada data pohon kinerja. Tambahkan di menu Pengisian Cascading.</div>
         <div class="zoom-ctl"><button id="z-in" title="Perbesar">+</button><button id="z-out" title="Perkecil">−</button><button id="z-fit" title="Paskan" style="font-size:12px">⤢</button><button id="tr-full" class="z-full" title="${T.isFull() ? 'Keluar layar penuh (Esc)' : 'Layar penuh'}">${EP.icon(T.isFull() ? 'collapse' : 'expand')}</button><button id="z-col" class="z-full" title="Ciutkan ke program">${EP.icon('collapse')}</button></div>
       </div>`;
-    EP.$('#top-actions').innerHTML = `
-      <button class="btn sm" id="tr-png">${EP.icon('image')} PNG</button>
-      <button class="btn sm" id="tr-svg">${EP.icon('download')} SVG</button>
-      <button class="btn sm" id="tr-print">${EP.icon('print')} Cetak</button>`;
+    EP.$('#top-actions').innerHTML = '';
     T.svg = null;
     render(true);
     setTimeout(() => { if (EP.$('#tree-host') && T.svg) T.fit(); }, 400); // paskan ulang setelah ukuran area final
@@ -467,11 +464,8 @@
     EP.$('#tr-ra').onchange = (e) => { st.showRA = e.target.checked; st.raOpen = new Set(); render(true); };
     EP.$('#tr-zero').onchange = (e) => { st.hideZero = !e.target.checked; render(true); };
     EP.$('#tr-stack').onchange = (e) => { st.stack = e.target.checked; render(true); };
-    EP.$('#tr-exp').onclick = T.expandAll;
     EP.$('#z-col').onclick = () => T.collapseTo('program');
     EP.$('#tr-png').onclick = T.exportPNG;
-    EP.$('#tr-svg').onclick = T.exportSVG;
-    EP.$('#tr-print').onclick = T.print;
     EP.$('#tr-full').onclick = () => T.setFull(!T.isFull());
     EP.$('#z-in').onclick = () => T.svg.transition().call(T.zoom.scaleBy, 1.25);
     EP.$('#z-out').onclick = () => T.svg.transition().call(T.zoom.scaleBy, 0.8);
