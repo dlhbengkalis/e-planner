@@ -196,3 +196,7 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 #view .ipr-tbl td.num .input{min-width:100px!important}
 /* ukuran 8px: spesifisitas lebih tinggi dari aturan global tabel 12px */
 #view table.ipr-tbl:not(.dv-body *),#view table.ipr-tbl:not(.dv-body *) th,#view table.ipr-tbl:not(.dv-body *) td,#view table.ipr-tbl:not(.dv-body *) td .input,#view table.ipr-tbl:not(.dv-body *) td input,#view table.ipr-tbl:not(.dv-body *) td b{font-size:8px!important}
+/* kolom beku: lebar Kode 140px, Nomenklatur menempel tepat di sebelahnya */
+#view .ipr-tbl th.ipr-c1,#view .ipr-tbl td.ipr-c1{width:140px!important;min-width:140px!important;max-width:140px!important;box-sizing:border-box}
+#view .ipr-tbl th.ipr-c2,#view .ipr-tbl td.ipr-c2{left:140px!important;box-sizing:border-box}
+#view .ipr-tbl td.ipr-c1,#view .ipr-tbl td.ipr-c2,#view .ipr-tbl th.ipr-c1,#view .ipr-tbl th.ipr-c2{background-clip:padding-box}
