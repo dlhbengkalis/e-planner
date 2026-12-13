@@ -90,3 +90,5 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 #view input,#view select,#view textarea,#view td,#view th,.modal input,.modal select,.modal textarea,.drawer td,.drawer input,.drawer select,.drawer textarea,.md-in,.input{color:#050B18!important}
 #view td,#view th,.modal td,.drawer td{font-weight:500}
 #view ::placeholder,.modal ::placeholder{color:#6B7893!important;opacity:1}
+/* deretan tombol aksi panel (Kembali/Tambah/Hapus/Simpan): lebar sama */
+.re-bt,#re-ft .btn,#re-acts .btn,#re-dh .btn{width:172px!important;min-width:172px!important}
