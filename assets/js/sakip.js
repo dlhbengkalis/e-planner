@@ -468,5 +468,5 @@
   });
   EP.sakipReady = () => S.ok;
   // dipakai menu Dalev (ringkasan pengendalian & evaluasi)
-  EP.sakipCalc = { paguN, renN, relN, serap, capN, subsOf, ordered, nm, get: (y, n) => rowN(y, n) };
+  EP.sakipCalc = { capI, paguN, renN, relN, serap, capN, subsOf, ordered, nm, get: (y, n) => rowN(y, n) };
 })();
