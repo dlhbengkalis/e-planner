@@ -101,3 +101,5 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 .ind-edit .grid3.ind-row1>.field{margin-left:auto!important;display:flex;align-items:center;gap:10px;grid-column:auto!important}
 .ind-edit .grid3.ind-row1>.field label{margin:0;white-space:nowrap}
 .ind-edit .grid3.ind-row1>.field .input{width:240px!important;height:34px!important}
+/* anggaran Renstra: tanpa kolom abu-abu (Total sub kegiatan tampil sebagai teks) */
+#f-paguwrap .years input.tot{background:transparent!important;border-color:transparent!important;box-shadow:none!important;font-weight:800;font-size:14px!important}
