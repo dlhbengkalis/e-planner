@@ -252,3 +252,5 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 #view table.ipr-fit td.num .input{min-width:96px!important}
 #view table.ipr-fit thead th{position:static!important}
 .md-tbl-card:has(.ipr-wrap){overflow:visible}
+#view table.ipr-fit td.num,#view table.ipr-fit th.num{min-width:96px!important}
+#view table.ipr-fit td.ipr-c1,#view table.ipr-fit th.ipr-c1{min-width:84px!important}
