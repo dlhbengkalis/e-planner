@@ -54,7 +54,7 @@
 
   // Navigasi bertingkat: klik judul kelompok untuk membuka/menutup daftar menunya
   const NAV_GROUPS = [
-    { k: 'Perencanaan', icon: 'g-plan', items: ['pohon', 'matrik', 'renja', 'pk'] },
+    { k: 'Perencanaan', icon: 'g-plan', items: ['pohon', 'matrik', 'renja', 'masterra', 'pk'] },
     { k: 'Penganggaran', icon: 'g-budget', items: ['rka'] },
     { k: 'Evaluasi', icon: 'g-eval', items: ['sakip', 'kinpj', 'kinerja'] },
     { k: 'Pelaporan', icon: 'g-report', items: ['data', 'ekspor'] },
@@ -62,6 +62,8 @@
   ];
   const navOpen = () => { try { return new Set(JSON.parse(localStorage.getItem('ep_nav_open') || '[]')); } catch (_) { return new Set(); } };
   const navSave = (set) => { try { localStorage.setItem('ep_nav_open', JSON.stringify([...set])); } catch (_) { } };
+  const akunInner = () => (EP.state.foto ? `<img class="nav-ph" src="${EP.state.foto}" alt="">` : icon('user')) + '<span>Akun</span>';
+  EP.paintAkun = () => { const a = $('#nav-akun'); if (a) a.innerHTML = akunInner(); };
   function buildNav() {
     const ok = (r) => !r.hide && (!r.admin || EP.can('admin'));
     const byP = new Map(ROUTES.map((r) => [r.path, r]));
@@ -76,7 +78,7 @@
     const rest = ROUTES.filter((r) => ok(r) && !r.bottom && !used.has(r.path)).map(link).join('');
     $('#nav').innerHTML = groups + rest;
     $('#nav-bottom').innerHTML = ROUTES.filter((r) => ok(r) && r.bottom).map(link).join('')
-      + `<a href="#" id="nav-akun" title="Akun">${icon('user')}<span>Akun</span></a>`;
+      + `<a href="#" id="nav-akun" title="Akun">${akunInner()}</a>`;
   }
   // buka kelompok yang memuat menu aktif; klik judul kelompok = buka/tutup
   EP.navOpenActive = (path) => { const a = document.querySelector(`#nav a[data-path="${path}"]`), g = a && a.closest('.nav-grp'); if (g) g.classList.add('open'); };

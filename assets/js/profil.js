@@ -16,6 +16,7 @@
   }
   function paint() {
     const d = P.d; if (!d) return;
+    EP.state.foto = d.foto || null; if (EP.paintAkun) EP.paintAkun();
     const av = $('#avatar'); if (av) { if (d.foto) { av.innerHTML = `<img src="${d.foto}" alt="">`; av.classList.add('has-img'); } else { av.textContent = String(d.nama || d.email || 'A').trim().charAt(0).toUpperCase(); av.classList.remove('has-img'); } }
     const nm = $('#user-name'); if (nm && d.nama && nm.textContent !== d.nama) nm.textContent = d.nama;
     const rl = $('#user-role'); if (rl && d.jabatan) rl.textContent = d.jabatan; else if (rl && EP.ROLE && EP.state.user) rl.textContent = EP.ROLE[EP.state.user.role] || '';

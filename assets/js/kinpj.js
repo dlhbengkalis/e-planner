@@ -26,7 +26,8 @@
     return nodes.some((n) => EP.path(n).some((x) => EP.pjMatch(x, pegId, y)));
   };
 
-  const V = { q: '' };
+  const V = { q: '', jj: '' };
+  const JJ = [['', 'Semua jenjang'], ['2', 'Eselon II (Kepala Dinas)'], ['3', 'Eselon III (Sekretaris / Kepala Bidang / UPT)'], ['4', 'Eselon IV (Kasubag / Kasi / lainnya)'], ['0', 'Belum ditentukan']];
   const CSS = `<style>
     .kp-wrap{max-height:calc(100vh - 220px);overflow:auto;border:1px solid #E5E7EB;border-radius:10px}
     table.kp-t{border-collapse:collapse;width:100%;font-size:13px}
@@ -53,19 +54,22 @@
     const qq = V.q.trim().toLowerCase();
     let body = '', grp = null, no = 0;
     R.forEach((k) => {
+      if (V.jj) { const js = pjIds(k.id, y).map((i) => (EP.pjInfo ? (EP.pjInfo(i) || {}).jj : '')).filter(Boolean); if (V.jj === '0' ? js.length : !js.includes(V.jj)) return; }
       if (qq && ![k.kode, k.indikator, k.sasaran].some((x) => String(x || '').toLowerCase().includes(qq))) return;
       const g = (k.jenis === 'tujuan' ? 'Tujuan: ' : 'Sasaran: ') + (k.sasaran || '');
       if (g !== grp) { grp = g; body += `<tr class="g"><td colspan="5">${esc(g)}</td></tr>`; }
       no++;
-      const ids = pjIds(k.id, y), chips = ids.map((i) => byId.get(i)).filter(Boolean).map((p) => `<span class="kp-chip" title="${esc(p.jabatan || '')}">${esc(p.nama)}</span>`).join('');
+      const ids = pjIds(k.id, y), chips = ids.map((i) => byId.get(i)).filter(Boolean).map((p) => `<span class="kp-chip" title="${esc(p.jabatan || '')}">${esc(p.nama)}${p.jabatan ? ` <small style="opacity:.7">· ${esc(p.jabatan)}</small>` : ''}</span>`).join('');
       body += `<tr><td class="k">${esc(k.kode || no + '.')}</td><td>${esc(k.indikator)}</td><td class="c">${esc(k.satuan || '')}</td><td class="c">${esc(fmt(tgt(k)))}</td>
         <td class="${ed ? 'kp-ed' : ''}" ${ed ? `data-pj="${k.id}" title="Klik untuk memilih penanggung jawab"` : ''}><div class="kp-pj">${chips || `<span class="kp-none">${ed ? 'belum ditentukan — klik untuk memilih' : '—'}</span>`}</div></td></tr>`;
     });
     view.innerHTML = CSS + `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Kinerja <span class="muted" style="font-weight:400;font-size:13px">· Penanggung jawab IKU tahun ${esc(y)}</span></h3><div class="spacer"></div>
+        <select class="input" id="kp-jj" style="width:auto;height:34px">${JJ.map((o) => `<option value="${o[0]}"${V.jj === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>
         <input class="input" id="kp-q" style="width:280px;height:34px" placeholder="Cari indikator / sasaran" value="${esc(V.q)}"></div>
       <div class="card-b"><p class="muted" style="margin:0 0 10px;font-size:12.5px">Isian RKT dan Pengukuran Kinerja (LKjIP) saat dicetak hanya memuat IKU milik pejabat yang dipilih. Kepala Dinas memuat seluruh IKU.</p>
       <div class="kp-wrap"><table class="kp-t"><thead><tr><th style="width:80px">Kode</th><th>Indikator Kinerja</th><th style="width:90px;text-align:center">Satuan</th><th style="width:90px;text-align:center">Target ${esc(y)}</th><th style="width:34%">Penanggung Jawab</th></tr></thead>
       <tbody>${body || '<tr><td colspan="5" class="muted" style="text-align:center;padding:14px">Belum ada IKU periode terbaru di Master IKU/IKK.</td></tr>'}</tbody></table></div></div></div>`;
+    view.querySelector('#kp-jj').onchange = (e) => { V.jj = e.target.value; EP.views.kinpj(view); };
     let tq; view.querySelector('#kp-q').oninput = (e) => { clearTimeout(tq); tq = setTimeout(() => { V.q = e.target.value; EP.views.kinpj(view); const i = view.querySelector('#kp-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); };
     if (!ed) return;
     view.querySelector('.kp-t').addEventListener('click', (e) => {
