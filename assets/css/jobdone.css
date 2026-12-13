@@ -183,3 +183,9 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 #view .ipr-tbl td.ipr-c2{min-width:300px;max-width:none!important;overflow:visible}
 /* garis tebal pemisah antar node sampai ke kolom Kode dan Nomenklatur */
 .ipr-tbl tbody td.ipr-c1,.ipr-tbl tbody td.ipr-c2{border-bottom:2px solid #B9C4DA!important}
+/* koreksi: teks panjang turun ke baris berikutnya (wrap), angka tetap satu baris; tidak tumpang tindih */
+#view .ipr-tbl th,#view .ipr-tbl td{white-space:normal!important;overflow:visible;word-break:normal;overflow-wrap:anywhere}
+#view .ipr-tbl td.num,#view .ipr-tbl th.num,#view .ipr-tbl td.ipr-c1,#view .ipr-tbl td.ipr-acc{white-space:nowrap!important;overflow-wrap:normal}
+#view .ipr-tbl td.ipr-c2{min-width:260px;max-width:260px!important}
+#view .ipr-tbl th:nth-child(3),#view .ipr-tbl tr:not(.ipr-anggaran) td:nth-child(3){min-width:280px}
+#view .ipr-tbl th:nth-child(4),#view .ipr-tbl tr:not(.ipr-anggaran) td:nth-child(4){min-width:90px}
