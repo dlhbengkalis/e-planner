@@ -385,7 +385,7 @@
   });
 
   /* ---------- Master IKU/IKK (menu Master) ---------- */
-  const MV = { per: '', q: '' };
+  const MV = { per: '', q: '', jj: '' };
   EP.views.iku = async function (view) {
     if (!K.ok) { view.innerHTML = '<div class="card card-b">Memuat master IKU/IKK…</div>'; try { await loadK(); } catch (e) { view.innerHTML = `<div class="card card-b">${esc(e.message)}</div>`; return; } }
     const ed = EP.canEdit();
@@ -398,7 +398,7 @@
       const L = K.rows.filter((k) => (MV.per === 'all' || k.berlaku_dari + '–' + k.berlaku_sampai === MV.per) && (!qs || [k.kode, k.indikator, k.sasaran, k.tujuan].some((x) => x && String(x).toLowerCase().includes(qs))))
         .sort((a, b) => b.berlaku_dari - a.berlaku_dari || (a.kategori === b.kategori ? 0 : a.kategori === 'IKK' ? 1 : -1) || (a.urutan || 0) - (b.urutan || 0));
       let rows = '', lastT = null;
-      L.forEach((k) => {
+      (MV.jj === '3' || MV.jj === '4' ? [] : L).forEach((k) => {
         const grp = `${k.berlaku_dari}–${k.berlaku_sampai} · ${k.kategori === 'IKK' ? 'Indikator Kinerja Kunci (IKK)' : 'Tujuan: ' + (k.jenis === 'tujuan' ? k.sasaran : k.tujuan || '-')}`;
         if (grp !== lastT) { rows += `<tr class="grp tj"><td colspan="${6 + YS.length}">${esc(grp)}</td></tr>`; lastT = grp; }
         rows += `<tr><td class="kd">${esc(k.kode)}<div><span class="kn-st" style="min-width:0;background:${k.kategori === 'IKK' ? '#A25DDC' : 'var(--primary)'};font-size:10.5px;padding:1px 6px">${esc(k.kategori || 'IKU')}</span></div></td>
@@ -406,17 +406,39 @@
           ${YS.map((t) => { const v = tgtSrc(k, t); return `<td class="r"${v.src === 'Cascading' ? ' title="dari Cascading" style="color:var(--muted)"' : ''}>${+t >= +k.berlaku_dari - 1 && +t <= +k.berlaku_sampai ? nf(v.v) : '<span class="muted">·</span>'}</td>`; }).join('')}
           <td class="c">${(k.sub_all ? 'Semua' : (k.sub_ids || []).length)} sub</td><td class="c">${ed ? `<button class="sp-ab" data-ed="${k.id}" title="Edit">${EP.icon('edit')}</button>` : ''}</td></tr>`;
       });
+      // Eselon III (program) & IV (kegiatan/sub kegiatan): indikator & target dari Cascading
+      const nodeRows = (title, levels) => {
+        const nodes = EP.model ? EP.flat((n) => levels.includes(n.level) && n.inds && n.inds.length) : [];
+        let h = '', cnt = 0;
+        nodes.forEach((n) => {
+          const nmN = EP.hasNomenklatur && EP.hasNomenklatur(n.level) ? (n.nomenklatur || n.kinerja || '') : (n.kinerja || '');
+          if (qs && ![n.kode, nmN, ...n.inds.map((i) => i.nama)].some((x) => x && String(x).toLowerCase().includes(qs))) return;
+          const kd = EP.kodeShort ? EP.kodeShort(n) : (n.kode || ''), lb = ({ program: 'Program', kegiatan: 'Kegiatan', subkegiatan: 'Sub Kegiatan' })[n.level] || '';
+          n.inds.forEach((i) => {
+            cnt++;
+            h += `<tr><td class="kd">${esc(kd)}<div><span class="kn-st" style="min-width:0;background:#0EA5A4;font-size:10.5px;padding:1px 6px">${esc(lb)}</span></div></td>
+              <td class="ind"><b>${esc(i.nama)}</b><div class="m">${esc(lb)}: ${esc(nmN)}</div></td><td>${esc(i.satuan || '')}</td><td class="c" style="font-size:12px">${i.polaritas < 0 ? '↓ kecil' : '↑ besar'}</td>
+              ${YS.map((t) => `<td class="r" style="color:var(--muted)">${nf(num((i.targets || {})[t]))}</td>`).join('')}
+              <td class="c" style="font-size:12px">${esc(String(n.pj || '').split(/\r?\n/)[0] || '')}</td><td class="c">${ed ? `<button class="sp-ab" data-node="${n.id}" title="Edit di Cascading">${EP.icon('edit')}</button>` : ''}</td></tr>`;
+          });
+        });
+        return h ? `<tr class="grp tj"><td colspan="${6 + YS.length}">${esc(title)} · ${cnt} indikator</td></tr>` + h : '';
+      };
+      if (!MV.jj || MV.jj === '3') rows += nodeRows('Eselon III — Indikator Program (Kepala Bidang / Sekretaris / UPT)', ['program']);
+      if (!MV.jj || MV.jj === '4') rows += nodeRows('Eselon IV / Fungsional — Indikator Kegiatan & Sub Kegiatan (Kasubag / Kasi / JF)', ['kegiatan', 'subkegiatan']);
       view.innerHTML = `${CSS}<div class="md-card"><div class="sp-bar"><b style="font-size:16px">Master IKU / IKK</b>
           <input class="md-in" id="mi-q" placeholder="Cari kode / indikator / sasaran" value="${esc(MV.q)}" style="max-width:280px;font-size:12px;height:34px">
           <select class="md-in" id="mi-p" style="width:auto;height:34px">${pers.map((p) => `<option${p === MV.per ? ' selected' : ''}>${p}</option>`).join('')}<option value="all"${MV.per === 'all' ? ' selected' : ''}>Semua periode</option></select>
+          <select class="md-in" id="mi-j" style="width:auto;height:34px"><option value="">Semua jenjang</option><option value="2"${MV.jj === '2' ? ' selected' : ''}>Eselon II (IKU/IKK)</option><option value="3"${MV.jj === '3' ? ' selected' : ''}>Eselon III (Program)</option><option value="4"${MV.jj === '4' ? ' selected' : ''}>Eselon IV / Fungsional (Kegiatan, Sub Kegiatan)</option></select>
           <div class="grow" style="flex:1"></div>${ed ? `<button class="md-btn pri" id="mi-add">${EP.icon('plus')} IKU/IKK</button>` : ''}</div>
         <div class="sp-wrap" style="margin:0 20px 16px"><table class="sp-tbl kn-tbl"><thead><tr><th>Kode</th><th>Indikator</th><th>Satuan</th><th class="c">Arah</th>${YS.map((t) => `<th class="r">${t}</th>`).join('')}<th class="c">Pendukung</th><th></th></tr></thead>
           <tbody>${rows || `<tr><td colspan="${6 + YS.length}" class="re-empty">Belum ada IKU/IKK.</td></tr>`}</tbody></table></div>
-        <p class="muted" style="font-size:12px;margin:-6px 20px 16px">IKU = Indikator Kinerja Utama (diukur & masuk rata-rata capaian di menu Kinerja); IKK = Indikator Kinerja Kunci (komponen/pendukung, mis. IKA, IKU udara, IKTL penyusun IKLH). Setiap indikator berlaku untuk satu periode Renstra. Angka abu-abu = target diambil dari Cascading.</p></div>`;
+        <p class="muted" style="font-size:12px;margin:-6px 20px 16px">IKU = Indikator Kinerja Utama (diukur & masuk rata-rata capaian di menu Kinerja); IKK = Indikator Kinerja Kunci (komponen/pendukung, mis. IKA, IKU udara, IKTL penyusun IKLH). Setiap indikator berlaku untuk satu periode Renstra. Angka abu-abu = target diambil dari Cascading. Baris Eselon III dan IV/Fungsional (Program, Kegiatan, Sub Kegiatan) bersumber dari Cascading; ubah lewat tombol edit.</p></div>`;
       const qi = view.querySelector('#mi-q'); let tq; qi.addEventListener('input', () => { clearTimeout(tq); tq = setTimeout(() => { MV.q = qi.value; draw(); const n = view.querySelector('#mi-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); });
+      view.querySelector('#mi-j').onchange = (e) => { MV.jj = e.target.value; draw(); };
       view.querySelector('#mi-p').onchange = (e) => { MV.per = e.target.value; draw(); };
       const add = view.querySelector('#mi-add'); if (add) add.onclick = () => { const [a, b] = MV.per === 'all' ? [2026, 2030] : MV.per.split('–').map(Number); ikuForm(null, draw, { berlaku_dari: a, berlaku_sampai: b }); };
-      view.querySelector('tbody').addEventListener('click', (e) => { const b = e.target.closest('[data-ed]'); if (b) ikuForm(K.rows.find((k) => k.id === +b.dataset.ed), draw); });
+      view.querySelector('tbody').addEventListener('click', (e) => { const nb = e.target.closest('[data-node]'); if (nb && EP.model) { const nn = EP.model.byId.get(+nb.dataset.node); if (nn) return EP.views.editNode(nn); } const b = e.target.closest('[data-ed]'); if (b) ikuForm(K.rows.find((k) => k.id === +b.dataset.ed), draw); });
     };
     draw();
   };
