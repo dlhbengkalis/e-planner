@@ -306,3 +306,7 @@ body{background:var(--k-bg)}
 .card{border:0!important;border-radius:10px!important;box-shadow:0 1px 2px rgba(16,24,40,.04),0 2px 8px rgba(16,24,40,.05)!important}
 .card-h{border-bottom:1px solid #EEF2F4}
 .card-h h3{color:var(--k-ink)}
+/* tanpa strip warna di sisi kiri tabel/daftar pada semua menu */
+.tbl tbody tr td:first-child,.sp-tbl tbody tr td:first-child,.sk-tbl tbody tr td:first-child,.tbl thead th:first-child,.sp-tbl thead tr:first-child th:first-child,.sk-tbl thead tr:first-child th:first-child{box-shadow:none!important}
+.re-node td.re-u,.re-node td.re-kd,.re-node td.re-act{box-shadow:none!important}
+.isi-list .tt-row.on{box-shadow:none!important}
