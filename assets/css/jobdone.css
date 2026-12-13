@@ -295,3 +295,5 @@ html:has(.ipr-wrap),body:has(.ipr-wrap){overflow:hidden!important}
 #ipr-tbl tfoot td{position:sticky;bottom:0;z-index:3;background:#E8EEFB!important;border-top:2px solid #B9C4DA!important;font-weight:700}
 #ipr-tbl tfoot td.num{text-align:right!important}
 #view table#ipr-tbl.ipr-fit tfoot td{position:sticky!important;bottom:0;z-index:3}
+/* Input Renstra/Renja: judul kolom #dbeafe, rata tengah */
+#view table.ipr-tbl thead th{background:#dbeafe!important;text-align:center!important}
