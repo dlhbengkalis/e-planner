@@ -319,3 +319,6 @@ html:has(.ipr-wrap),body:has(.ipr-wrap){overflow:hidden!important}
 #view table#ipj-tbl.ipr-fit thead th:nth-last-child(2){width:8%!important}
 #view table#ipj-tbl.ipr-fit thead th:last-child{width:7%!important}
 #ipj-tbl textarea.ipr-txt{width:100%!important;min-height:44px;resize:none;border:0!important;background:transparent!important;box-shadow:none!important;outline:none!important;padding:3px 4px!important;font:inherit;font-size:12px!important;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;field-sizing:content;overflow:hidden;display:block}
+/* Input Renja: isian angka tidak mepet garis kanan */
+#view table#ipj-tbl.ipr-fit td.num{padding-right:10px!important}
+#view table#ipj-tbl.ipr-fit td.num .input,#view table#ipj-tbl.ipr-fit td.num input{padding:0 0!important;text-align:right}
