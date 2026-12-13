@@ -147,3 +147,21 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 /* kolom cari toolbar: tinggi dan sudut sama dengan tombol */
 .md-filter .md-f{height:30px!important;min-height:0!important;border-radius:6px!important;padding-top:0!important;padding-bottom:0!important;align-items:center}
 .md-filter .md-in,.md-filter .md-f input{height:30px!important;min-height:0!important;border-radius:6px!important;padding-top:0!important;padding-bottom:0!important;box-sizing:border-box}
+
+/* Input Renstra (tabel entri) */
+.ipr-wrap{overflow:auto;max-height:calc(100vh - 230px)}
+.ipr-tbl{border-collapse:separate;border-spacing:0;min-width:100%;font-size:12px}
+.ipr-tbl th,.ipr-tbl td{border-bottom:1px solid var(--line-2,#E6EBF3);padding:5px 8px;vertical-align:middle;background:#fff}
+.ipr-tbl thead th{position:sticky;top:0;z-index:3;background:#EEF3FB;font-weight:700;white-space:nowrap}
+.ipr-tbl thead tr:nth-child(2) th{top:34px}
+.ipr-tbl .ctr{text-align:center}.ipr-tbl .num{text-align:right}
+.ipr-tbl .ipr-c1{position:sticky;left:0;z-index:2;min-width:118px;max-width:118px;white-space:nowrap}
+.ipr-tbl .ipr-c2{position:sticky;left:118px;z-index:2;min-width:260px;max-width:260px;border-right:1px solid var(--line,#D8DFEB)}
+.ipr-tbl thead .ipr-c1,.ipr-tbl thead .ipr-c2{z-index:4}
+.ipr-tbl tr.ipr-program td{background:#F1F6FF;font-weight:700}
+.ipr-tbl tr.ipr-kegiatan td{background:#F8FAFD;font-weight:600}
+.ipr-tbl td .input{height:28px!important;min-height:0;padding:0 6px!important;font-size:12px!important;text-align:right;width:100%}
+.ipr-tbl td[class~=num] .input[data-b],.ipr-tbl td[class~=num] .input[data-t]{min-width:64px;font-weight:700}
+.ipr-tbl .ipr-p{min-width:118px;font-weight:700}
+.ipr-tbl .ipr-acc{background:#F1F4FA!important;font-weight:700;white-space:nowrap;min-width:118px}
+.ipr-tbl .ipr-tot{min-width:130px}

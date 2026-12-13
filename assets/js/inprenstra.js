@@ -1,0 +1,117 @@
+/* Input Renstra: entri tabel Renstra (program → kegiatan → sub kegiatan) lengkap dengan
+   baseline, target 2026–2030 dan anggaran 2026–2030. Perubahan tersimpan otomatis per sel. */
+(function () {
+  'use strict';
+  const EP = window.EP, esc = EP.esc;
+  const LV = ['program', 'kegiatan', 'subkegiatan'];
+  const byKode = (a, b) => String(a.kode || '').localeCompare(String(b.kode || ''), 'id', { numeric: true }) || a.id - b.id;
+  const fmt = (v) => (v ? Math.round(+v).toLocaleString('id-ID') : '');
+  const num = (s) => Number(EP.parseNum(s)) || 0;
+  const Q = { q: '', prog: '' };
+  let chain = Promise.resolve();
+  const enqueue = (fn) => { chain = chain.then(fn).catch((er) => EP.toast(er.message || String(er), true)); return chain; };
+
+  EP.views.inprenstra = function (view) {
+    const years = EP.years(), ed = EP.canEdit();
+    const kids = (n) => n.children.filter((c) => LV.includes(c.level)).sort(byKode);
+    const progs = () => EP.flat((n) => n.level === 'program').sort(byKode);
+    const subsOf = (n) => (n.level === 'subkegiatan' ? [n] : kids(n).flatMap(subsOf));
+    // nilai anggaran sub kegiatan (dapat berubah saat diketik)
+    const val = new Map();
+    EP.flat((n) => n.level === 'subkegiatan').forEach((n) => { const o = {}; years.forEach((y) => { o[y] = Number(n.pagu && n.pagu[y]) || 0; }); val.set(n.id, o); });
+    const accOf = (n, y) => subsOf(n).reduce((a, s) => a + ((val.get(s.id) || {})[y] || 0), 0);
+
+    view.innerHTML = `
+      <div class="md-stack" id="ipr-main">
+        <div class="md-card">
+          <div class="md-filter" style="padding-bottom:16px">
+            <button class="md-btn ol" id="ipr-back">← Kembali ke Renstra</button>
+            <select class="input" id="ipr-prog" style="max-width:360px"></select>
+            <div class="md-f grow"><input class="md-in" id="ipr-q" aria-label="Cari" placeholder="Cari kode / nomenklatur / indikator" value="${esc(Q.q)}" autocomplete="off"></div>
+            <span class="muted" style="font-size:12px;white-space:nowrap">${ed ? 'Perubahan tersimpan otomatis' : 'Mode baca saja'}</span>
+          </div>
+        </div>
+        <div class="md-card md-tbl-card">
+          <div class="sp-wrap ipr-wrap"><table class="sp-tbl ipr-tbl" id="ipr-tbl"></table></div>
+          <div class="md-foot"><span id="ipr-count"></span></div>
+        </div>
+      </div>`;
+    const $ = (s) => view.querySelector(s), tbl = $('#ipr-tbl');
+
+    $('#ipr-prog').innerHTML = '<option value="">Semua program</option>' + progs().map((p) => `<option value="${p.id}"${String(Q.prog) === String(p.id) ? ' selected' : ''}>${esc((p.kode ? p.kode + ' ' : '') + (p.nomenklatur || EP.title(p)))}</option>`).join('');
+    $('#ipr-back').onclick = () => { location.hash = '#/matrik'; };
+
+    const hit = (n, q) => [n.kode, n.nomenklatur, n.kinerja, ...n.inds.map((i) => i.nama)].some((x) => x && String(x).toLowerCase().includes(q));
+    // simpul tampil bila cocok sendiri, induknya cocok, atau ada turunan yang cocok
+    const visible = (n, q, upHit) => { if (!q) return true; const me = hit(n, q); return me || upHit || kids(n).some((c) => visible(c, q, false)); };
+
+    const draw = () => {
+      const q = Q.q.trim().toLowerCase(); let nRows = 0;
+      const yh = (t) => years.map((y) => `<th class="num">${t} ${y}</th>`).join('');
+      let h = `<thead><tr><th rowspan="2" class="ipr-c1">Kode</th><th rowspan="2" class="ipr-c2">Program / Kegiatan / Sub Kegiatan</th><th rowspan="2">Indikator Kinerja</th><th rowspan="2">Satuan</th><th colspan="${years.length + 1}" class="ctr">Target Kinerja</th><th colspan="${years.length + 1}" class="ctr">Anggaran (Rp)</th></tr><tr><th class="num">Baseline</th>${yh('Target')}${years.map((y) => `<th class="num">${y}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>`;
+      const nodeRows = (n, depth, upHit) => {
+        if (!visible(n, q, upHit)) return '';
+        const inds = n.inds.slice().sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id - b.id), L = Math.max(1, inds.length), sub = n.level === 'subkegiatan';
+        const cls = 'ipr-' + n.level;
+        const accCells = years.map((y) => sub
+          ? `<td rowspan="${L}" class="num"><input class="input mono num-r ipr-p" data-nid="${n.id}" data-p="${y}" inputmode="numeric" value="${fmt(val.get(n.id)[y])}"${ed ? '' : ' readonly'}></td>`
+          : `<td rowspan="${L}" class="num ipr-acc" data-acc="${n.id}|${y}">${fmt(accOf(n, y))}</td>`).join('')
+          + `<td rowspan="${L}" class="num ipr-acc ipr-tot" data-tot="${n.id}">${fmt(years.reduce((a, y) => a + (sub ? val.get(n.id)[y] : accOf(n, y)), 0))}</td>`;
+        let out = '';
+        for (let k = 0; k < L; k++) {
+          const i = inds[k];
+          out += `<tr class="${cls}" data-nid="${n.id}"${i ? ` data-iid="${i.id}"` : ''}>`
+            + (k === 0 ? `<td rowspan="${L}" class="ipr-c1 ipr-kode">${esc(n.kode || '')}</td><td rowspan="${L}" class="ipr-c2" style="padding-left:${10 + depth * 14}px">${esc(n.nomenklatur || EP.title(n))}</td>` : '')
+            + (i
+              ? `<td>${esc(i.nama)}</td><td>${esc(i.satuan || '')}</td><td class="num"><input class="input mono num-r" data-b="1" value="${esc(i.baseline || '')}"${ed ? '' : ' readonly'}></td>${years.map((y) => `<td class="num"><input class="input mono num-r" data-t="${y}" value="${esc((i.targets && i.targets[y]) || '')}"${ed ? '' : ' readonly'}></td>`).join('')}`
+              : `<td class="muted" colspan="${years.length + 3}" style="font-style:italic">Belum ada indikator (tambahkan di Master → Nomenklatur)</td>`)
+            + (k === 0 ? accCells : '') + '</tr>';
+        }
+        nRows++;
+        const me = q ? hit(n, q) || upHit : false;
+        return out + kids(n).map((c) => nodeRows(c, depth + 1, me)).join('');
+      };
+      const sel = Q.prog ? progs().filter((p) => String(p.id) === String(Q.prog)) : progs();
+      h += sel.map((p) => nodeRows(p, 0, false)).join('') || `<tr><td colspan="${years.length * 2 + 6}" class="muted" style="text-align:center;padding:18px">Tidak ada data.</td></tr>`;
+      tbl.innerHTML = h + '</tbody>';
+      $('#ipr-count').textContent = nRows + ' baris (program, kegiatan, sub kegiatan)';
+    };
+
+    // perbarui sel akumulasi program/kegiatan dan total setelah angka sub kegiatan berubah
+    const recalc = () => {
+      tbl.querySelectorAll('[data-acc]').forEach((td) => { const [id, y] = td.dataset.acc.split('|'); td.textContent = fmt(accOf(EP.model.byId.get(+id), y)); });
+      tbl.querySelectorAll('[data-tot]').forEach((td) => { const n = EP.model.byId.get(+td.dataset.tot); td.textContent = fmt(years.reduce((a, y) => a + (n.level === 'subkegiatan' ? (val.get(n.id) || {})[y] || 0 : accOf(n, y)), 0)); });
+    };
+
+    const nodePayload = (n, extra) => Object.assign({ id: n.id, level: n.level, parent_id: n.parent_id, kode: n.kode, nomenklatur: n.nomenklatur, kinerja: n.kinerja, pj: n.pj, pagu: n.pagu, urutan: n.urutan, catatan: n.catatan }, extra || {});
+    const saveInd = (nid, iid, mut) => enqueue(async () => {
+      const n = EP.model.byId.get(nid), i = n && n.inds.find((x) => x.id === iid); if (!i) throw new Error('Indikator tidak ditemukan. Muat ulang halaman.');
+      const o = Object.assign({}, i, { node_id: nid, targets: Object.assign({}, i.targets) }); mut(o);
+      await EP.api('ind_save', o); EP.toast('Tersimpan'); await EP.load();
+    });
+    const savePagu = (nid, y) => enqueue(async () => {
+      const n = EP.model.byId.get(nid); if (!n) throw new Error('Sub kegiatan tidak ditemukan. Muat ulang halaman.');
+      const pagu = Object.assign({}, n.pagu); pagu[y] = (val.get(nid) || {})[y] || 0;
+      await EP.api('node_save', nodePayload(n, { pagu })); EP.toast('Tersimpan'); await EP.load();
+    });
+
+    if (ed) {
+      tbl.addEventListener('input', (e) => {
+        const el = e.target; if (!el.matches('.ipr-p')) return;
+        const d = num(el.value); el.value = d ? d.toLocaleString('id-ID') : '';
+        val.get(+el.dataset.nid)[el.dataset.p] = d; recalc();
+      });
+      tbl.addEventListener('change', (e) => {
+        const el = e.target, tr = el.closest('tr'); if (!tr) return;
+        if (el.matches('.ipr-p')) { savePagu(+el.dataset.nid, el.dataset.p); return; }
+        if (!tr.dataset.iid) return;
+        const v = el.value.trim();
+        if (el.matches('[data-b]')) saveInd(+tr.dataset.nid, +tr.dataset.iid, (o) => { o.baseline = v; });
+        else if (el.matches('[data-t]')) saveInd(+tr.dataset.nid, +tr.dataset.iid, (o) => { o.targets[el.dataset.t] = v; });
+      });
+    }
+    $('#ipr-prog').onchange = (e) => { Q.prog = e.target.value; draw(); };
+    $('#ipr-q').oninput = (e) => { Q.q = e.target.value; draw(); };
+    draw();
+  };
+})();

@@ -190,6 +190,7 @@ const lines = (d, more, own, kind) => {
         <div class="md-card">
           <div class="md-filter" style="padding-bottom:16px">
             ${canEdit ? `<button class="md-btn ol" id="re-addprog">${EP.icon('plus')} Program ▾</button>` : ''}
+            <button class="md-btn ol" id="re-inp" title="Entri Renstra dalam bentuk tabel (target dan anggaran 2026–2030)">${EP.icon('grid')} Input Renstra</button>
             <div class="md-f grow"><input class="md-in" id="re-q" aria-label="Cari" placeholder="Cari Kode/Uraian/Indikator/Penanggung Jawab" value="${esc(R.q)}" autocomplete="off" list="re-dl">${EP.searchList('re-dl', TSCOPE)}</div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <button class="md-btn ol" id="re-xls" title="Unduh Tabel 4.2 (format cetak)">${EP.icon('download')} Ekspor</button>
@@ -205,6 +206,7 @@ const lines = (d, more, own, kind) => {
       </div>
       <div class="card isi-detail re-panel" id="re-panel" style="display:none"><div class="card-h" id="re-dh"></div><div class="card-b" id="re-db"></div><div class="isi-foot" id="re-ft"></div></div>`;
     view.classList.add('re-layout');
+    view.querySelector('#re-inp').onclick = () => { location.hash = '#/inprenstra'; };
     const panel = view.querySelector('#re-panel'), wrapCard = view.querySelector('#re-main');
     const wrap = view.querySelector('#re-wrap'), tbl = view.querySelector('#re-tbl'), stat = view.querySelector('#re-stat');
 

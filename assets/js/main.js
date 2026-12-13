@@ -8,6 +8,7 @@
     { path: 'dashboard', label: 'Dashboard', icon: 'dashboard', hide: true },
     { path: 'pohon', label: 'Cascading', icon: 'tree', sec: 'Kinerja' },
     { path: 'matrik', label: 'Renstra', icon: 'layers' },
+    { path: 'inprenstra', label: 'Input Renstra', icon: 'layers', hide: true },
     { path: 'renja', label: 'Renja', icon: 'calendar' },
     { path: 'rka', label: 'RKA', icon: 'wallet' },
     { path: 'dpa', label: 'DPA', icon: 'wallet' },
@@ -116,7 +117,7 @@
     const pr = EP.PER_ROUTES.includes(EP.state.route), pl = EP.perList(), cur = EP.state.year + (EP.per() ? '-P' : '');
     $('#year-sel').innerHTML = (pr ? EP.yearsExt() : EP.state.route === 'data' ? EP.dataYears() : EP.years()).map((y) => [y].concat(pr && pl.includes(y) ? [y + '-P'] : [])).flat().map((v) => `<option value="${v}"${v === cur ? ' selected' : ''}>${v}</option>`).join('');
     $('#per-add').classList.toggle('hidden', !(pr && EP.can('admin')));
-    document.querySelector('.yr-w').style.display = EP.state.route === 'matrik' ? 'none' : '';
+    document.querySelector('.yr-w').style.display = ['matrik', 'inprenstra'].includes(EP.state.route) ? 'none' : '';
   }
   EP.yearSel = yearSel;
   // menu Data: tahun periode + 2025
