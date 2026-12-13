@@ -49,7 +49,7 @@
 
     const draw = () => {
       const q = Q.q.trim().toLowerCase(); let nRows = 0;
-      let h = `<thead><tr><th rowspan="2" class="ipr-c1">Kode</th><th rowspan="2" class="ipr-c2">Program / Kegiatan / Sub Kegiatan</th><th rowspan="2">Indikator Kinerja</th><th rowspan="2">Satuan</th><th class="ctr" colspan="${y2 ? 2 : 1}">Target Kinerja</th><th class="ctr" colspan="${keys.length + 1}">Pagu (Rp)</th><th rowspan="2">Lokasi</th><th rowspan="2">Sumber Dana</th></tr><tr><th class="num">${y}</th>${y2 ? `<th class="num">${y2} (prakiraan)</th>` : ''}<th class="num">Renstra ${y} (acuan)</th><th class="num">Renja ${y}</th><th class="num">Renja-P ${y}</th>${y2 ? `<th class="num">Prakiraan ${y2}</th>` : ''}</tr></thead><tbody>`;
+      let h = `<thead><tr><th rowspan="2" class="ipr-c1">Kode</th><th rowspan="2" class="ipr-c2">Program/Kegiatan/<br>Sub Kegiatan</th><th rowspan="2">Indikator Kinerja</th><th rowspan="2">Satuan</th><th class="ctr" colspan="${y2 ? 2 : 1}">Target Kinerja</th><th class="ctr" colspan="${keys.length + 1}">Pagu (Rp)</th><th rowspan="2">Lokasi</th><th rowspan="2">Sumber Dana</th></tr><tr><th class="num">${y}</th>${y2 ? `<th class="num">${y2} (prakiraan)</th>` : ''}<th class="num">Renstra ${y} (acuan)</th><th class="num">Renja ${y}</th><th class="num">Renja-P ${y}</th>${y2 ? `<th class="num">Prakiraan ${y2}</th>` : ''}</tr></thead><tbody>`;
       const nodeRows = (n, depth, upHit) => {
         if (!visible(n, q, upHit)) return '';
         const inds = n.inds.slice().sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id - b.id), L = Math.max(1, inds.length), leaf = EP.isLeaf(n);

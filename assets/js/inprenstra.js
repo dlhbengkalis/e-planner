@@ -50,7 +50,7 @@
     };
     const draw = () => {
       const q = Q.q.trim().toLowerCase(); let nRows = 0;
-      let h = `<thead><tr><th class="ipr-c1">Kode</th><th class="ipr-c2">Program / Kegiatan / Sub Kegiatan</th><th>Indikator Kinerja</th><th>Satuan</th><th class="num">Baseline</th>${years.map((y) => `<th class="num">Target ${y}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>`;
+      let h = `<thead><tr><th class="ipr-c1">Kode</th><th class="ipr-c2">Program/Kegiatan/<br>Sub Kegiatan</th><th>Indikator Kinerja</th><th>Satuan</th><th class="num">Baseline</th>${years.map((y) => `<th class="num">Target ${y}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>`;
       const nodeRows = (n, depth, upHit) => {
         if (!visible(n, q, upHit)) return '';
         const inds = n.inds.slice().sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id - b.id), L = Math.max(1, inds.length), sub = n.level === 'subkegiatan';

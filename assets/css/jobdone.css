@@ -297,3 +297,5 @@ html:has(.ipr-wrap),body:has(.ipr-wrap){overflow:hidden!important}
 #view table#ipr-tbl.ipr-fit tfoot td{position:sticky!important;bottom:0;z-index:3}
 /* Input Renstra/Renja: judul kolom #dbeafe, rata tengah */
 #view table.ipr-tbl thead th{background:#dbeafe!important;text-align:center!important}
+/* Input: tanpa kotak biru saat fokus */
+#view table.ipr-tbl td input:focus,#view table.ipr-tbl td .input:focus,#view table.ipr-tbl td input:focus-visible{outline:none!important;box-shadow:none!important;border-color:transparent!important}
