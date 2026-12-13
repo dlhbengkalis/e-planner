@@ -120,3 +120,6 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 .ind-edit.ind-lock .grid3.ind-row1{margin-bottom:18px!important}
 /* isian Baseline & Target (form Renstra): tebal */
 #view .ind-lock .years .input[data-t],#view .ind-lock .years .input[data-f=baseline]{font-weight:700!important}
+
+/* Renstra sub kegiatan: isian anggaran bold */
+#f-paguwrap .years input[data-p]{font-weight:700!important}
