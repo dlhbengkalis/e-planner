@@ -12,6 +12,7 @@
     { path: 'rka', label: 'RKA', icon: 'wallet' },
     { path: 'dpa', label: 'DPA', icon: 'wallet' },
     { path: 'pk', label: 'PK', icon: 'check' },
+    { path: 'ratahun', label: 'Rencana Aksi Tahunan', icon: 'file' },
     { path: 'sakip', label: 'Realisasi', icon: 'chart' },
     { path: 'dalev', label: 'Dalev', icon: 'chart' },
     { path: 'kinpj', label: 'Kinerja', icon: 'users' },
@@ -56,7 +57,7 @@
 
   // Navigasi bertingkat: klik judul kelompok untuk membuka/menutup daftar menunya
   const NAV_GROUPS = [
-    { k: 'Perencanaan', icon: 'g-plan', items: ['pohon', 'matrik', 'renja', 'pk'] },
+    { k: 'Perencanaan', icon: 'g-plan', items: ['pohon', 'matrik', 'renja', 'pk', 'ratahun'] },
     { k: 'Penganggaran', icon: 'g-budget', items: ['rka', 'dpa'] },
     { k: 'Evaluasi', icon: 'g-eval', items: ['sakip', 'dalev', 'kinpj', 'kinerja'] },
     { k: 'Pelaporan', icon: 'g-report', items: ['data', 'ekspor'] },
