@@ -301,7 +301,7 @@
     const root = ft ? ft.closest('.isi-detail') || t : t;
     const m = { el: root, close: () => { } };
     root.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => opts.onCancel && opts.onCancel()));
-    if (lock && ft) { const ab = t.querySelector('#f-addind'), sv = ft.querySelector('#f-save'); if (ab && sv) { ft.insertBefore(ab, sv); } }
+    if (lock && ft) { const ab = t.querySelector('#f-addind'), sv = ft.querySelector('#f-save'); if (ab) ab.style.display = 'none'; }
     cfg.onMount(m);
     const fd = root.querySelector('#f-del'); if (fd) fd.onclick = opts.onDelete;
     if (opts.canEdit === false) t.querySelectorAll('input,select,textarea,button').forEach((x) => { x.disabled = true; });
