@@ -97,7 +97,7 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 /* Renstra: Satuan, Jenis, dan Jenis target dalam satu baris; Jenis target rata kanan */
 .ind-edit .grid3.ind-row1{display:flex!important;align-items:center;gap:28px;flex-wrap:nowrap}
 .ind-edit .grid3.ind-row1>div{margin:0!important}
-.ind-edit .grid3.ind-row1>div:not(.field) span:first-child{min-width:0!important}
+.ind-edit .grid3.ind-row1>div:not(.field) span:first-child{min-width:137px!important}
 .ind-edit .grid3.ind-row1>.field{margin-left:auto!important;display:flex;align-items:center;gap:10px;grid-column:auto!important}
 .ind-edit .grid3.ind-row1>.field label{margin:0;white-space:nowrap}
 .ind-edit .grid3.ind-row1>.field .input{width:240px!important;height:34px!important}
