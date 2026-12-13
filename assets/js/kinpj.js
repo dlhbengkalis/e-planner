@@ -54,7 +54,14 @@
     const qq = V.q.trim().toLowerCase();
     let body = '', grp = null, no = 0;
     R.forEach((k) => {
-      if (V.jj) { const js = pjIds(k.id, y).map((i) => (EP.pjInfo ? (EP.pjInfo(i) || {}).jj : '')).filter(Boolean); if (V.jj === '0' ? js.length : !js.includes(V.jj)) return; }
+      if (V.jj) {
+        const as = pjIds(k.id, y), js = as.map((i) => (EP.pjInfo ? (EP.pjInfo(i) || {}).jj : '')).filter(Boolean);
+        let ok;
+        if (V.jj === '0') ok = !js.length && !as.length;
+        else if (as.length) ok = js.includes(V.jj);
+        else ok = P.some((p) => { const I = EP.pjInfo ? EP.pjInfo(p.id) : null; return I && I.jj === V.jj && EP.ikuPjKeep && EP.ikuPjKeep(k.id, y, p.id); }); // belum diatur: ikuti Cascading
+        if (!ok) return;
+      }
       if (qq && ![k.kode, k.indikator, k.sasaran].some((x) => String(x || '').toLowerCase().includes(qq))) return;
       const g = (k.jenis === 'tujuan' ? 'Tujuan: ' : 'Sasaran: ') + (k.sasaran || '');
       if (g !== grp) { grp = g; body += `<tr class="g"><td colspan="5">${esc(g)}</td></tr>`; }
@@ -68,7 +75,7 @@
         <input class="input" id="kp-q" style="width:280px;height:34px" placeholder="Cari indikator / sasaran" value="${esc(V.q)}"></div>
       <div class="card-b"><p class="muted" style="margin:0 0 10px;font-size:12.5px">Isian RKT dan Pengukuran Kinerja (LKjIP) saat dicetak hanya memuat IKU milik pejabat yang dipilih. Kepala Dinas memuat seluruh IKU.</p>
       <div class="kp-wrap"><table class="kp-t"><thead><tr><th style="width:80px">Kode</th><th>Indikator Kinerja</th><th style="width:90px;text-align:center">Satuan</th><th style="width:90px;text-align:center">Target ${esc(y)}</th><th style="width:34%">Penanggung Jawab</th></tr></thead>
-      <tbody>${body || '<tr><td colspan="5" class="muted" style="text-align:center;padding:14px">Belum ada IKU periode terbaru di Master IKU/IKK.</td></tr>'}</tbody></table></div></div></div>`;
+      <tbody>${body || `<tr><td colspan="5" class="muted" style="text-align:center;padding:14px">${R.length ? 'Tidak ada IKU pada jenjang/pencarian ini. Tentukan penanggung jawab IKU dengan klik kolom Penanggung Jawab, atau pilih "Semua jenjang".' : 'Belum ada IKU periode terbaru di Master IKU/IKK.'}</td></tr>`}</tbody></table></div></div></div>`;
     view.querySelector('#kp-jj').onchange = (e) => { V.jj = e.target.value; EP.views.kinpj(view); };
     let tq; view.querySelector('#kp-q').oninput = (e) => { clearTimeout(tq); tq = setTimeout(() => { V.q = e.target.value; EP.views.kinpj(view); const i = view.querySelector('#kp-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); };
     if (!ed) return;
