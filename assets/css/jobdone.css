@@ -181,3 +181,5 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 /* isi sel tidak turun ke baris baru: satu baris, tabel digeser ke samping */
 #view .ipr-tbl th,#view .ipr-tbl td{white-space:nowrap!important;vertical-align:middle!important}
 #view .ipr-tbl td.ipr-c2{min-width:300px;max-width:none!important;overflow:visible}
+/* garis tebal pemisah antar node sampai ke kolom Kode dan Nomenklatur */
+.ipr-tbl tbody td.ipr-c1,.ipr-tbl tbody td.ipr-c2{border-bottom:2px solid #B9C4DA!important}
