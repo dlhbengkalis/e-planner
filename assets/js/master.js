@@ -42,7 +42,7 @@
         <div class="ms-ind-g">
           <div class="field"><label>Satuan</label><input class="input" data-f="satuan" placeholder="%, dokumen…" value="${esc(i.satuan || '')}"></div>
           <div class="field"><label>Jenis</label><select class="input" data-f="jenis">${jenisOpt(i.jenis || '')}</select></div>
-          <div class="field"><label>Formulasi</label><input class="input" data-f="formula" value="${esc(i.formula || '')}"></div>
+          <div class="field"><label>Formulasi</label><textarea class="input ms-fml" data-f="formula" rows="2">${esc(i.formula || '')}</textarea></div>
         </div></div>`;
     const form = (m) => {
       const inds = m ? (m.inds || []).map((i) => ({ ...i })) : [];
@@ -51,7 +51,7 @@
         body: `<div class="ms-form">
           <div class="ms-row" style="grid-template-columns:1fr"><div class="field" style="display:none"><label>Level</label><select class="input" id="ms-lv">${Object.entries(LVL).map(([k, v]) => `<option value="${k}" ${m && m.level === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
             <div class="field"><label>Kode</label><input class="input mono" id="ms-kode" value="${esc(m ? m.kode : '')}" placeholder="program 2.11.02 · kegiatan 2.11.02.1.01 · sub 2.11.02.1.01.0001"></div></div>
-          <div class="field"><label>Nama Program/Kegiatan/Sub Kegiatan</label><textarea class="input" id="ms-nom" rows="2">${esc(m ? m.nomenklatur : '')}</textarea></div>
+          <div class="field"><label id="ms-nomlbl">Nama Program</label><textarea class="input" id="ms-nom" rows="2">${esc(m ? m.nomenklatur : '')}</textarea></div>
           <div class="field"><label>Kinerja</label><textarea class="input" id="ms-kin" rows="2" placeholder="Pernyataan kinerja (hasil yang ingin dicapai)">${esc(m ? m.kinerja || '' : '')}</textarea></div>
           <div class="ms-sec">Indikator</div>
           <div id="ms-inds"></div>
@@ -69,7 +69,8 @@
           drawInds();
           box.addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (!b) return; readInds(); inds.splice(+b.dataset.rm, 1); drawInds(); });
           const ai = $('#ms-addind'); if (ai) ai.onclick = () => { readInds(); inds.push({ nama: '', satuan: '', jenis: '', formula: '' }); drawInds(); const all = box.querySelectorAll('[data-f="nama"]'); all[all.length - 1].focus(); };
-          $('#ms-kode').addEventListener('input', () => { const l = levelOfKode($('#ms-kode').value.trim()); if (l) $('#ms-lv').value = l; });
+          const updLbl = () => { $('#ms-nomlbl').textContent = 'Nama ' + (LVL[$('#ms-lv').value] || 'Program'); }; updLbl();
+          $('#ms-kode').addEventListener('input', () => { const l = levelOfKode($('#ms-kode').value.trim()); if (l) $('#ms-lv').value = l; updLbl(); });
           const ok = $('#ms-ok');
           if (ok) ok.onclick = async () => {
             readInds();
