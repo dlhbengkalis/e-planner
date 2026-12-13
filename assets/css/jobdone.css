@@ -236,3 +236,6 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 .ipr-tbl a.ipr-kl{color:#2F74EB;text-decoration:underline;font-weight:600;cursor:pointer}
 #view .ipr-tbl a.ipr-kl{text-decoration:none!important;font-weight:700!important}
 #view table.ipr-tbl:not(.dv-body *),#view table.ipr-tbl:not(.dv-body *) th,#view table.ipr-tbl:not(.dv-body *) td,#view table.ipr-tbl:not(.dv-body *) td .input,#view table.ipr-tbl:not(.dv-body *) td input,#view table.ipr-tbl:not(.dv-body *) td b,#view table.ipr-tbl:not(.dv-body *) td a{font-size:12px!important}
+/* toolbar halaman Input: filter selebar sisa ruang, kolom cari kecil di kanan */
+.md-filter select.ipr-fl{flex:1 1 auto!important;max-width:none!important;width:auto;height:30px!important;min-height:0!important;border-radius:6px!important;padding:0 28px 0 12px!important;font-size:12px!important}
+.md-filter .md-f.ipr-sr{flex:0 0 220px!important;width:220px;margin-left:auto}

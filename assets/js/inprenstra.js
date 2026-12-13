@@ -25,10 +25,9 @@
       <div class="md-stack" id="ipr-main">
         <div class="md-card">
           <div class="md-filter" style="padding-bottom:16px">
-            <button class="md-btn ol" id="ipr-back">← Kembali ke Renstra</button>
-            <select class="input" id="ipr-prog" style="max-width:360px"></select>
-            <div class="md-f grow"><input class="md-in" id="ipr-q" aria-label="Cari" placeholder="Cari kode / nomenklatur / indikator" value="${esc(Q.q)}" autocomplete="off"></div>
-            <span class="muted" style="font-size:12px;white-space:nowrap">${ed ? 'Perubahan tersimpan otomatis' : 'Mode baca saja'}</span>
+            <button class="md-btn ol" id="ipr-back">← Kembali</button>
+            <select class="input ipr-fl" id="ipr-prog"></select>
+            <div class="md-f ipr-sr"><input class="md-in" id="ipr-q" aria-label="Cari" placeholder="Cari kode / nomenklatur / indikator" value="${esc(Q.q)}" autocomplete="off"></div>
           </div>
         </div>
         <div class="md-card md-tbl-card">

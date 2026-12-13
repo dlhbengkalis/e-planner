@@ -29,10 +29,9 @@
       <div class="md-stack" id="ipj-main">
         <div class="md-card">
           <div class="md-filter" style="padding-bottom:16px">
-            <button class="md-btn ol" id="ipj-back">← Kembali ke Renja</button>
-            <select class="input" id="ipj-prog" style="max-width:360px"></select>
-            <div class="md-f grow"><input class="md-in" id="ipj-q" aria-label="Cari" placeholder="Cari kode / uraian / indikator" value="${esc(Q.q)}" autocomplete="off"></div>
-            <span class="muted" style="font-size:12px;white-space:nowrap">${ed ? 'Perubahan tersimpan otomatis' : 'Mode baca saja'}</span>
+            <button class="md-btn ol" id="ipj-back">← Kembali</button>
+            <select class="input ipr-fl" id="ipj-prog"></select>
+            <div class="md-f ipr-sr"><input class="md-in" id="ipj-q" aria-label="Cari" placeholder="Cari kode / uraian / indikator" value="${esc(Q.q)}" autocomplete="off"></div>
           </div>
         </div>
         <div class="md-card md-tbl-card">
