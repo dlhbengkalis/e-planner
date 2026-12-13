@@ -131,8 +131,8 @@
       if (ed && !rq) body += `<tr class="mra-add"><td class="n"></td><td colspan="5"><input class="mra-c" data-add="${esc(s.kode)}" placeholder="+ Tambah rencana aksi, lalu tekan Enter"></td></tr>`;
     });
     view.innerHTML = CSS + `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Master Rencana Aksi <span class="muted" style="font-weight:400;font-size:13px">· Tahun ${esc(y)}</span></h3></div>
-      <div class="card-b"><div class="mra-top"><select class="input" id="mra-s" style="width:420px;height:34px"><option value="">Semua sub kegiatan</option>${subList.map((s) => `<option value="${esc(s.kode)}"${s.kode === sf ? ' selected' : ''}>${esc(EP.title(s))}</option>`).join('')}</select>
-        <input class="input" id="mra-q" style="width:300px;height:34px" placeholder="Cari rencana aksi" value="${esc(V.q || '')}"></div>
+      <div class="card-b"><div class="mra-top"><select class="input" id="mra-s" style="width:360px;max-width:100%;height:34px"><option value="">Semua sub kegiatan</option>${subList.map((s) => `<option value="${esc(s.kode)}"${s.kode === sf ? ' selected' : ''}>${esc(EP.title(s).length > 60 ? EP.title(s).slice(0, 58) + '…' : EP.title(s))}</option>`).join('')}</select>
+        <input class="input" id="mra-q" style="width:220px;max-width:100%;height:34px" placeholder="Cari rencana aksi" value="${esc(V.q || '')}"></div>
       <div class="mra-wrap"><table class="mra-t"><thead><tr><th style="width:52px;text-align:right">No</th><th>Uraian Rencana Aksi</th><th style="width:110px;text-align:right">Volume</th><th style="width:130px">Satuan</th><th style="width:74px;text-align:center">Dipakai</th><th style="width:40px"></th></tr></thead>
         <tbody>${body || '<tr><td colspan="6" class="muted" style="padding:14px;text-align:center">Tidak ada data.</td></tr>'}</tbody></table></div></div></div>`;
     const re = () => EP.views.masterra(view);
