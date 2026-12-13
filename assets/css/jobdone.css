@@ -283,3 +283,9 @@ html:has(.ipr-wrap),body:has(.ipr-wrap){overflow:hidden!important}
 #view table#ipr-tbl.ipr-fit thead th:nth-child(3){width:18.5%!important}
 #view table#ipr-tbl.ipr-fit td.ipr-c1{white-space:nowrap!important;overflow-wrap:normal!important}
 #view table#ipr-tbl.ipr-fit td.ipr-sat{overflow-wrap:normal!important;word-break:normal!important}
+/* Input Renstra: kolom target dilebarkan agar angka anggaran muat; Program/Indikator menyesuaikan */
+#view table#ipr-tbl.ipr-fit thead th:nth-child(2){width:11%!important}
+#view table#ipr-tbl.ipr-fit thead th:nth-child(3){width:11%!important}
+#view table#ipr-tbl.ipr-fit thead th:nth-child(n+6):nth-child(-n+10){width:9%!important}
+#view table#ipr-tbl.ipr-fit thead th:nth-child(11){width:10%!important}
+#view table#ipr-tbl.ipr-fit td.num .input{padding:0 3px!important}
