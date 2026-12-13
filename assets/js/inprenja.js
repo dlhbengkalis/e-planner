@@ -50,16 +50,16 @@
     const sumAll = (fn) => curSel.reduce((a, p) => a + (fn(p) || 0), 0);
     const grand = () => {
       const set = (k, v) => { const c = tbl.querySelector('[data-gk="' + k + '"]'); if (c) c.textContent = fmt(v); };
-      set('acuan', sumAll((p) => p.paguTotal[y] || 0)); keys.forEach((k) => set(k, sumAll((p) => eff(p, k))));
+      keys.forEach((k) => set(k, sumAll((p) => eff(p, k))));
     };
     const draw = () => {
       const q = Q.q.trim().toLowerCase();
-      const nt = keys.length + 1; // kolom nilai: acuan + keys
-      let h = `<thead><tr><th class="ipr-c1">Kode</th><th class="ipr-c2">Program/Kegiatan/<br>Sub Kegiatan</th><th>Indikator Kinerja</th><th>Satuan</th><th class="num">Renstra ${y} (acuan)</th><th class="num">Renja ${y}</th>${isP ? `<th class="num">Renja-P ${y}</th>` : ''}${y2 ? `<th class="num">Prakiraan ${y2}</th>` : ''}<th>Lokasi</th><th>Sumber Dana</th></tr></thead><tbody>`;
+      const nt = keys.length; // kolom nilai
+      let h = `<thead><tr><th class="ipr-c1">Kode</th><th class="ipr-c2">Program/Kegiatan/<br>Sub Kegiatan</th><th>Indikator Kinerja</th><th>Satuan</th><th class="num">Renja ${y}</th>${isP ? `<th class="num">Renja-P ${y}</th>` : ''}${y2 ? `<th class="num">Prakiraan ${y2}</th>` : ''}<th>Lokasi</th><th>Sumber Dana</th></tr></thead><tbody>`;
       const nodeRows = (n, depth, upHit) => {
         if (!visible(n, q, upHit)) return '';
         const inds = n.inds.slice().sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id - b.id), L = Math.max(1, inds.length), leaf = EP.isLeaf(n), cls = 'ipr-' + n.level;
-        const tgt = (i) => { const t = {}; t[y] = val(n, i, y); if (y2) t[y2] = val(n, i, y2); return `<td class="num"></td>` + keys.map((k) => `<td class="num">${esc(t[k] || '')}</td>`).join(''); };
+        const tgt = (i) => { const t = {}; t[y] = val(n, i, y); if (y2) t[y2] = val(n, i, y2); return keys.map((k) => `<td class="num">${esc(t[k] || '')}</td>`).join(''); };
         const txt = leaf ? `<td rowspan="${L + 1}"><input class="input ipr-txt" data-nid="${n.id}" data-f="lokasi" value="${esc(n.lokasi || '')}"${ed ? '' : ' readonly'}></td><td rowspan="${L + 1}"><input class="input ipr-txt" data-nid="${n.id}" data-f="sumber_dana" placeholder="APBD" value="${esc(n.sumber_dana || '')}"${ed ? '' : ' readonly'}></td>` : `<td rowspan="${L + 1}"></td><td rowspan="${L + 1}"></td>`;
         let out = '';
         for (let k = 0; k < L; k++) {
@@ -74,15 +74,15 @@
         const cell = (k) => leaf
           ? `<td class="num"><input class="input mono num-r ipr-p" data-nid="${n.id}" data-k="${k}" inputmode="numeric" placeholder="${/P$/.test(k) ? '' : esc(fmt(+(n.pagu && n.pagu[k]) || 0))}" value="${fmt((pr.get(n.id) || {})[k])}"${ed ? '' : ' readonly'}></td>`
           : `<td class="num ipr-acc" data-acc="${n.id}|${k}">${fmt(eff(n, k))}</td>`;
-        out += `<tr class="${cls} ipr-anggaran"><td colspan="2"><b>Anggaran (Rp)</b></td><td class="num ipr-acc">${fmt(n.paguTotal[y] || 0)}</td>${keys.map(cell).join('')}</tr>`;
+        out += `<tr class="${cls} ipr-anggaran"><td colspan="2"><b>Anggaran (Rp)</b></td>${keys.map(cell).join('')}</tr>`;
         const me = q ? hit(n, q) || upHit : false;
         return out + kids(n).map((c) => nodeRows(c, depth + 1, me)).join('');
       };
       const sel = Q.prog ? progs().filter((p) => String(p.id) === String(Q.prog)) : progs();
-      h += sel.map((p) => nodeRows(p, 0, false)).join('') || `<tr><td colspan="${keys.length + 7}" class="muted" style="text-align:center;padding:18px">Tidak ada data.</td></tr>`;
+      h += sel.map((p) => nodeRows(p, 0, false)).join('') || `<tr><td colspan="${keys.length + 6}" class="muted" style="text-align:center;padding:18px">Tidak ada data.</td></tr>`;
       tbl.innerHTML = h + '</tbody>';
       curSel = sel;
-      tbl.insertAdjacentHTML('beforeend', `<tfoot><tr class="ipr-gt"><td colspan="4"><b>Total Anggaran (Rp)</b></td><td class="num ipr-acc" data-gk="acuan"></td>${keys.map((k) => `<td class="num ipr-acc" data-gk="${k}"></td>`).join('')}<td colspan="2"></td></tr></tfoot>`);
+      tbl.insertAdjacentHTML('beforeend', `<tfoot><tr class="ipr-gt"><td colspan="4"><b>Total Anggaran (Rp)</b></td>${keys.map((k) => `<td class="num ipr-acc" data-gk="${k}"></td>`).join('')}<td colspan="2"></td></tr></tfoot>`);
       grand();
     };
     const recalc = () => { tbl.querySelectorAll('[data-acc]').forEach((td) => { const [id, k] = td.dataset.acc.split('|'); td.textContent = fmt(eff(EP.model.byId.get(+id), k)); }); grand(); };
