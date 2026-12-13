@@ -65,13 +65,32 @@
   async function loadRkaTot() {
     try { const out = []; for (let f = 0; ; f += 1000) { const { data, error } = await EP.sb.from('ep_rka_total').select('tahun,versi,kode,total').range(f, f + 999); if (error) throw error; out.push(...data); if (data.length < 1000) break; } const m = new Map(); out.forEach((r) => m.set(r.tahun + '|' + (r.versi || '') + '|' + r.kode, +r.total || 0)); EP.state.rkaTot = m; } catch (_) { EP.state.rkaTot = new Map(); }
   }
+  /* total DPA per sub kegiatan (view ep_dpa_total) — sumber pagu PK */
+  EP.state.dpaTot = EP.state.dpaTot || null;
+  async function loadDpaTot() {
+    try { const out = []; for (let f = 0; ; f += 1000) { const { data, error } = await EP.sb.from('ep_dpa_total').select('tahun,versi,kode,total').range(f, f + 999); if (error) throw error; out.push(...data); if (data.length < 1000) break; } const m = new Map(); out.forEach((r) => m.set(r.tahun + '|' + (r.versi || '') + '|' + r.kode, +r.total || 0)); EP.state.dpaTot = m; EP.state.dpaOk = true; } catch (_) { EP.state.dpaTot = new Map(); EP.state.dpaOk = false; }
+  }
+  // versi DPA yang dipakai untuk tahun y ('2026' atau '2026P'): versi Perubahan bila periode perubahan dan tersedia, selain itu DPA murni; null bila DPA tahun itu belum ada
+  EP.dpaVer = (y) => {
+    const m = EP.state.dpaTot, P = /P$/.test(String(y)), yr = String(y).replace(/P$/, ''); if (!m) return null;
+    const vers = new Set(); m.forEach((_, k) => { const a = k.split('|'); if (a[0] === yr) vers.add(a[1]); });
+    if (P) { const pv = [...vers].find((v) => /perubahan|^p$|-p$/i.test(v)); if (pv != null) return pv; }
+    return vers.has('') ? '' : null;
+  };
+  EP.dpaHas = (y) => EP.dpaVer(y) != null;
+  // pagu DPA sebuah node (jumlah seluruh sub kegiatan di bawahnya); 0 bila DPA belum ada
+  EP.dpaAmt = (n, y) => {
+    const v = EP.dpaVer(y); if (v == null || !n) return 0; const yr = String(y).replace(/P$/, ''), m = EP.state.dpaTot;
+    const walk = (x) => (x.level === 'subkegiatan' ? m.get(yr + '|' + v + '|' + x.kode) || 0 : x.children.reduce((a, c) => a + walk(c), 0));
+    return walk(n);
+  };
   const dpa = (s, y) => { const m = EP.state.rkaTot; const v = m && m.get(y + '||' + s.kode); return v == null ? null : v; };
   /* ---------- isian Evaluasi Renstra (tabel ep_evrenstra) ---------- */
   EP.state.evr = EP.state.evr || null;
   async function loadEvr() { try { const { data, error } = await EP.sb.from('ep_evrenstra').select('*'); if (error) throw error; const m = {}; (data || []).forEach((r) => (m[r.tahun] = r.data || {})); EP.state.evr = m; } catch (_) { EP.state.evr = {}; } }
   if (EP.load && !EP.load._fmt) {
     const base = EP.load;
-    EP.load = async function () { const r = await base.apply(this, arguments); if (EP.sb) await Promise.all([loadRkaTot(), loadEvr()]); return r; };
+    EP.load = async function () { const r = await base.apply(this, arguments); if (EP.sb) await Promise.all([loadRkaTot(), loadDpaTot(), loadEvr()]); return r; };
     EP.load._fmt = true;
   }
   const evr = (y) => ((EP.state.evr || {})[y] || {});

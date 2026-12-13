@@ -25,13 +25,13 @@
 
   // Isi lampiran sebuah PK untuk tahun y
   EP.pkBuild = function (pk, y) {
-    const ya = y + EP.per(); // pagu: Renja-P bila periode perubahan dipilih
+    const ya = y + EP.per(), noDpa = !EP.dpaHas(ya); // pagu bersumber dari DPA (DPA-P bila periode perubahan dan tersedia)
     const indRows = (n) => (n.inds.length ? n.inds : [null]).map((i) => ({ nama: i ? i.nama : '', target: i ? withUnit((i.targets || {})[y], i.satuan) : '' }));
     let sas = [], list = [], subs = [];
     if (pk.lampiran === 'program') {
       const ik = EP.ikuSas ? EP.ikuSas(y) : [], iR = (ii) => (ii.length ? ii : [null]).map((i) => ({ nama: i ? i.nama : '', target: i ? withUnit(i.target == null ? '' : String(i.target).replace('.', ','), i.satuan) : '' }));
       sas = ik.length ? ik.flatMap((t) => t.sas).map((x) => ({ text: x.text, inds: iR(x.inds) })) : EP.flat((n) => n.level === 'sasaran').map((n) => ({ text: n.kinerja, inds: indRows(n) }));
-      list = EP.flat((n) => n.level === 'program').map((n) => ({ name: nameOf(n), amount: EP.renjaEff(n, ya) })).filter((r) => r.amount > 0);
+      list = EP.flat((n) => n.level === 'program').map((n) => ({ name: nameOf(n), amount: EP.dpaAmt(n, ya) })).filter((r) => r.amount > 0 || noDpa);
     } else {
       subs = subsOf(pk, y);
       if (pk.lampiran === 'kegiatan') {
@@ -40,13 +40,13 @@
         const byK = (a, b) => String(a.kode || '').localeCompare(String(b.kode || ''), 'id', { numeric: true });
         progs.sort(byK); kegs.sort(byK);
         sas = progs.map((p) => ({ text: p.kinerja, inds: indRows(p) }));
-        list = kegs.map((k) => ({ name: nameOf(k), amount: subs.filter((s) => s.parent === k).reduce((a, s) => a + EP.renjaEff(s, ya), 0) })).filter((r) => r.amount > 0);
+        list = kegs.map((k) => ({ name: nameOf(k), amount: subs.filter((s) => s.parent === k).reduce((a, s) => a + EP.dpaAmt(s, ya), 0) })).filter((r) => r.amount > 0 || noDpa);
       } else {
         sas = subs.map((s) => ({ text: s.kinerja || nameOf(s), inds: indRows(s) }));
-        list = subs.map((s) => ({ name: nameOf(s), amount: EP.renjaEff(s, ya), fb: EP.renjaFallback(s, ya) })).filter((r) => r.amount > 0);
+        list = subs.map((s) => ({ name: nameOf(s), amount: EP.dpaAmt(s, ya) })).filter((r) => r.amount > 0 || noDpa);
       }
     }
-    return { sas, list, total: list.reduce((a, r) => a + r.amount, 0), nSub: subs.length };
+    return { sas, list, total: list.reduce((a, r) => a + r.amount, 0), nSub: subs.length, noDpa };
   };
 
   /* ---------- HTML dokumen (dipakai pratinjau & cetak): meniru format PK resmi, A4, ukuran dalam pt ---------- */
@@ -141,15 +141,14 @@
     const other = [...new Set((EP.state.pk || []).map((p) => String(p.tahun)))].filter((t) => t !== String(y));
     const assigned = new Set((EP.state.pkSub || []).filter((r) => String(r.tahun) === String(y)).map((r) => r.node_id));
     const allSubs = EP.flat((n) => n.level === 'subkegiatan');
-    const yk = y + EP.per(), free = allSubs.filter((s) => !assigned.has(s.id) && EP.renjaEff(s, yk) > 0), freeSum = free.reduce((a, s) => a + EP.renjaEff(s, yk), 0);
-    const fb = allSubs.filter((s) => EP.renjaFallback(s, y));
-    const progTot = EP.flat((n) => n.level === 'program').reduce((a, p) => a + EP.renjaEff(p, yk), 0), matrikTot = EP.flat((n) => n.level === 'program').reduce((a, p) => a + (p.paguTotal[y] || 0), 0);
+    const yk = y + EP.per(), noDpa = !EP.dpaHas(yk);
     // blok eselon berwarna (diklik membuka form edit; bagi pembaca membuka pratinjau)
     const ESL = { program: ['ES. II', '#DC2626'], kegiatan: ['ES. III', '#16A34A'], subkegiatan: ['ES. IV/JF', '#CA8A04'] };
     const TD = 'padding-top:4px;padding-bottom:4px;vertical-align:middle';
     const rows = list.map((p) => { const a = atasanOf(p), w = who(p, 'p1'), e = ESL[p.lampiran] || ESL.subkegiatan; return `<tr${canEdit ? ` draggable="true" data-row="${p.id}" style="cursor:grab"` : ''}><td style="${TD};white-space:nowrap">${canEdit ? '<span class="muted" title="Seret untuk mengubah urutan" style="margin-right:6px">⋮⋮</span>' : ''}<span class="md-pill" data-pv="${p.id}" style="--c:${e[1]};cursor:pointer" title="Pratinjau PK">${e[0]}</span></td><td style="${TD};white-space:nowrap"><b>${esc(w.nama || '')}</b></td><td style="${TD};font-size:12.5px">${esc(w.jabatan || '—')}</td>
       <td style="${TD};white-space:nowrap;text-align:right">${canEdit ? `<button class="sp-ab" data-pe="${p.id}" title="Edit PK">${EP.icon('edit')}</button>` : `<button class="sp-ab" data-pv="${p.id}" title="Pratinjau PK">${EP.icon('eye')}</button>`}</td></tr>`; }).join('');
-    view.innerHTML = `
+    const dpaNote = noDpa ? `<div class="card card-b" style="margin-bottom:12px;border-left:4px solid #F59E0B"><b>DPA ${esc(y)} belum ada.</b> <span class="muted">Pagu PK bersumber dari DPA, jadi lampiran anggaran PK tampil Rp 0 sampai data RKA disalin ke DPA (menu Penganggaran → DPA → Salin dari RKA).</span></div>` : '';
+    view.innerHTML = dpaNote + `
       <div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Perjanjian Kinerja ${EP.per() ? 'Perubahan ' : ''}Tahun ${y}</h3><div class="spacer"></div>
         ${canEdit ? `<button class="btn sm primary" id="pk-add">${EP.icon('plus')} Tambah PK</button>${!list.length && other.length ? `<button class="btn sm" id="pk-copy">Salin dari tahun ${other[other.length - 1]}</button>` : ''}` : ''}</div>
         <div class="card-b" style="padding-top:0">
@@ -206,7 +205,7 @@
           <div id="k-subs"><div class="sec-title" style="margin-top:8px">Sub Kegiatan yang menjadi Tanggung Jawab:</div>
             <div id="k-sl"></div>
             <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><select class="input" id="k-sa" style="flex:1"></select><button type="button" class="btn sm primary" id="k-sb">${EP.icon('plus')} Tambah</button></div></div>
-          <div class="err" id="k-e" style="margin-top:10px"></div>`,
+          <div id="k-acc"></div><div class="err" id="k-e" style="margin-top:10px"></div>`,
         foot: `${pk ? `<button class="btn danger-solid" id="k-del">${EP.icon('trash')} Hapus</button>` : ''}<span style="flex:1"></span><button class="btn" data-close>Batal</button><button class="btn primary" id="k-ok">Simpan</button>`,
         onMount: (m) => {
           const $ = (s) => m.el.querySelector(s);
@@ -226,9 +225,18 @@
             const groups = new Map(); left.forEach((s2) => { const k = s2.parent; const key = k ? k.id : 0; if (!groups.has(key)) groups.set(key, { k, items: [] }); groups.get(key).items.push(s2); });
             $('#k-sa').innerHTML = '<option value="">— pilih sub kegiatan —</option>' + [...groups.values()].map((g) => `<optgroup label="${esc(((g.k && g.k.kode) || '') + ' ' + (g.k ? nameOf(g.k) : ''))}">${g.items.map((s2) => `<option value="${s2.id}">${esc(nameOf(s2))}${owner.has(s2.id) ? ' · saat ini: ' + esc(owner.get(s2.id)) : ''}</option>`).join('')}</optgroup>`).join('');
           };
-          drawSubs();
-          $('#k-sb').onclick = () => { const v = +$('#k-sa').value; if (!v) return; sel.push(v); drawSubs(); };
-          $('#k-sl').addEventListener('click', (e) => { const b = e.target.closest('[data-sr]'); if (!b) return; sel.splice(sel.indexOf(+b.dataset.sr), 1); drawSubs(); });
+          // akumulasi anggaran bawahan langsung (dari DPA) pada entri atasan langsung
+          const acc = () => {
+            const kids = pk ? (EP.state.pk || []).filter((p) => p.atasan_id === pk.id && String(p.tahun) === String(y)) : []; if (!kids.length) return '';
+            const yk2 = y + EP.per(), amt = (arr) => arr.reduce((a, n) => a + EP.dpaAmt(n, yk2), 0), own = amt(sel.map((id) => EP.model.byId.get(id)).filter(Boolean));
+            const rowsK = kids.map((p) => { const ss = subsOf(p, y); return { j: who(p, 'p1').jabatan || who(p, 'p1').nama || 'PK #' + p.id, n: ss.length, a: amt(ss) }; });
+            const tot = own + rowsK.reduce((a, r) => a + r.a, 0);
+            return `<div class="sec-title" style="margin-top:10px">Akumulasi anggaran bawahan langsung (dari DPA ${esc(y)}):</div><table class="tbl" style="width:100%;font-size:12.5px"><tbody><tr><td>Sub kegiatan langsung PK ini (${sel.length})</td><td style="text-align:right">${rpn(own)}</td></tr>${rowsK.map((r) => `<tr><td>${esc(r.j)} (${r.n} sub kegiatan)</td><td style="text-align:right">${rpn(r.a)}</td></tr>`).join('')}<tr><td><b>Total akumulasi</b></td><td style="text-align:right"><b>${rpn(tot)}</b></td></tr></tbody></table>${EP.dpaHas(yk2) ? '' : '<div class="muted" style="font-size:12px">DPA belum ada, sehingga nilainya Rp 0.</div>'}`;
+          };
+          const drawAcc = () => { $('#k-acc').innerHTML = acc(); };
+          drawSubs(); drawAcc();
+          $('#k-sb').onclick = () => { const v = +$('#k-sa').value; if (!v) return; sel.push(v); drawSubs(); drawAcc(); };
+          $('#k-sl').addEventListener('click', (e) => { const b = e.target.closest('[data-sr]'); if (!b) return; sel.splice(sel.indexOf(+b.dataset.sr), 1); drawSubs(); drawAcc(); });
           $('#k-at').onchange = sync; $('#k-lp').onchange = sync; $('#k-q2').onchange = sync; sync();
           // daftar pilihan menampilkan nama — jabatan; kolom yang terpilih hanya menampilkan nama
           ['#k-p1', '#k-at', '#k-q2'].forEach((sl) => {
