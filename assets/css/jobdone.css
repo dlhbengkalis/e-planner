@@ -75,3 +75,9 @@ table thead th{color:#3B4A68;font-weight:700}
 .ind-edit .years{gap:0 8px!important}
 .ind-edit .grid3>.field:nth-child(3){grid-column:3/-1}
 .ind-edit .grid3 .input{height:42px!important;box-sizing:border-box!important;padding-top:0!important;padding-bottom:0!important}
+/* teks pengisian (kolom input) & isi tabel (baris) seluruh menu: 12px; pratinjau dokumen cetak tidak diubah */
+#view input:not([type=checkbox]):not([type=radio]):not(.dv-body *),#view select:not(.dv-body *),#view textarea:not(.dv-body *),
+.modal input:not([type=checkbox]):not([type=radio]),.modal select,.modal textarea,.drawer input,.drawer select,.drawer textarea,
+#view .input,.modal .input,.drawer .input,#view .md-in,#view .sp-in{font-size:12px!important}
+#view table:not(.dv-body *) td,#view table:not(.dv-body *) th,.modal table td,.modal table th,.drawer table td,.drawer table th,
+#view .tbl,#view .tbl td,#view .tbl th,#view .md-tbl td,#view .md-tbl th{font-size:12px!important}
