@@ -68,3 +68,5 @@ table thead th{color:#3B4A68;font-weight:700}
 /* kolom pilihan (select) di toolbar/filter: cukup lebar agar teks tidak terpotong */
 .toolbar select.input,.card-b select.input#rt-pk{min-width:260px}
 .toolbar select.input{max-width:100%}
+/* form node: kolom Kode–Nomenklatur & Urutan Tampil sama tinggi */
+#f-knsel,#f-urut,#f-kode,#f-nom{height:42px!important;box-sizing:border-box!important;padding-top:0!important;padding-bottom:0!important}
