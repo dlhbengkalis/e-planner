@@ -81,3 +81,6 @@ table thead th{color:#3B4A68;font-weight:700}
 #view .input,.modal .input,.drawer .input,#view .md-in,#view .sp-in{font-size:12px!important}
 #view table:not(.dv-body *) td,#view table:not(.dv-body *) th,.modal table td,.modal table th,.drawer table td,.drawer table th,
 #view .tbl,#view .tbl td,#view .tbl th,#view .md-tbl td,#view .md-tbl th{font-size:12px!important}
+/* tombol seragam: radius 6px, tinggi 30px, teks 12px, lebar mengikuti isi */
+.btn,.btn.sm,.md-btn,.re-bt,#re-ft .btn,#re-acts .btn,.sp-primary{border-radius:6px!important;height:30px!important;min-height:0!important;padding:0 14px!important;font-size:12px!important;width:auto!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important}
+.btn svg,.md-btn svg,.re-bt svg{width:14px;height:14px}
