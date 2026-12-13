@@ -71,5 +71,7 @@ table thead th{color:#3B4A68;font-weight:700}
 /* form node: kolom Kode–Nomenklatur & Urutan Tampil sama tinggi */
 #f-knsel,#f-urut,#f-kode,#f-nom{height:42px!important;box-sizing:border-box!important;padding-top:0!important;padding-bottom:0!important}
 /* editor indikator: Satuan & Jenis lebih kecil, Formula lebih besar; semua kolom sama tinggi */
-.ind-edit .grid3{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr)!important}
+.ind-edit .grid3{grid-template-columns:repeat(var(--yn,5),minmax(0,1fr))!important;gap:0 8px!important}
+.ind-edit .years{gap:0 8px!important}
+.ind-edit .grid3>.field:nth-child(3){grid-column:3/-1}
 .ind-edit .grid3 .input{height:42px!important;box-sizing:border-box!important;padding-top:0!important;padding-bottom:0!important}

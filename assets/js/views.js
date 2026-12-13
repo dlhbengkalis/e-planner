@@ -124,7 +124,7 @@
     };
     const sumT = (arr) => { let t = 0, ok = false; arr.forEach((v) => { const x = parseFloat(String(v == null ? '' : v).replace(/\./g, '').replace(',', '.')); if (!isNaN(x)) { t += x; ok = true; } }); return ok ? t.toLocaleString('id-ID', { maximumFractionDigits: 2 }) : ''; };
     const indHtml = (i, k) => `
-      <div class="ind-edit" data-k="${k}">
+      <div class="ind-edit" data-k="${k}" style="--yn:${years.length + 2}">
         <div class="head"><input class="input" data-f="nama" placeholder="Nama indikator" value="${esc(i.nama || '')}">
           <button class="icon-btn danger" data-rm="${k}" title="Hapus indikator">${EP.icon('trash')}</button></div>
         <div class="grid3">
