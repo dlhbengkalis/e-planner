@@ -31,10 +31,11 @@ h1,h2,h3{letter-spacing:-.01em;font-weight:800}
 .modal,.modal-card{border-radius:18px!important}
 table thead th{color:#3B4A68;font-weight:700}
 .login-hero{background:linear-gradient(150deg,#2A60D3 0%,#2F74EB 55%,#5E96F2 100%)!important}
-/* judul halaman di bilah atas: rata kanan, setelah menu Kelola Pengguna */
-.side .docked-title{display:block!important;flex:none;min-width:0;max-width:320px;margin:0 0 0 auto!important;padding:0 0 0 20px;border-left:1px solid var(--line);line-height:1.15;text-align:right}
+/* judul halaman di bilah atas: rata kanan, di kiri menu Kelola Pengguna/Akun */
+.side .docked-title{display:block!important;flex:none;min-width:0;max-width:320px;margin:0 14px 0 auto!important;padding:0 0 0 20px;border-left:1px solid var(--line);line-height:1.15;text-align:right}
 .side .docked-title h1{font-size:17px!important;font-weight:800!important;color:var(--ink)!important;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .side .docked-title .instansi{font-size:10.5px!important;color:var(--muted)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 #nav{flex:0 1 auto!important}
+#nav-bottom{margin-left:0!important}
 @media (max-width:1280px){.side .docked-title .instansi{display:none}.side .docked-title{max-width:200px}}
 @media (max-width:900px){.side .docked-title{max-width:130px;padding-left:12px}.side .docked-title h1{font-size:15px!important}}
