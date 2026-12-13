@@ -14,7 +14,7 @@
   EP.views.inprenja = async function (view) {
     if (!EP.renjaReady()) return EP.sqlBox(view, 'Input Renja');
     const y = EP.state.year, y2 = (() => { const z = String(+y + 1); return EP.years().includes(z) ? z : null; })(), yP = y + 'P', ed = EP.canEdit();
-    const keys = [y, yP].concat(y2 ? [y2] : []);
+    const isP = EP.state.per === 'P', keys = [y].concat(isP ? [yP] : []).concat(y2 ? [y2] : []);
     const kids = (n) => n.children.filter((c) => LV.includes(c.level)).sort(byKode);
     const progs = () => EP.flat((n) => n.level === 'program').sort(byKode);
     // salinan lokal nilai Renja tiap daun (null = belum diisi) agar akumulasi berubah saat mengetik
@@ -55,7 +55,7 @@
     const draw = () => {
       const q = Q.q.trim().toLowerCase();
       const nt = keys.length + 1; // kolom nilai: acuan + keys
-      let h = `<thead><tr><th class="ipr-c1">Kode</th><th class="ipr-c2">Program/Kegiatan/<br>Sub Kegiatan</th><th>Indikator Kinerja</th><th>Satuan</th><th class="num">Renstra ${y} (acuan)</th><th class="num">Renja ${y}</th><th class="num">Renja-P ${y}</th>${y2 ? `<th class="num">Prakiraan ${y2}</th>` : ''}<th>Lokasi</th><th>Sumber Dana</th></tr></thead><tbody>`;
+      let h = `<thead><tr><th class="ipr-c1">Kode</th><th class="ipr-c2">Program/Kegiatan/<br>Sub Kegiatan</th><th>Indikator Kinerja</th><th>Satuan</th><th class="num">Renstra ${y} (acuan)</th><th class="num">Renja ${y}</th>${isP ? `<th class="num">Renja-P ${y}</th>` : ''}${y2 ? `<th class="num">Prakiraan ${y2}</th>` : ''}<th>Lokasi</th><th>Sumber Dana</th></tr></thead><tbody>`;
       const nodeRows = (n, depth, upHit) => {
         if (!visible(n, q, upHit)) return '';
         const inds = n.inds.slice().sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id - b.id), L = Math.max(1, inds.length), leaf = EP.isLeaf(n), cls = 'ipr-' + n.level;

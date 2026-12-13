@@ -115,8 +115,8 @@
 
   // Pilihan tahun di kanan atas; menu Renja/PK/SAKIP juga menampilkan periode perubahan (2026-P, ...)
   function yearSel() {
-    const pr = EP.PER_ROUTES.includes(EP.state.route), pl = EP.perList(), cur = EP.state.year + (EP.per() ? '-P' : '');
-    $('#year-sel').innerHTML = (pr ? EP.yearsExt() : EP.state.route === 'data' ? EP.dataYears() : EP.years()).map((y) => [y].concat(pr && pl.includes(y) ? [y + '-P'] : [])).flat().map((v) => `<option value="${v}"${v === cur ? ' selected' : ''}>${v}</option>`).join('');
+    const ij = EP.state.route === 'inprenja', pr = EP.PER_ROUTES.includes(EP.state.route), pl = EP.perList(), cur = EP.state.year + ((ij ? EP.state.per === 'P' : EP.per()) ? '-P' : '');
+    $('#year-sel').innerHTML = (pr ? EP.yearsExt() : EP.state.route === 'data' ? EP.dataYears() : EP.years()).map((y) => [y].concat(ij || (pr && pl.includes(y)) ? [y + '-P'] : [])).flat().map((v) => `<option value="${v}"${v === cur ? ' selected' : ''}>${v}</option>`).join('');
     $('#per-add').classList.toggle('hidden', !(pr && EP.can('admin')));
     document.querySelector('.yr-w').style.display = ['matrik', 'inprenstra'].includes(EP.state.route) ? 'none' : '';
   }
