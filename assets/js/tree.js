@@ -435,8 +435,8 @@
     }
     view.innerHTML = `
       <div class="toolbar" style="flex-wrap:nowrap;white-space:nowrap;overflow-x:auto">
-        <div class="search">${EP.icon('search')}<input class="input" id="tr-q" placeholder="Cari kode, program, indikator…" value="${EP.esc(st.q)}" style="width:220px"></div>
-        <select class="input" id="tr-root" title="Fokus cabang" style="max-width:300px">
+        <div class="search">${EP.icon('search')}<input class="input" id="tr-q" placeholder="Cari kode, program, indikator…" value="${EP.esc(st.q)}" style="width:340px;height:38px"></div>
+        <select class="input" id="tr-root" title="Fokus cabang" style="width:340px;max-width:340px;height:38px">
           <option value="">Semua Cabang</option>
           ${roots.map((n) => `<option value="${n.id}" ${String(n.id) === String(st.rootId) ? 'selected' : ''}>${'— '.repeat(n.depth)}${EP.esc(EP.LEVEL_LABEL[n.level] + ': ' + (n.kode ? n.kode + ' ' : '') + EP.title(n).slice(0, 60))}</option>`).join('')}
         </select>
