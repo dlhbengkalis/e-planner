@@ -65,3 +65,6 @@ table thead th{color:#3B4A68;font-weight:700}
 /* toolbar Matrik (Program/cari/Ekspor/Cetak): font 12px */
 #re-main .md-filter .md-btn,#re-main .md-filter .md-in,#re-main .md-filter input,#re-main .md-filter select{font-size:12px!important}
 #re-main .md-filter .md-btn svg{width:14px;height:14px}
+/* kolom pilihan (select) di toolbar/filter: cukup lebar agar teks tidak terpotong */
+.toolbar select.input,.card-b select.input#rt-pk{min-width:260px}
+.toolbar select.input{max-width:100%}
