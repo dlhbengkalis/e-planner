@@ -35,7 +35,7 @@
           </div>
         </div>
         <div class="md-card md-tbl-card">
-          <div class="sp-wrap ipr-wrap"><table class="sp-tbl ipr-tbl" id="ipj-tbl"></table></div>
+          <div class="sp-wrap ipr-wrap cr-off"><table class="sp-tbl ipr-tbl" id="ipj-tbl"></table></div>
           <div class="md-foot"><span id="ipj-count"></span></div>
         </div>
       </div>`;

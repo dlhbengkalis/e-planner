@@ -31,7 +31,7 @@
           </div>
         </div>
         <div class="md-card md-tbl-card">
-          <div class="sp-wrap ipr-wrap"><table class="sp-tbl ipr-tbl ipr-fit" id="ipr-tbl"></table></div>
+          <div class="sp-wrap ipr-wrap cr-off"><table class="sp-tbl ipr-tbl ipr-fit" id="ipr-tbl"></table></div>
           <div class="md-foot"><span id="ipr-count"></span></div>
         </div>
       </div>`;
