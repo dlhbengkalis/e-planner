@@ -140,3 +140,4 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 #view #rj-panel .ra-head .rj-lb{flex:none;min-width:110px;color:var(--muted);font-weight:600}
 #view #rj-panel .ra-head .rj-co{flex:none;width:16px;text-align:center;color:var(--muted)}
 #view #rj-panel .ra-head b{margin-right:5px}
+#view #rj-panel .rjp-g:not(:has(#rjp-lok)) .input{text-align:right!important;font-weight:700!important}
