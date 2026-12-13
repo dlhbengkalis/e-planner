@@ -84,3 +84,9 @@ table thead th{color:#3B4A68;font-weight:700}
 /* tombol seragam: radius 6px, tinggi 30px, teks 12px, lebar mengikuti isi */
 .btn,.btn.sm,.md-btn,.re-bt,#re-ft .btn,#re-acts .btn,.sp-primary{border-radius:6px!important;height:30px!important;min-height:0!important;padding:0 14px!important;font-size:12px!important;width:auto!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important}
 .btn svg,.md-btn svg,.re-bt svg{width:14px;height:14px}
+/* teks lebih hitam & tegas */
+:root{--ink:#050B18!important;--ink-2:#1C2742!important;--muted:#47556F!important;--k-ink:#050B18!important}
+body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+#view input,#view select,#view textarea,#view td,#view th,.modal input,.modal select,.modal textarea,.drawer td,.drawer input,.drawer select,.drawer textarea,.md-in,.input{color:#050B18!important}
+#view td,#view th,.modal td,.drawer td{font-weight:500}
+#view ::placeholder,.modal ::placeholder{color:#6B7893!important;opacity:1}
