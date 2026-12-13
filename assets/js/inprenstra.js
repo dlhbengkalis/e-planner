@@ -127,7 +127,7 @@
     // satu gulir saja: gulir halaman dimatikan, tabel menggulir di dalam kartunya setinggi sisa layar
     const fit = () => {
       const w = view.querySelector('.ipr-wrap'); if (!w || !document.body.contains(w)) { window.removeEventListener('resize', fit); return; }
-      const h = Math.max(240, window.innerHeight - w.getBoundingClientRect().top - 72);
+      const h = Math.max(240, window.innerHeight - w.getBoundingClientRect().top - 29);
       w.style.setProperty('max-height', h + 'px', 'important'); w.style.setProperty('overflow-y', 'auto', 'important');
     };
     window.addEventListener('resize', fit); fit(); setTimeout(fit, 300);
