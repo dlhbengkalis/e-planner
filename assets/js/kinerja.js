@@ -374,7 +374,7 @@
             const bd = parseInt($('#ki-bd').value, 10) || 2021, bs = parseInt($('#ki-bs').value, 10) || 2030;
             if (bs < bd) throw new Error('Tahun berlaku sampai harus ≥ tahun berlaku dari.');
             const row = { kategori: $('#ki-kat').value, berlaku_dari: bd, berlaku_sampai: bs, rpjmd: $('#ki-rp').value.trim() || null, tujuan: $('#ki-tj').value.trim() || null, kode: $('#ki-kd').value.trim(), jenis: $('#ki-j').value, polaritas: +$('#ki-p').value, sasaran: $('#ki-s').value.trim(), indikator: $('#ki-i').value.trim(), satuan: $('#ki-sat').value.trim(),
-              formula: $('#ki-f').value.trim() || null, sumber: $('#ki-src').value.trim() || null, ind_id: $('#ki-ind').value ? +$('#ki-ind').value : null, komposit: komp,
+              formula: $('#ki-f').value.trim() || null, sumber: $('#ki-src').value.trim() || null, ind_id: b.jenjang ? b.ind_id : ($('#ki-ind').value ? +$('#ki-ind').value : null), komposit: komp,
               sub_all: $('#ki-all').checked, sub_ids: [...m.el.querySelectorAll('#ki-subs input:checked')].map((i) => +i.value), target: g.target, realisasi: g.realisasi, standar: g.standar, updated_at: new Date().toISOString() };
             if (row.kategori === 'IKK') Object.assign(row, { ikk_level: $('#ki-lv').value, induk: $('#ki-in').value.trim() || null, pembilang: $('#ki-pb').value.trim() || null, penyebut: $('#ki-pn').value.trim() || null, output_ket: $('#ki-ok2').value.trim() || null });
             if (!row.indikator) throw new Error('Nama indikator wajib diisi.');
@@ -460,12 +460,13 @@
           const nmN = EP.hasNomenklatur && EP.hasNomenklatur(n.level) ? (n.nomenklatur || n.kinerja || '') : (n.kinerja || '');
           if (qs && ![n.kode, nmN, ...n.inds.map((i) => i.nama)].some((x) => x && String(x).toLowerCase().includes(qs))) return;
           const kd = EP.kodeShort ? EP.kodeShort(n) : (n.kode || ''), lb = ({ program: 'Program', kegiatan: 'Kegiatan', subkegiatan: 'Sub Kegiatan' })[n.level] || '';
-          n.inds.forEach((i) => {
+          n.inds.forEach((i0) => {
             cnt++;
+            const mr = imp.get(i0.id), i = mr ? { id: i0.id, nama: mr.indikator, satuan: mr.satuan, polaritas: mr.polaritas, targets: mr.target || {} } : i0; // baris sudah di Master: tampilkan data Master
             h += `<tr><td class="kd">${esc(kd)}<div><span class="kn-st" style="min-width:0;background:#0EA5A4;font-size:10.5px;padding:1px 6px">${esc(lb)}</span></div></td>
               <td class="ind"><b>${esc(i.nama)}</b>${K.jjOk ? (imp.has(i.id) ? ` <span class="kn-st" style="min-width:0;background:#16A34A;font-size:10px;padding:1px 6px">di Master</span>${inPk.has(n.id) ? '' : ' <span class="kn-st" style="min-width:0;background:#F59E0B;font-size:10px;padding:1px 6px" title="Node ini belum dipilih di PK mana pun">belum terpakai di PK</span>'}` : ' <span class="kn-st" style="min-width:0;background:#94A3B8;font-size:10px;padding:1px 6px">belum di Master</span>') : ''}<div class="m">${esc(lb)}: ${esc(nmN)}</div></td><td>${esc(i.satuan || '')}</td><td class="c" style="font-size:12px">${i.polaritas < 0 ? '↓ kecil' : '↑ besar'}</td>
-              ${YS.map((t) => `<td class="r" style="color:var(--muted)">${nf(num((i.targets || {})[t]))}</td>`).join('')}
-              <td class="c" style="font-size:12px">${esc(String(n.pj || '').split(/\r?\n/)[0] || '')}</td><td class="c">${ed ? `<button class="sp-ab" data-node="${n.id}" title="Edit di Cascading">${EP.icon('edit')}</button>` : ''}</td></tr>`;
+              ${YS.map((t) => `<td class="r"${mr ? '' : ' style="color:var(--muted)"'}>${nf(num((i.targets || {})[t]))}</td>`).join('')}
+              <td class="c" style="font-size:12px">${esc(String(n.pj || '').split(/\r?\n/)[0] || '')}</td><td class="c">${ed ? `<button class="sp-ab" ${mr ? `data-ed="${mr.id}" title="Edit di Master"` : `data-node="${n.id}" title="Edit di Cascading"`}>${EP.icon('edit')}</button>` : ''}</td></tr>`;
           });
         });
         return h ? `<tr class="grp tj"><td colspan="${6 + YS.length}">${esc(title)} · ${cnt} indikator</td></tr>` + h : '';
@@ -496,11 +497,13 @@
         } catch (e) { impB.disabled = false; alert('Impor gagal (tidak ada data yang berubah bila gagal pada batch pertama):\n' + e.message); }
       };
       const add = view.querySelector('#mi-add'); if (add) add.onclick = () => { const [a, b] = MV.per === 'all' ? [2026, 2030] : MV.per.split('–').map(Number); ikuForm(null, draw, { berlaku_dari: a, berlaku_sampai: b }); };
-      view.querySelector('tbody').addEventListener('click', (e) => { const nb = e.target.closest('[data-node]'); if (nb && EP.model) { const nn = EP.model.byId.get(+nb.dataset.node); if (nn) return EP.views.editNode(nn); } const b = e.target.closest('[data-ed]'); if (b) ikuForm(K.rows.find((k) => k.id === +b.dataset.ed), draw); });
+      view.querySelector('tbody').addEventListener('click', (e) => { const nb = e.target.closest('[data-node]'); if (nb && EP.model) { const nn = EP.model.byId.get(+nb.dataset.node); if (nn) return EP.views.editNode(nn); } const b = e.target.closest('[data-ed]'); if (b) ikuForm(K.rows.concat(K.pkRows || []).find((k) => k.id === +b.dataset.ed), draw); });
     };
     draw();
   };
   EP.kinerjaReady = () => K.ok;
+  // indikator Eselon III/IV sebuah node dari Master (hasil impor); null bila belum ada di Master → pemanggil memakai Cascading
+  EP.pkIndOf = (n) => { const r = (K.pkRows || []).filter((x) => +x.node_id === n.id).sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id - b.id); return r.length ? r.map((x) => ({ nama: x.indikator, satuan: x.satuan, targets: x.target || {}, polaritas: x.polaritas })) : null; };
   // Master IKU untuk dokumen lain (PK, Renstra, RKT, Capaian Sasaran): tujuan → sasaran → indikator
   // IKU periode terbaru (berlaku_dari paling akhir), dipakai seluruh dokumen Data SAKIP
   const latestIku = () => { const L = K.rows.filter((k) => k.kategori !== 'IKK'); if (!L.length) return []; const mx = Math.max(...L.map((k) => +k.berlaku_dari || 0)); return L.filter((k) => (+k.berlaku_dari || 0) === mx).sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id - b.id); };

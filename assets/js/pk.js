@@ -26,7 +26,7 @@
   // Isi lampiran sebuah PK untuk tahun y
   EP.pkBuild = function (pk, y) {
     const ya = y + EP.per(), noDpa = !EP.dpaHas(ya); // pagu bersumber dari DPA (DPA-P bila periode perubahan dan tersedia)
-    const indRows = (n) => (n.inds.length ? n.inds : [null]).map((i) => ({ nama: i ? i.nama : '', target: i ? withUnit((i.targets || {})[y], i.satuan) : '' }));
+    const indRows = (n) => ((EP.pkIndOf && EP.pkIndOf(n)) || (n.inds.length ? n.inds : [null])).map((i) => ({ nama: i ? i.nama : '', target: i ? withUnit((i.targets || {})[y], i.satuan) : '' }));
     let sas = [], list = [], subs = [];
     if (pk.lampiran === 'program') {
       const ik = EP.ikuSas ? EP.ikuSas(y) : [], iR = (ii) => (ii.length ? ii : [null]).map((i) => ({ nama: i ? i.nama : '', target: i ? withUnit(i.target == null ? '' : String(i.target).replace('.', ','), i.satuan) : '' }));
