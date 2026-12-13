@@ -159,7 +159,7 @@
       <div class="field" id="f-kinfield" style="${opts.hidePjSub && ['program', 'kegiatan', 'subkegiatan'].includes(level) ? 'display:none' : ''}"><label>Pernyataan Kinerja</label><textarea class="input" id="f-kinerja" rows="2" placeholder="mis. Meningkatnya penanganan sampah rumah tangga">${esc(node ? node.kinerja : '')}</textarea></div>
       <div class="sec-title" style="margin-top:8px${lock ? ';display:none' : ''}">Indikator Kinerja</div>
       <div id="f-inds"></div><datalist id="f-dl-ind">${lock && mstOf() ? (mstOf().inds || []).map((x) => `<option value="${esc(x.nama)}">`).join('') : ''}</datalist>
-      <button class="btn sm" id="f-addind" style="background:#16A34A;border-color:#16A34A;color:#fff">${EP.icon('plus')} Tambah indikator</button>
+      <button class="btn sm" id="f-addind" style="background:#16A34A;border-color:#16A34A;color:#fff${lock ? ';display:none!important' : ''}">${EP.icon('plus')} Tambah indikator</button>
       <div id="f-paguwrap" style="${level === 'subkegiatan' || lock ? '' : 'display:none'}${lock ? ';margin-top:12px' : ''}">${lock ? '' : '<div class="sec-title" style="margin-top:16px">Pagu Sub Kegiatan (Rp)</div>'}
         <div class="years" style="margin-bottom:14px;${lock ? `grid-template-columns:repeat(${years.length + 2},minmax(0,1fr));gap:0 8px!important;padding:0;align-items:center` : `grid-template-columns:repeat(${years.length + 1},minmax(0,1fr))`}">${lock ? '<div style="font-size:14px;font-weight:600;color:var(--muted)">Anggaran (Rp)</div>' : ''}${years.map((yy) => lock && level !== 'subkegiatan' ? `<div class="field"><input class="input mono num-r" readonly tabindex="-1" value="${(() => { const t = accPagu(yy); return t ? Math.round(t).toLocaleString('id-ID') : ''; })()}"></div>` : `<div class="field">${lock ? '' : `<label>${yy}</label>`}<input class="input mono num-r" data-p="${yy}" inputmode="numeric" title="Anggaran ${yy}" value="${node && node.pagu && node.pagu[yy] ? Math.round(node.pagu[yy]).toLocaleString('id-ID') : ''}"></div>`).join('')}${lock && level !== 'subkegiatan' ? `<div class="field"><input class="input mono num-r tot" id="f-pagutot" readonly tabindex="-1" value="${(() => { const t = years.reduce((a, yy) => a + accPagu(yy), 0); return t ? Math.round(t).toLocaleString('id-ID') : ''; })()}"></div>` : `<div class="field">${lock ? '' : '<label>Total</label>'}<input class="input mono num-r tot" id="f-pagutot" readonly tabindex="-1"></div>`}</div>
       </div>
@@ -301,7 +301,7 @@
     const root = ft ? ft.closest('.isi-detail') || t : t;
     const m = { el: root, close: () => { } };
     root.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => opts.onCancel && opts.onCancel()));
-    if (lock && ft) { const ab = t.querySelector('#f-addind'), sv = ft.querySelector('#f-save'); if (ab) ab.style.display = 'none'; }
+    if (lock && ft) { const ab = t.querySelector('#f-addind'), sv = ft.querySelector('#f-save'); if (ab) ab.style.setProperty('display', 'none', 'important'); }
     cfg.onMount(m);
     const fd = root.querySelector('#f-del'); if (fd) fd.onclick = opts.onDelete;
     if (opts.canEdit === false) t.querySelectorAll('input,select,textarea,button').forEach((x) => { x.disabled = true; });
