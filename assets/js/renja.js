@@ -21,7 +21,8 @@
   };
   // Daftar sub kegiatan yang masuk Renja tahun tertentu (disimpan di ep_settings: renja_sub_<tahun>); awalnya kosong
   const baseY = (y) => String(y).replace(/P$/, '');
-  EP.renjaSel = (y) => new Set(String((EP.state.settings || {})['renja_sub_' + baseY(y)] || '').split(',').map((x) => +x).filter(Boolean));
+  // Belum pernah diatur untuk tahun itu -> semua sub kegiatan Renstra (sama seperti tampilan Renja sebelumnya)
+  EP.renjaSel = (y) => { const v = (EP.state.settings || {})['renja_sub_' + baseY(y)]; if (v === undefined || v === null) return new Set(EP.flat((n) => n.level === 'subkegiatan').map((n) => n.id)); return new Set(String(v).split(',').map((x) => +x).filter(Boolean)); };
   EP.renjaSelSave = async (y, set) => {
     const k = 'renja_sub_' + baseY(y), v = [...set].join(',');
     const { error } = await EP.sb.from('ep_settings').upsert([{ k, v }]); if (error) throw new Error(error.message);
@@ -205,7 +206,7 @@ const lines = (d, more, own, kind) => {
       const progs = EP.flat((n) => n.level === 'program');
       const t1 = progs.reduce((a, p) => a + EP.renjaEffS(p, yk), 0), ta = progs.reduce((a, p) => a + (p.paguTotal[y] || 0), 0), t2 = y2 ? progs.reduce((a, p) => a + EP.renjaEffS(p, y2), 0) : 0;
       const tot = `<tfoot><tr><td colspan="2">Jumlah</td>${P ? `<td class="n" id="rj-t0">${fmt(progs.reduce((a, p) => a + EP.renjaEffS(p, y), 0))}</td>` : ''}<td class="n" id="rj-t1">${fmt(t1)}</td></tr></tfoot>`;
-      tbl.innerHTML = head() + `<tbody>${out.join('') || `<tr><td colspan="${P ? 4 : 3}" class="re-empty">${keep ? 'Tidak ada baris yang cocok dengan filter.' : 'Belum ada sub kegiatan di Renja. Tambahkan lewat tombol Input Renja → + Sub Kegiatan.'}</td></tr>`}</tbody>` + (out.length ? tot : '');
+      tbl.innerHTML = head() + `<tbody>${out.join('') || `<tr><td colspan="${P ? 4 : 3}" class="re-empty">${keep ? 'Tidak ada baris yang cocok dengan filter.' : 'Belum ada sub kegiatan di Renja. Tambahkan lewat Input Renja → + Sub Kegiatan.'}</td></tr>`}</tbody>` + (out.length ? tot : '');
       wrap.scrollTop = R.scroll;
       view.querySelector('#rj-count').textContent = `${pl.length} program${keep ? ' (terfilter)' : ''}`;
     };
