@@ -80,6 +80,13 @@
   }
   // buka kelompok yang memuat menu aktif; klik judul kelompok = buka/tutup
   EP.navOpenActive = (path) => { const a = document.querySelector(`#nav a[data-path="${path}"]`), g = a && a.closest('.nav-grp'); if (g) g.classList.add('open'); };
+  // navigasi atas: kelompok menu tampil sebagai menu tarik-turun
+  document.addEventListener('click', (e) => {
+    const h = e.target.closest('#nav .nav-gh'), g = h && h.parentElement;
+    EP.$$('#nav .nav-grp.drop').forEach((x) => { if (x !== g) x.classList.remove('drop'); });
+    if (g) g.classList.toggle('drop');
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') EP.$$('#nav .nav-grp.drop').forEach((x) => x.classList.remove('drop')); });
   document.addEventListener('click', (e) => {
     const h = e.target.closest('#nav .nav-gh'); if (!h) return;
     const g = h.parentElement, set = navOpen();
@@ -248,7 +255,7 @@
     if (!e.target.closest('#nav-akun')) return;
     e.preventDefault(); e.stopPropagation();
     const r = e.target.closest('#nav-akun').getBoundingClientRect();
-    akunMenu.style.left = (r.right + 8) + 'px'; akunMenu.style.bottom = Math.max(8, window.innerHeight - r.bottom) + 'px';
+    akunMenu.style.left = 'auto'; akunMenu.style.bottom = 'auto'; akunMenu.style.top = (r.bottom + 8) + 'px'; akunMenu.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
     akunMenu.classList.toggle('hidden');
   });
   akunMenu.addEventListener('click', async (e) => {
