@@ -79,12 +79,15 @@
       const sel = Q.prog ? progs().filter((p) => String(p.id) === String(Q.prog)) : progs();
       h += sel.map((p) => nodeRows(p, 0, false)).join('') || `<tr><td colspan="${years.length + 6}" class="muted" style="text-align:center;padding:18px">Tidak ada data.</td></tr>`;
       tbl.innerHTML = h + '</tbody>';
-      $('#ipr-count').textContent = nRows + ' baris (program, kegiatan, sub kegiatan)';
+      curSel = sel; grand();
     };
 
+    let curSel = [];
+    const grand = () => { const g = curSel.reduce((a, p) => a + years.reduce((b, y) => b + (accOf(p, y) || 0), 0), 0); $('#ipr-count').innerHTML = 'Total anggaran ' + years[0] + '–' + years[years.length - 1] + ' : <b>Rp ' + fmt(g) + '</b>'; };
     // perbarui sel akumulasi program/kegiatan dan total setelah angka sub kegiatan berubah
     const recalc = () => {
       tbl.querySelectorAll('[data-acc]').forEach((td) => { const [id, y] = td.dataset.acc.split('|'); td.textContent = fmt(accOf(EP.model.byId.get(+id), y)); });
+      grand();
       tbl.querySelectorAll('[data-tot]').forEach((td) => { const n = EP.model.byId.get(+td.dataset.tot); td.textContent = fmt(years.reduce((a, y) => a + (n.level === 'subkegiatan' ? (val.get(n.id) || {})[y] || 0 : accOf(n, y)), 0)); });
     };
 
