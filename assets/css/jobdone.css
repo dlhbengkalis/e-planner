@@ -178,3 +178,6 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 .ipr-tbl td.ipr-c2,.ipr-tbl td.ipr-c1{text-align:left!important;padding-left:8px!important}
 #view .ipr-tbl,#view .ipr-tbl th,#view .ipr-tbl td,#view .ipr-tbl td .input,#view .ipr-tbl td input{font-size:8px!important}
 #view .ipr-tbl td>.input{min-height:20px}
+/* isi sel tidak turun ke baris baru: satu baris, tabel digeser ke samping */
+#view .ipr-tbl th,#view .ipr-tbl td{white-space:nowrap!important;vertical-align:middle!important}
+#view .ipr-tbl td.ipr-c2{min-width:300px;max-width:none!important;overflow:visible}
