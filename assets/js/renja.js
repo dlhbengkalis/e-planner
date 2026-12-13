@@ -148,7 +148,7 @@ const lines = (d, more, own, kind) => {
     view.innerHTML = `<div class="md-stack">
       <div class="md-card">
         <div class="md-filter" style="align-items:center;flex-wrap:wrap;padding-bottom:16px">
-          ${canEdit ? `<button class="md-btn ol" id="rj-addprog">${EP.icon('plus')} Program ▾</button>` : ''}
+          
           <button class="md-btn ol" id="rj-inp" title="Entri Renja dalam bentuk tabel (pagu, lokasi, sumber dana)">${EP.icon('grid')} Input Renja</button>
             <div class="md-f grow" style="min-width:240px"><input class="md-in" id="rj-q" placeholder="Cari kode / uraian / indikator" value="${esc(R.q)}" autocomplete="off" list="rj-dl" aria-label="Cari">${EP.searchList('rj-dl', SCOPE)}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="md-btn ol" id="rj-xls">${EP.icon('download')} Ekspor</button><button class="md-btn ol" id="rj-prt">${EP.icon('print')} Cetak</button></div>
@@ -246,9 +246,7 @@ const lines = (d, more, own, kind) => {
       if (b.dataset.tog) { const id = +b.dataset.tog; R.open.has(id) ? R.open.delete(id) : R.open.add(id); R.scroll = wrap.scrollTop; draw(); return; }
       const n = EP.model.byId.get(+(b.dataset.detail || b.dataset.edit || b.dataset.add || b.dataset.del)); if (!n) return;
       if (b.dataset.detail) return EP.views.editNode(n, null, { canEdit: false });
-      if (b.dataset.edit) return EP.views.editNode(n, null, { canEdit, onDelete: canEdit ? () => delRow(n) : null });
-      if (b.dataset.del) return delRow(n);
-      if (b.dataset.add) return EP.views.editNode(null, n, { onSaved: (id) => { R.open.add(n.id); R.open.add(id); } });
+      if (b.dataset.edit) return EP.views.editNode(n, null, { canEdit, onDelete: null });
     });
     const delRow = async (n) => {
       const desc = EP.flat().filter((x) => EP.path(x).includes(n)).length - 1;

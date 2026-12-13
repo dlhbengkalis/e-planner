@@ -109,34 +109,17 @@
     const addDlg = () => {
       const cur = EP.renjaSel(y), cand = EP.flat((n) => n.level === 'subkegiatan' && !cur.has(n.id)).sort(byKode);
       const rowsH = cand.map((n) => { const pa = EP.path(n).filter((a) => a.level === 'program' || a.level === 'kegiatan').map((a) => a.kode).join(' › '); return `<label class="ipj-pk" data-t="${esc((n.kode + ' ' + (n.nomenklatur || '') + ' ' + pa).toLowerCase())}"><input type="checkbox" value="${n.id}"><span class="mono">${esc(n.kode || '')}</span><span>${esc(n.nomenklatur || EP.title(n))}</span></label>`; }).join('');
-      // sub kegiatan dari Master yang belum ada di Renstra dan induk kegiatannya sudah ada
-      const have = new Set(EP.flat((n) => n.level === 'subkegiatan').map((n) => n.kode)), keg = new Map(EP.flat((n) => n.level === 'kegiatan').map((n) => [n.kode, n]));
-      const mc = (EP.state.master || []).filter((m) => m.level === 'subkegiatan' && m.kode && !have.has(m.kode) && keg.has(m.kode.slice(0, m.kode.lastIndexOf('.')))).sort((a, b) => a.kode.localeCompare(b.kode, 'id', { numeric: true }));
-      const mrowsH = mc.map((m, k) => `<label class="ipj-pk" data-t="${esc((m.kode + ' ' + (m.nomenklatur || '')).toLowerCase())}"><input type="checkbox" value="${k}"><span class="mono">${esc(m.kode)}</span><span>${esc(m.nomenklatur || '')}</span></label>`).join('');
       EP.modal({
         title: 'Tambah Sub Kegiatan ke Renja ' + y, size: 'lg',
-        body: `<div class="field"><label>Sumber</label><select class="input" id="pk-mode"><option value="ada">Sub kegiatan yang sudah ada di Renstra</option><option value="baru">Sub kegiatan baru dari Master (otomatis ditambahkan ke Renstra)</option></select></div><input class="input" id="pk-q" placeholder="Cari kode / nama sub kegiatan" autocomplete="off" style="margin-bottom:10px"><div class="ipj-pklist" id="pk-l">${rowsH || '<p class="muted" style="padding:12px">Semua sub kegiatan Renstra sudah masuk Renja.</p>'}</div><div class="ipj-pklist" id="pk-m" style="display:none">${mrowsH || '<p class="muted" style="padding:12px">Tidak ada sub kegiatan baru di Master (induk kegiatannya harus sudah ada di Renstra).</p>'}</div><div class="err" id="pk-e"></div>`,
+        body: `<p class="muted" style="margin:0 0 10px;font-size:12.5px">Memilih dari sub kegiatan yang sudah ada di Renstra. Perubahan di Renja tidak mengubah Renstra.</p><input class="input" id="pk-q" placeholder="Cari kode / nama sub kegiatan" autocomplete="off" style="margin-bottom:10px"><div class="ipj-pklist" id="pk-l">${rowsH || '<p class="muted" style="padding:12px">Semua sub kegiatan Renstra sudah masuk Renja.</p>'}</div><div class="err" id="pk-e"></div>`,
         foot: '<button class="btn" data-close>Batal</button><button class="btn primary" id="pk-ok">Tambahkan</button>',
         onMount: (m) => {
-          const q = (x) => m.el.querySelector(x), box = () => q('#pk-mode').value === 'baru' ? q('#pk-m') : q('#pk-l');
-          const filt = () => { const v = q('#pk-q').value.trim().toLowerCase(); box().querySelectorAll('.ipj-pk').forEach((l) => { l.style.display = !v || l.dataset.t.includes(v) ? '' : 'none'; }); };
-          q('#pk-q').oninput = filt;
-          q('#pk-mode').onchange = () => { q('#pk-l').style.display = q('#pk-mode').value === 'baru' ? 'none' : ''; q('#pk-m').style.display = q('#pk-mode').value === 'baru' ? '' : 'none'; q('#pk-e').textContent = ''; filt(); };
+          const q = (x) => m.el.querySelector(x);
+          q('#pk-q').oninput = (e) => { const v = e.target.value.trim().toLowerCase(); q('#pk-l').querySelectorAll('.ipj-pk').forEach((l) => { l.style.display = !v || l.dataset.t.includes(v) ? '' : 'none'; }); };
           q('#pk-ok').onclick = () => enqueue(async () => {
-            const baru = q('#pk-mode').value === 'baru', picks = [...box().querySelectorAll('input:checked')].map((c) => +c.value);
-            if (!picks.length) { q('#pk-e').textContent = 'Pilih minimal satu sub kegiatan.'; return; }
-            const nx = EP.renjaSel(y);
-            if (!baru) { picks.forEach((id) => nx.add(id)); await EP.renjaSelSave(y, nx); m.close(); EP.toast(picks.length + ' sub kegiatan ditambahkan'); draw(); return; }
-            q('#pk-ok').disabled = true;
-            try {
-              for (const idx of picks) {
-                const mm = mc[idx], par = keg.get(mm.kode.slice(0, mm.kode.lastIndexOf('.')));
-                const r = await EP.api('node_save', { level: 'subkegiatan', parent_id: par.id, kode: mm.kode, nomenklatur: mm.nomenklatur, kinerja: mm.nomenklatur, pj: mm.pj || '', pagu: {}, urutan: par.children.length + 1, catatan: '' });
-                for (let k = 0; k < (mm.inds || []).length; k++) { const i = mm.inds[k]; await EP.api('ind_save', { node_id: r.id, nama: i.nama, satuan: i.satuan || '', jenis: i.jenis || null, formula: i.formula || '', baseline: '', targets: {}, urutan: k + 1 }); }
-                nx.add(r.id);
-              }
-              await EP.renjaSelSave(y, nx); m.close(); EP.toast(picks.length + ' sub kegiatan baru ditambahkan ke Renstra dan Renja'); await EP.refresh();
-            } catch (err) { q('#pk-e').textContent = err.message; q('#pk-ok').disabled = false; }
+            const ids = [...m.el.querySelectorAll('#pk-l input:checked')].map((c) => +c.value);
+            if (!ids.length) { q('#pk-e').textContent = 'Pilih minimal satu sub kegiatan.'; return; }
+            const nx = EP.renjaSel(y); ids.forEach((id) => nx.add(id)); await EP.renjaSelSave(y, nx); m.close(); EP.toast(ids.length + ' sub kegiatan ditambahkan'); draw();
           });
         }
       });
