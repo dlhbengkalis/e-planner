@@ -93,6 +93,8 @@
     view.querySelector('#ms-lvf').addEventListener('change', (e) => { M.tab = e.target.value; M.limit = Infinity; draw(); });
     let tm; view.querySelector('#ms-q').oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => { M.q = e.target.value; M.limit = Infinity; draw(); }, 200); };
     const add = view.querySelector('#ms-add'); if (add) add.onclick = () => form(null);
+    // dibuka dari klik kode di Input Renstra/Renja: tampilkan baris kode itu dan langsung buka editornya
+    if (EP.masterOpen) { const kd = EP.masterOpen; EP.masterOpen = null; const row = list.find((x) => x.kode === kd); M.tab = ''; M.q = kd; M.limit = Infinity; view.querySelector('#ms-q').value = kd; view.querySelector('#ms-lvf').value = ''; draw(); if (row) form(row); else EP.toast('Kode ' + kd + ' belum ada di Master Nomenklatur.', true); }
     const HEAD = ['Kode', 'Nomenklatur', 'Level (opsional)', 'Penanggung Jawab', 'Indikator', 'Satuan', 'Jenis (Dampak/Outcome/Output)', 'Formula / Cara Ukur'];
     const tplB = view.querySelector('#ms-tpl'); if (tplB) tplB.onclick = () => {
       if (!window.XLSX) return EP.toast('Pustaka Excel belum termuat.', true);

@@ -233,3 +233,4 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 #view table.ipr-fit td.ipr-c1{white-space:normal!important}
 #re-tbl{width:100%!important;min-width:0!important}
 #re-tbl td.v,#re-tbl td.sp-kd{min-width:0!important}
+.ipr-tbl a.ipr-kl{color:#2F74EB;text-decoration:underline;font-weight:600;cursor:pointer}

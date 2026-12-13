@@ -61,7 +61,7 @@
         for (let k = 0; k < L; k++) {
           const i = inds[k];
           out += `<tr class="${cls}" data-nid="${n.id}"${i ? ` data-iid="${i.id}"` : ''}>`
-            + (k === 0 ? `<td rowspan="${L + 1}" class="ipr-c1 ipr-kode">${esc(n.kode || '')}</td><td rowspan="${L + 1}" class="ipr-c2" >${esc(n.nomenklatur || EP.title(n))}</td>` : '')
+            + (k === 0 ? `<td rowspan="${L + 1}" class="ipr-c1 ipr-kode">${n.kode ? `<a href="#/master" class="ipr-kl" data-kode="${esc(n.kode)}" title="Buka di Master → Nomenklatur">${esc(n.kode)}</a>` : ''}</td><td rowspan="${L + 1}" class="ipr-c2" >${esc(n.nomenklatur || EP.title(n))}</td>` : '')
             + (i
               ? `<td>${esc(i.nama)}</td><td>${esc(i.satuan || '')}</td><td class="num"><input class="input mono num-r" data-b="1" value="${esc(i.baseline || '')}"${ed ? '' : ' readonly'}></td>${years.map((y) => `<td class="num"><input class="input mono num-r" data-t="${y}" value="${esc((i.targets && i.targets[y]) || '')}"${ed ? '' : ' readonly'}></td>`).join('')}<td class="num ipr-acc" data-itot="1">${esc(totT(i, years.map((y) => i.targets && i.targets[y])))}</td>`
               : `<td class="muted" colspan="${years.length + 4}" style="font-style:italic">Belum ada indikator (tambahkan di Master → Nomenklatur)</td>`)
@@ -117,6 +117,7 @@
         else if (el.matches('[data-t]')) saveInd(+tr.dataset.nid, +tr.dataset.iid, (o) => { o.targets[el.dataset.t] = v; });
       });
     }
+    tbl.addEventListener('click', (e) => { const a = e.target.closest('a.ipr-kl'); if (!a) return; e.preventDefault(); EP.masterOpen = a.dataset.kode; location.hash = '#/master'; });
     $('#ipr-prog').onchange = (e) => { Q.prog = e.target.value; draw(); };
     $('#ipr-q').oninput = (e) => { Q.q = e.target.value; draw(); };
     draw();
