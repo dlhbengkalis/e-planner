@@ -313,3 +313,4 @@ body{background:var(--k-bg)}
 /* tanpa garis warna di tepi kiri tabel/kartu */
 .tbl tbody tr td:first-child,.sp-tbl tbody tr td:first-child,.sk-tbl tbody tr td:first-child,.tbl thead th:first-child,.sp-tbl thead tr:first-child th:first-child,.sk-tbl thead tr:first-child th:first-child{box-shadow:none!important}
 .kn-kpi{border-left-width:1px!important}
+.top-find{padding:0 12px}
