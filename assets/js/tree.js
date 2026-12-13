@@ -434,19 +434,18 @@
       st.initDone = true;
     }
     view.innerHTML = `
-      <div class="toolbar" style="flex-wrap:nowrap;white-space:nowrap;overflow-x:auto">
-        <div class="search">${EP.icon('search')}<input class="input" id="tr-q" placeholder="Cari kode, program, indikator…" value="${EP.esc(st.q)}" style="width:340px;height:38px"></div>
-        <select class="input" id="tr-root" title="Fokus cabang" style="width:560px;max-width:560px;height:38px">
+      <div class="toolbar" style="flex-wrap:nowrap;white-space:nowrap;overflow:visible">
+        <div class="search" style="flex:0 1 260px;min-width:140px">${EP.icon('search')}<input class="input" id="tr-q" placeholder="Cari kode, program, indikator…" value="${EP.esc(st.q)}" style="width:100%;height:38px"></div>
+        <select class="input" id="tr-root" title="Fokus cabang" style="flex:1 1 0;min-width:120px;width:auto;max-width:none;height:38px">
           <option value="">Semua Cabang</option>
           ${roots.map((n) => `<option value="${n.id}" ${String(n.id) === String(st.rootId) ? 'selected' : ''}>${'— '.repeat(n.depth)}${EP.esc(EP.LEVEL_LABEL[n.level] + ': ' + (n.kode ? n.kode + ' ' : '') + EP.title(n).slice(0, 60))}</option>`).join('')}
         </select>
-        <div class="spacer"></div>
         <label class="check"><input type="checkbox" id="tr-ind" ${st.showInd ? 'checked' : ''}> Indikator</label>
         <label class="check"><input type="checkbox" id="tr-pj" ${st.showPj ? 'checked' : ''}> Pejabat</label>
         <label class="check" title="Tampilkan semua rencana aksi. Tidak dicentang: rencana aksi dibuka per sub kegiatan lewat lingkaran di bawah kartu sub kegiatan"><input type="checkbox" id="tr-ra" ${st.showRA ? 'checked' : ''}> Rencana Aksi</label>
         <label class="check" title="Dicentang: program, kegiatan, dan sub kegiatan berpagu Rp 0 pada tahun terpilih ikut ditampilkan. Tidak dicentang: disembunyikan."><input type="checkbox" id="tr-zero" ${st.hideZero ? '' : 'checked'}> Pagu Rp.0</label>
         <label class="check" title="Sub kegiatan disusun bertumpuk di bawah kegiatan"><input type="checkbox" id="tr-stack" ${st.stack ? 'checked' : ''}> Bertumpuk</label>
-        <button class="btn sm" id="tr-png" title="Unduh pohon kinerja sebagai gambar PNG">${EP.icon('image')} PNG</button>
+        <button class="btn sm" style="flex:none" id="tr-png" title="Unduh pohon kinerja sebagai gambar PNG">${EP.icon('image')} PNG</button>
       </div>
       <div class="card tree-view" id="tree-host">
         <div id="tree-empty" class="hidden" style="position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)">Belum ada data pohon kinerja. Tambahkan di menu Pengisian Cascading.</div>
