@@ -117,7 +117,7 @@
         else if (el.matches('[data-t]')) saveInd(+tr.dataset.nid, +tr.dataset.iid, (o) => { o.targets[el.dataset.t] = v; });
       });
     }
-    tbl.addEventListener('click', (e) => { const a = e.target.closest('a.ipr-kl'); if (!a) return; e.preventDefault(); EP.masterOpen = a.dataset.kode; location.hash = '#/master'; });
+    tbl.addEventListener('click', (e) => { const a = e.target.closest('a.ipr-kl'); if (!a) return; e.preventDefault(); EP.masterOpen = a.dataset.kode; EP.masterReturn = '#/inprenstra'; location.hash = '#/master'; });
     $('#ipr-prog').onchange = (e) => { Q.prog = e.target.value; draw(); };
     $('#ipr-q').oninput = (e) => { Q.q = e.target.value; draw(); };
     draw();
