@@ -52,3 +52,7 @@ table thead th{color:#3B4A68;font-weight:700}
 .nav-gh svg,#nav>a svg{width:16px!important;height:16px!important}
 .nav-sub a{font-size:12px!important}
 .nav-sub a svg{width:15px!important;height:15px!important}
+/* rapatkan jarak konten dengan bilah navigasi (judul dan tahun sudah pindah ke bilah atas) */
+.top{padding:6px 28px 0!important;gap:8px!important;min-height:0!important}
+.top:not(:has(.top-actions > *)){padding:0!important}
+.content{padding-top:10px!important}
