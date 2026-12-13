@@ -322,3 +322,6 @@ html:has(.ipr-wrap),body:has(.ipr-wrap){overflow:hidden!important}
 /* Input Renja: isian angka tidak mepet garis kanan */
 #view table#ipj-tbl.ipr-fit td.num{padding-right:10px!important}
 #view table#ipj-tbl.ipr-fit td.num .input,#view table#ipj-tbl.ipr-fit td.num input{padding:0 0!important;text-align:right}
+/* Input Renja: area teks lokasi/sumber dana wajib membungkus di dalam sel */
+#view table#ipj-tbl.ipr-fit td:has(>textarea.ipr-txt){padding:2px 4px!important;overflow:hidden}
+#view table#ipj-tbl.ipr-fit textarea.ipr-txt{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:break-word!important;text-overflow:clip!important;height:auto;min-height:48px}
