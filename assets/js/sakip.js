@@ -40,7 +40,10 @@
   const capN = (y, n, tw) => avg(n.inds.map((i) => capI(y, i, tw)));
   // anggaran: sub kegiatan menyimpan rencana (t) & realisasi (r) kumulatif Rp per TW; induk = jumlah
   const subsOf = (n) => (n.level === 'subkegiatan' ? [n] : EP.flat((x) => x.level === 'subkegiatan' && EP.path(x).includes(n)));
-  const paguN = (n, y) => { const yk = String(y) + (EP.per ? EP.per() : ''); return subsOf(n).reduce((a, s) => a + (EP.renjaEff ? EP.renjaEff(s, yk) : +(s.pagu && s.pagu[y]) || 0), 0); };
+  // pagu bersumber dari DPA (DPA-P bila periode perubahan dan tersedia); 0 bila DPA tahun itu belum ada
+  const paguN = (n, y) => { const yk = String(y) + (EP.per ? EP.per() : ''); return EP.dpaAmt ? EP.dpaAmt(n, yk) : 0; };
+  // node yang tercakup PK tahun y (sub kegiatan PK beserta induknya) — indikator di luar himpunan ini belum terpakai di PK
+  const pkNodes = (y) => { const set = new Set(); (EP.state.pkSub || []).forEach((r) => { if (String(r.tahun) !== String(y)) return; const n = EP.model && EP.model.byId.get(r.node_id); if (n) EP.path(n).forEach((x) => set.add(x.id)); }); return set; };
   const sumF = (n, y, f, tw) => { let any = false; const v = subsOf(n).reduce((a, s) => { let x = null; for (let k = +tw; k >= 1 && x == null; k--) x = pn(get(rowN(y, s), f, String(k))); if (f === 't' && x == null) x = null; if (x != null) any = true; return a + (x || 0); }, 0); return any ? v : null; };
   const renN = (n, y, tw) => sumF(n, y, 't', tw), relN = (n, y, tw) => sumF(n, y, 'r', tw);
   const serap = (n, y, tw) => { const p = paguN(n, y), r = relN(n, y, tw); return p && r != null ? (r / p) * 100 : null; };
@@ -63,7 +66,7 @@
 
   /* ================= MENU SAKIP (pengisian) ================= */
   const curTw = () => String(Math.min(4, Math.max(1, Math.ceil((new Date().getMonth() + 1) / 3))));
-  const V = { tab: 'rea', lv: 'sasaran', q: '', keg: null, tw: curTw() };
+  const V = { tab: 'rea', lv: 'sasaran', q: '', keg: null, tw: curTw(), pkOnly: false };
   (EP.navReset = EP.navReset || {}).sakip = () => { V.q = ''; };
   const LVOPT = [['tujuan', 'Tujuan'], ['sasaran', 'Sasaran'], ['program', 'Program'], ['kegiatan', 'Kegiatan'], ['subkegiatan', 'Sub Kegiatan'], ['', 'Semua level']];
   const fmt2 = (v) => (v == null || !isFinite(v) ? '-' : v === 0 ? '-' : v.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -102,10 +105,11 @@
       return;
     }
     const y = EP.state.year, ed = EP.canEdit(), dis = ed ? '' : ' disabled';
+    const PKN = pkNodes(y), noDpa = EP.dpaHas ? !EP.dpaHas(String(y) + (EP.per ? EP.per() : '')) : false;
     const pa = document.getElementById('per-add'); if (pa) pa.classList.add('hidden'); // Realisasi: tahun saja, tanpa periode -P
     const TABS = [['kin', 'Kinerja (Indikator)'], ['ang', 'Anggaran (Sub Kegiatan)'], ['rea', 'Realisasi (per Kegiatan)']];
-    const filt = V.tab === 'rea' ? '' : `<div class="sk-top">${V.tab === 'kin' ? `<select class="input sm12" id="sk-lv" style="width:140px">${LVOPT.map(([v, t]) => `<option value="${v}"${V.lv === v ? ' selected' : ''}>${t}</option>`).join('')}</select>` : ''}<input class="input sm12" id="sk-q" style="width:300px" value="${esc(V.q)}" placeholder="Cari Kode/Uraian/Indikator" autocomplete="off"></div>`;
-    view.innerHTML = `${SK_CSS}<div class="card">
+    const filt = V.tab === 'rea' ? '' : `<div class="sk-top">${V.tab === 'kin' ? `<select class="input sm12" id="sk-lv" style="width:140px">${LVOPT.map(([v, t]) => `<option value="${v}"${V.lv === v ? ' selected' : ''}>${t}</option>`).join('')}</select><label class="muted" style="font-size:12.5px;display:flex;gap:5px;align-items:center"><input type="checkbox" id="sk-pko"${V.pkOnly ? ' checked' : ''}> Hanya indikator yang ada di PK</label>` : ''}<input class="input sm12" id="sk-q" style="width:300px" value="${esc(V.q)}" placeholder="Cari Kode/Uraian/Indikator" autocomplete="off"></div>`;
+    view.innerHTML = `${SK_CSS}${noDpa ? `<div class="card card-b" style="margin-bottom:12px;border-left:4px solid #F59E0B"><b>DPA ${esc(y)} belum ada.</b> <span class="muted">Anggaran/pagu Realisasi bersumber dari DPA, sehingga tampil Rp 0 sampai DPA diisi (Penganggaran → DPA → Salin dari RKA).</span></div>` : ''}<div class="card">
       <div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Realisasi ${EP.per() ? 'Perubahan ' : ''}Tahun ${esc(y)}</h3><div class="spacer"></div><button class="btn sm" id="sk-nar" title="Faktor pendorong/penghambat & tindak lanjut per triwulan">${EP.icon('edit')} Faktor &amp; Tindak Lanjut</button><button class="btn sm" id="sk-prt" title="Pratinjau & cetak dokumen sesuai tab">${EP.icon('print')} Cetak</button></div>
       <div class="card-b" style="padding-top:12px">${filt}<div id="sk-body"></div></div></div>`;
     const body = view.querySelector('#sk-body');
@@ -117,7 +121,7 @@
     const lastCap = (i) => { for (let k = 4; k >= 1; k--) if (rI(y, i, String(k)) !== '') return capI(y, i, k); return null; };
     const drawKin = () => {
       const lv = V.lv ? [V.lv] : ['tujuan', 'sasaran', 'program', 'kegiatan', 'subkegiatan'];
-      const nodes = ordered(lv).filter((n) => n.inds.length && hit(n));
+      const nodes = ordered(lv).filter((n) => n.inds.length && hit(n) && (!V.pkOnly || PKN.has(n.id)));
       const head = V.lv ? (LVOPT.find((o) => o[0] === V.lv) || [, 'Uraian'])[1] : 'Uraian';
       body.innerHTML = `<div class="sk-wrap"><table class="sk-tbl" id="sk-tbl"><thead><tr><th rowspan="2" style="min-width:220px">${esc(head)}</th><th rowspan="2" style="min-width:220px">Indikator Kinerja</th><th rowspan="2">Satuan</th><th rowspan="2">Target ${esc(y)}</th><th colspan="4" class="tg">Target s.d. Triwulan</th><th colspan="4" class="rl">Realisasi s.d. Triwulan</th><th rowspan="2">Capaian (%)</th></tr>
         <tr>${TW.map((k) => `<th class="tg2">${TWL[k]}</th>`).join('')}${TW.map((k) => `<th class="rl2">${TWL[k]}</th>`).join('')}</tr></thead><tbody>
@@ -127,7 +131,7 @@
     };
     const drawAng = () => {
       const subs = ordered(['subkegiatan']).filter(hit);
-      body.innerHTML = `<div class="sk-wrap"><table class="sk-tbl" id="sk-tbl"><thead><tr><th rowspan="2" style="min-width:280px">Sub Kegiatan</th><th rowspan="2" style="width:118px">Pagu ${EP.per() ? 'Renja-P' : 'Renja'} ${esc(y)} (Rp)</th><th colspan="4" class="tg">Rencana s.d. Triwulan (Rp)</th><th colspan="4" class="rl">Realisasi s.d. Triwulan (Rp)</th><th rowspan="2">Serapan (%)</th></tr>
+      body.innerHTML = `<div class="sk-wrap"><table class="sk-tbl" id="sk-tbl"><thead><tr><th rowspan="2" style="min-width:280px">Sub Kegiatan</th><th rowspan="2" style="width:118px">Pagu ${EP.per() ? 'DPA-P' : 'DPA'} ${esc(y)} (Rp)</th><th colspan="4" class="tg">Rencana s.d. Triwulan (Rp)</th><th colspan="4" class="rl">Realisasi s.d. Triwulan (Rp)</th><th rowspan="2">Serapan (%)</th></tr>
         <tr>${TW.map((k) => `<th class="tg2">${TWL[k]}</th>`).join('')}${TW.map((k) => `<th class="rl2">${TWL[k]}</th>`).join('')}</tr></thead><tbody>
         ${subs.map((n) => `<tr><td><span class="mono muted">${esc(n.kode || '')}</span> ${esc(nm(n))}</td><td class="r">${fmt(paguN(n, y))}</td>${TW.map((k) => `<td class="c">${inp('n', n.id, 't', k, fmtV(get(rowN(y, n), 't', k)), 'w')}</td>`).join('')}${TW.map((k) => `<td class="c">${inp('n', n.id, 'r', k, fmtV(get(rowN(y, n), 'r', k)), 'w')}</td>`).join('')}<td class="r" data-ser="${n.id}">${pct(serap(n, y, 4))}</td></tr>`).join('') || '<tr><td colspan="11" class="muted" style="padding:20px;text-align:center">Belum ada sub kegiatan.</td></tr>'}</tbody></table></div>`;
     };
@@ -158,7 +162,7 @@
           <tr><th class="tg2">Anggaran</th><th class="tg2">Realisasi</th><th class="tg2">Sisa Anggaran</th><th class="rl2">Volume</th><th class="rl2">Realisasi</th><th class="rl2">Sisa Volume</th><th>Fisik</th><th>Keuangan</th></tr></thead>
           <tbody>${rows || '<tr><td colspan="11" class="muted c" style="padding:20px">Belum ada sub kegiatan.</td></tr>'}</tbody>
           <tfoot><tr><td></td><td>Jumlah sub kegiatan</td><td class="r">${fmt2(sA)}</td><td class="r">${fmt2(sR)}</td><td class="r">${fmt2(sA - sR)}</td><td></td><td></td><td></td><td>${bar(pfAvg)}</td><td>${bar(pkT)}</td><td></td></tr></tfoot></table></div>
-        <p class="muted" style="font-size:12px;margin:8px 0 0">Anggaran = pagu ${EP.per() ? 'Renja-P' : 'Renja'}; Volume = target indikator sub kegiatan ${esc(y)}. Realisasi kumulatif s.d. triwulan, terhubung dengan tab Kinerja dan Anggaran.</p>`;
+        <p class="muted" style="font-size:12px;margin:8px 0 0">Anggaran = pagu ${EP.per() ? 'DPA-P' : 'DPA'}; Volume = target indikator sub kegiatan ${esc(y)}. Realisasi kumulatif s.d. triwulan, terhubung dengan tab Kinerja dan Anggaran.</p>`;
       const go = (d) => { V.keg = ks[ix + d].id; drawRea(); };
       body.querySelector('#sk-prev').onclick = () => go(-1);
       body.querySelector('#sk-next').onclick = () => go(1);
@@ -237,6 +241,7 @@
     };
     const draw = () => (V.tab === 'kin' ? drawKin() : V.tab === 'ang' ? drawAng() : drawRea());
     draw();
+    const pkO = view.querySelector('#sk-pko'); if (pkO) pkO.onchange = () => { V.pkOnly = pkO.checked; draw(); };
     const lvS = view.querySelector('#sk-lv'); if (lvS) lvS.onchange = () => { V.lv = lvS.value; draw(); };
     const qI = view.querySelector('#sk-q'); let tq; if (qI) qI.addEventListener('input', (e) => { clearTimeout(tq); tq = setTimeout(() => { V.q = e.target.value; draw(); }, 180); });
     body.addEventListener('input', (e) => { const t = e.target; if (t.matches('.sk-in.w')) { const d = String(t.value).replace(/\D/g, ''); t.value = d ? Number(d).toLocaleString('id-ID') : ''; } });
