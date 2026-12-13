@@ -315,3 +315,7 @@ html:has(.ipr-wrap),body:has(.ipr-wrap){overflow:hidden!important}
 #ipj-tbl tfoot td{background:#E8EEFB!important;border-top:2px solid #B9C4DA!important;font-weight:700}
 #ipj-tbl tfoot td.num{text-align:right!important}
 #view table#ipj-tbl.ipr-fit tfoot td{position:sticky!important;bottom:0;z-index:3}
+/* Input Renja: lokasi & sumber dana membungkus teks, kolom lebih kecil */
+#view table#ipj-tbl.ipr-fit thead th:nth-last-child(2){width:8%!important}
+#view table#ipj-tbl.ipr-fit thead th:last-child{width:7%!important}
+#ipj-tbl textarea.ipr-txt{width:100%!important;min-height:44px;resize:none;border:0!important;background:transparent!important;box-shadow:none!important;outline:none!important;padding:3px 4px!important;font:inherit;font-size:12px!important;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;field-sizing:content;overflow:hidden;display:block}

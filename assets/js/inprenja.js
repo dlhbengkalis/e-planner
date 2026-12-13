@@ -60,7 +60,7 @@
         if (!visible(n, q, upHit)) return '';
         const inds = n.inds.slice().sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id - b.id), L = Math.max(1, inds.length), leaf = EP.isLeaf(n), cls = 'ipr-' + n.level;
         const tgt = (i) => { const t = {}; t[y] = val(n, i, y); if (y2) t[y2] = val(n, i, y2); return keys.map((k) => `<td class="num">${esc(t[k] || '')}</td>`).join(''); };
-        const txt = leaf ? `<td rowspan="${L + 1}"><input class="input ipr-txt" data-nid="${n.id}" data-f="lokasi" value="${esc(n.lokasi || '')}"${ed ? '' : ' readonly'}></td><td rowspan="${L + 1}"><input class="input ipr-txt" data-nid="${n.id}" data-f="sumber_dana" placeholder="APBD" value="${esc(n.sumber_dana || '')}"${ed ? '' : ' readonly'}></td>` : `<td rowspan="${L + 1}"></td><td rowspan="${L + 1}"></td>`;
+        const txt = leaf ? `<td rowspan="${L + 1}"><textarea class="input ipr-txt" rows="2" data-nid="${n.id}" data-f="lokasi"${ed ? '' : ' readonly'}>${esc(n.lokasi || '')}</textarea></td><td rowspan="${L + 1}"><textarea class="input ipr-txt" rows="2" data-nid="${n.id}" data-f="sumber_dana" placeholder="APBD"${ed ? '' : ' readonly'}>${esc(n.sumber_dana || '')}</textarea></td>` : `<td rowspan="${L + 1}"></td><td rowspan="${L + 1}"></td>`;
         let out = '';
         for (let k = 0; k < L; k++) {
           const i = inds[k];
