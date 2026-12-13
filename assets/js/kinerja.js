@@ -16,6 +16,7 @@
     for (;;) { const r = await q(EP.sb.from('ep_sakip').select('tahun,node_id,ind_id,r').range(from, from + 999)); out.push(...r); if (r.length < 1000) break; from += 1000; }
     K.sakip = out;
     try { K.lppd = await q(EP.sb.from('ep_lppd').select('*')); } catch (e) { K.lppd = []; }
+    K.tpOk = K.rows.length ? 'target_periode' in K.rows[0] : false;
     K.ok = true; K.err = '';
   }
   if (EP.load && !EP.load._kinerja) {
@@ -294,6 +295,32 @@
   };
 
     /* ---- form IKU: definisi, keterkaitan, target/realisasi/standar per tahun ---- */
+
+  /* ---------- Target periodik (bulanan, triwulan, semester) diisi manual; peringatan bisa dilewati ---------- */
+  const TP_SQL = "alter table public.ep_iku add column if not exists target_periode jsonb not null default '{}'::jsonb;";
+  const TP_M = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const tpKeys = () => TP_M.map((m, i) => ['b' + (i + 1), m]).concat([['tw1', 'TW I'], ['tw2', 'TW II'], ['tw3', 'TW III'], ['tw4', 'TW IV'], ['sm1', 'Sem I'], ['sm2', 'Sem II']]);
+  // indikator berjenis nilai/persen/indeks tidak dijumlahkan: nilai akhir periode = nilai periode terakhir
+  const isLevel = (sat) => /%|persen|indeks|nilai|skor|poin|predikat|rasio/i.test(String(sat || ''));
+  // kembalikan daftar peringatan (kosong = sesuai)
+  EP.tpWarn = function (sat, per, tahunan) {
+    const w = [], v = (k) => num((per || {})[k]), has = (k) => v(k) != null, fx = (x) => nf(x, 2);
+    const anyF = tpKeys().some(([k]) => has(k));
+    if (!anyF) return w;
+    if (tahunan == null) w.push('Target periodik terisi tetapi target tahunan masih kosong.');
+    const mon = (a, b) => { const r = []; for (let i = a; i <= b; i++) r.push('b' + i); return r; };
+    const grp = [['tw1', mon(1, 3), 'TW I'], ['tw2', mon(4, 6), 'TW II'], ['tw3', mon(7, 9), 'TW III'], ['tw4', mon(10, 12), 'TW IV'], ['sm1', mon(1, 6), 'Semester I'], ['sm2', mon(7, 12), 'Semester II']];
+    const lvl = isLevel(sat);
+    grp.forEach(([k, ms, lb]) => { if (!has(k)) return; const f = ms.filter(has); if (f.length !== ms.length) return; const ex = lvl ? v(ms[ms.length - 1]) : f.reduce((a, m) => a + v(m), 0); if (Math.abs(ex - v(k)) > 0.005) w.push(`${lb}: ${fx(v(k))} tidak sama dengan ${lvl ? 'nilai bulan terakhir' : 'jumlah bulan'} (${fx(ex)}).`); });
+    if (tahunan != null) {
+      const ms = mon(1, 12), f = ms.filter(has);
+      if (f.length === 12) { const ex = lvl ? v('b12') : f.reduce((a, m) => a + v(m), 0); if (Math.abs(ex - tahunan) > 0.005) w.push(`Target tahunan ${fx(tahunan)} tidak sama dengan ${lvl ? 'nilai Desember' : 'jumlah 12 bulan'} (${fx(ex)}).`); }
+      [['tw4', 'TW IV'], ['sm2', 'Semester II']].forEach(([k, lb]) => { if (has(k) && lvl && Math.abs(v(k) - tahunan) > 0.005) w.push(`${lb} (${fx(v(k))}) tidak sama dengan target tahunan (${fx(tahunan)}) untuk indikator berjenis nilai/persen.`); });
+      if (!lvl && has('sm1') && has('sm2') && Math.abs(v('sm1') + v('sm2') - tahunan) > 0.005) w.push(`Semester I + II (${fx(v('sm1') + v('sm2'))}) tidak sama dengan target tahunan (${fx(tahunan)}).`);
+      if (!lvl && ['tw1', 'tw2', 'tw3', 'tw4'].every(has) && Math.abs(['tw1', 'tw2', 'tw3', 'tw4'].reduce((a, k) => a + v(k), 0) - tahunan) > 0.005) w.push(`Jumlah TW I–IV tidak sama dengan target tahunan (${fx(tahunan)}).`);
+    }
+    return w;
+  };
   function ikuForm(k, after, pre) {
     const isNew = !k, b = k || Object.assign({ kode: 'IKU.' + (K.rows.filter((x) => x.kategori !== 'IKK' && x.jenis === 'sasaran').length + 1), kategori: 'IKU', jenis: 'sasaran', polaritas: 1, berlaku_dari: 2026, berlaku_sampai: 2030, target: {}, realisasi: {}, standar: {}, komposit: {}, sub_ids: [] }, pre || {});
     const YS = years(), cas = EP.flat((n) => ['tujuan', 'sasaran', 'program'].includes(n.level)).flatMap((n) => (n.inds || []).map((i) => [i.id, `${EP.LEVEL_LABEL[n.level]} · ${i.nama}`]));
@@ -318,12 +345,21 @@
         <div class="grid2"><div class="field"><label>Indikator Cascading (sumber target bila kosong)</label><select class="input" id="ki-ind"><option value="">— tidak dihubungkan —</option>${cas.map(([id, t]) => `<option value="${id}"${+b.ind_id === +id ? ' selected' : ''}>${esc(t.slice(0, 110))}</option>`).join('')}</select></div>
           <div class="field"><label>Komposit (realisasi dihitung otomatis)</label><input class="input" id="ki-kp" value="${esc(kp)}" placeholder="mis. IKU.1=0,376; IKU.2=0,405; IKU.4=0,219"></div></div>
         <div class="field"><label>Target, realisasi &amp; standar nasional per tahun</label><div class="kn-yr" style="--n:${YS.length}"><div></div>${YS.map((t) => `<div class="h">${t}</div>`).join('')}${grid('target', 'Target')}${grid('realisasi', 'Realisasi')}${grid('standar', 'Standar nasional')}</div></div>
+         <div class="field" id="ki-tp"><label>Target periodik — bulanan, triwulan, semester (diisi manual; target di PK hanya tahunan)</label>${K.tpOk ? `<div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><select class="input" id="ki-tpy" style="width:110px">${YS.map((t) => `<option>${t}</option>`).join('')}</select><span class="muted" style="font-size:12px" id="ki-tpw"></span></div><div id="ki-tpg" style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px"></div>` : `<p class="muted" style="font-size:12.5px;margin:0">Kolom target periodik belum ada di database. Jalankan SQL ini sekali di Supabase → SQL Editor, lalu muat ulang: <code>${esc(TP_SQL)}</code></p>`}</div>
         <div class="field"><label><input type="checkbox" id="ki-all"${b.sub_all ? ' checked' : ''}> Didukung seluruh sub kegiatan OPD</label>
           <div class="kn-subs" id="ki-subs"${b.sub_all ? ' style="opacity:.45;pointer-events:none"' : ''}>${subs.map((n) => `<label><input type="checkbox" value="${n.id}"${sel.has(n.id) ? ' checked' : ''}> <span>${esc((n.kode || '').split('.').slice(-3).join('.'))} ${esc(n.nomenklatur || '')}</span></label>`).join('')}</div></div>
         <div class="err" id="ki-e"></div>`,
       foot: `${!isNew ? '<button class="btn danger" id="ki-del" style="margin-right:auto">Hapus</button>' : ''}<button class="btn" data-close>Batal</button><button class="btn primary" id="ki-ok">Simpan</button>`,
       onMount: (m) => {
         const $ = (s) => m.el.querySelector(s);
+        // target periodik: salinan kerja per tahun; peringatan tidak memblokir penyimpanan
+        const TPS = JSON.parse(JSON.stringify(b.target_periode || {}));
+        const tpGrid = $('#ki-tpg');
+        const tpRead = () => { if (!tpGrid) return; const y0 = tpGrid.dataset.y; if (!y0) return; const o = {}; tpGrid.querySelectorAll('input').forEach((i) => { const v = num(i.value); if (v != null) o[i.dataset.k] = v; }); if (Object.keys(o).length) TPS[y0] = o; else delete TPS[y0]; };
+        const tpTahunan = (y0) => { const i = [...m.el.querySelectorAll('[data-g="target"]')].find((x) => x.dataset.y === y0); return i ? num(i.value) : null; };
+        const tpWarn = () => { const w = $('#ki-tpw'); if (!w || !tpGrid) return; tpRead(); const y0 = tpGrid.dataset.y, a = EP.tpWarn($('#ki-sat').value, TPS[y0], tpTahunan(y0)); w.textContent = a.length ? '⚠ ' + a.length + ' peringatan (tidak menghalangi simpan)' : ''; w.title = a.join('\n'); w.style.color = '#B45309'; };
+        const tpDraw = () => { if (!tpGrid) return; const y0 = $('#ki-tpy').value; tpGrid.dataset.y = y0; const cur = TPS[y0] || {}; tpGrid.innerHTML = tpKeys().map(([k, lb]) => `<label style="font-size:11.5px;display:block">${lb}<input class="input" data-k="${k}" inputmode="decimal" style="height:30px;padding:2px 6px" value="${cur[k] != null ? String(cur[k]).replace('.', ',') : ''}"></label>`).join(''); tpWarn(); };
+        if (tpGrid) { $('#ki-tpy').value = YS.includes('2026') ? '2026' : YS[0]; tpDraw(); $('#ki-tpy').onchange = () => { const y1 = tpGrid.dataset.y; const keep = $('#ki-tpy').value; $('#ki-tpy').value = y1; tpRead(); $('#ki-tpy').value = keep; tpDraw(); }; tpGrid.addEventListener('input', tpWarn); m.el.querySelectorAll('[data-g="target"]').forEach((i) => i.addEventListener('input', tpWarn)); $('#ki-sat').addEventListener('input', tpWarn); }
         $('#ki-kat').onchange = (e) => { const on = e.target.value === 'IKK'; $('#ki-ikk').style.display = on ? '' : 'none'; $('#ki-ikk2').style.display = on ? '' : 'none'; };
         $('#ki-all').onchange = (e) => { const s = $('#ki-subs'); s.style.opacity = e.target.checked ? '.45' : ''; s.style.pointerEvents = e.target.checked ? 'none' : ''; };
         $('#ki-ok').onclick = async () => {
@@ -339,6 +375,11 @@
               sub_all: $('#ki-all').checked, sub_ids: [...m.el.querySelectorAll('#ki-subs input:checked')].map((i) => +i.value), target: g.target, realisasi: g.realisasi, standar: g.standar, updated_at: new Date().toISOString() };
             if (row.kategori === 'IKK') Object.assign(row, { ikk_level: $('#ki-lv').value, induk: $('#ki-in').value.trim() || null, pembilang: $('#ki-pb').value.trim() || null, penyebut: $('#ki-pn').value.trim() || null, output_ket: $('#ki-ok2').value.trim() || null });
             if (!row.indikator) throw new Error('Nama indikator wajib diisi.');
+            if (K.tpOk && tpGrid) {
+              tpRead(); row.target_periode = TPS;
+              const wr = []; Object.keys(TPS).forEach((y0) => EP.tpWarn(row.satuan, TPS[y0], g.target[y0] != null ? g.target[y0] : null).forEach((t) => wr.push(y0 + ' · ' + t)));
+              if (wr.length && !confirm('Peringatan validasi target periodik:\n\n' + wr.slice(0, 12).join('\n') + (wr.length > 12 ? '\n… dan ' + (wr.length - 12) + ' lainnya' : '') + '\n\nTetap simpan?')) { bt.disabled = false; return; }
+            }
             if (isNew) { row.urutan = K.rows.length + 1; await q(EP.sb.from('ep_iku').insert(row)); } else await q(EP.sb.from('ep_iku').update(row).eq('id', b.id));
             m.close(); EP.toast('IKU/IKK tersimpan'); await loadK(); after && after();
           } catch (e) { $('#ki-e').textContent = e.message; bt.disabled = false; }
