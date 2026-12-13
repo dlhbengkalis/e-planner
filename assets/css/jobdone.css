@@ -166,3 +166,12 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 .ipr-tbl .ipr-acc{background:#F1F4FA!important;font-weight:700;white-space:nowrap;min-width:118px}
 .ipr-tbl .ipr-tot{min-width:130px}
 .ipr-tbl td .input.ipr-txt{text-align:left;min-width:150px}
+
+/* Input Renstra/Renja: tampilan tabel berpetak (tanpa kotak input) */
+.ipr-tbl th,.ipr-tbl td{border:1px solid #D3DAE8!important;border-top-width:0!important;border-left-width:0!important}
+.ipr-tbl td.num,.ipr-tbl td:has(>.input){padding:0!important}
+.ipr-tbl td>.input{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;height:100%!important;min-height:30px;width:100%;padding:0 8px!important}
+.ipr-tbl td>.input:focus{outline:2px solid #2F74EB;outline-offset:-2px;background:#fff!important}
+.ipr-tbl td.ipr-acc{padding:5px 8px!important}
+.ipr-tbl tr.ipr-anggaran td{border-bottom:2px solid #B9C4DA!important}
+.ipr-tbl td.num{vertical-align:middle}

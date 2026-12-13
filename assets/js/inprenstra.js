@@ -45,34 +45,40 @@
     // simpul tampil bila cocok sendiri, induknya cocok, atau ada turunan yang cocok
     const visible = (n, q, upHit) => { if (!q) return true; const me = hit(n, q); return me || upHit || kids(n).some((c) => visible(c, q, false)); };
 
+    const totT = (ind, vals) => {
+      const xs = vals.map((v) => parseFloat(String(v == null ? '' : v).replace(/\./g, '').replace(',', '.'))).filter((x) => !isNaN(x)); if (!xs.length) return '';
+      const r = (ind.metode || EP.metodeOf(ind)) === 'Kumulatif' ? xs.reduce((a, b) => a + b, 0) : xs[xs.length - 1];
+      return r.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+    };
     const draw = () => {
       const q = Q.q.trim().toLowerCase(); let nRows = 0;
-      const yh = (t) => years.map((y) => `<th class="num">${t} ${y}</th>`).join('');
-      let h = `<thead><tr><th rowspan="2" class="ipr-c1">Kode</th><th rowspan="2" class="ipr-c2">Program / Kegiatan / Sub Kegiatan</th><th rowspan="2">Indikator Kinerja</th><th rowspan="2">Satuan</th><th colspan="${years.length + 1}" class="ctr">Target Kinerja</th><th colspan="${years.length + 1}" class="ctr">Anggaran (Rp)</th></tr><tr><th class="num">Baseline</th>${yh('Target')}${years.map((y) => `<th class="num">${y}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>`;
+      let h = `<thead><tr><th class="ipr-c1">Kode</th><th class="ipr-c2">Program / Kegiatan / Sub Kegiatan</th><th>Indikator Kinerja</th><th>Satuan</th><th class="num">Baseline</th>${years.map((y) => `<th class="num">Target ${y}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>`;
       const nodeRows = (n, depth, upHit) => {
         if (!visible(n, q, upHit)) return '';
         const inds = n.inds.slice().sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id - b.id), L = Math.max(1, inds.length), sub = n.level === 'subkegiatan';
         const cls = 'ipr-' + n.level;
-        const accCells = years.map((y) => sub
-          ? `<td rowspan="${L}" class="num"><input class="input mono num-r ipr-p" data-nid="${n.id}" data-p="${y}" inputmode="numeric" value="${fmt(val.get(n.id)[y])}"${ed ? '' : ' readonly'}></td>`
-          : `<td rowspan="${L}" class="num ipr-acc" data-acc="${n.id}|${y}">${fmt(accOf(n, y))}</td>`).join('')
-          + `<td rowspan="${L}" class="num ipr-acc ipr-tot" data-tot="${n.id}">${fmt(years.reduce((a, y) => a + (sub ? val.get(n.id)[y] : accOf(n, y)), 0))}</td>`;
         let out = '';
         for (let k = 0; k < L; k++) {
           const i = inds[k];
           out += `<tr class="${cls}" data-nid="${n.id}"${i ? ` data-iid="${i.id}"` : ''}>`
-            + (k === 0 ? `<td rowspan="${L}" class="ipr-c1 ipr-kode">${esc(n.kode || '')}</td><td rowspan="${L}" class="ipr-c2" style="padding-left:${10 + depth * 14}px">${esc(n.nomenklatur || EP.title(n))}</td>` : '')
+            + (k === 0 ? `<td rowspan="${L + 1}" class="ipr-c1 ipr-kode">${esc(n.kode || '')}</td><td rowspan="${L + 1}" class="ipr-c2" style="padding-left:${10 + depth * 14}px">${esc(n.nomenklatur || EP.title(n))}</td>` : '')
             + (i
-              ? `<td>${esc(i.nama)}</td><td>${esc(i.satuan || '')}</td><td class="num"><input class="input mono num-r" data-b="1" value="${esc(i.baseline || '')}"${ed ? '' : ' readonly'}></td>${years.map((y) => `<td class="num"><input class="input mono num-r" data-t="${y}" value="${esc((i.targets && i.targets[y]) || '')}"${ed ? '' : ' readonly'}></td>`).join('')}`
-              : `<td class="muted" colspan="${years.length + 3}" style="font-style:italic">Belum ada indikator (tambahkan di Master → Nomenklatur)</td>`)
-            + (k === 0 ? accCells : '') + '</tr>';
+              ? `<td>${esc(i.nama)}</td><td>${esc(i.satuan || '')}</td><td class="num"><input class="input mono num-r" data-b="1" value="${esc(i.baseline || '')}"${ed ? '' : ' readonly'}></td>${years.map((y) => `<td class="num"><input class="input mono num-r" data-t="${y}" value="${esc((i.targets && i.targets[y]) || '')}"${ed ? '' : ' readonly'}></td>`).join('')}<td class="num ipr-acc" data-itot="1">${esc(totT(i, years.map((y) => i.targets && i.targets[y])))}</td>`
+              : `<td class="muted" colspan="${years.length + 4}" style="font-style:italic">Belum ada indikator (tambahkan di Master → Nomenklatur)</td>`)
+            + '</tr>';
         }
+        // baris anggaran tepat di bawah target kinerja
+        out += `<tr class="${cls} ipr-anggaran"><td colspan="2"><b>Anggaran (Rp)</b></td><td class="num"></td>`
+          + years.map((y) => sub
+            ? `<td class="num"><input class="input mono num-r ipr-p" data-nid="${n.id}" data-p="${y}" inputmode="numeric" value="${fmt(val.get(n.id)[y])}"${ed ? '' : ' readonly'}></td>`
+            : `<td class="num ipr-acc" data-acc="${n.id}|${y}">${fmt(accOf(n, y))}</td>`).join('')
+          + `<td class="num ipr-acc ipr-tot" data-tot="${n.id}">${fmt(years.reduce((a, y) => a + (sub ? val.get(n.id)[y] : accOf(n, y)), 0))}</td></tr>`;
         nRows++;
         const me = q ? hit(n, q) || upHit : false;
         return out + kids(n).map((c) => nodeRows(c, depth + 1, me)).join('');
       };
       const sel = Q.prog ? progs().filter((p) => String(p.id) === String(Q.prog)) : progs();
-      h += sel.map((p) => nodeRows(p, 0, false)).join('') || `<tr><td colspan="${years.length * 2 + 6}" class="muted" style="text-align:center;padding:18px">Tidak ada data.</td></tr>`;
+      h += sel.map((p) => nodeRows(p, 0, false)).join('') || `<tr><td colspan="${years.length + 6}" class="muted" style="text-align:center;padding:18px">Tidak ada data.</td></tr>`;
       tbl.innerHTML = h + '</tbody>';
       $('#ipr-count').textContent = nRows + ' baris (program, kegiatan, sub kegiatan)';
     };
@@ -106,6 +112,7 @@
         if (el.matches('.ipr-p')) { savePagu(+el.dataset.nid, el.dataset.p); return; }
         if (!tr.dataset.iid) return;
         const v = el.value.trim();
+        if (el.matches('[data-t]')) { const ii = (EP.model.byId.get(+tr.dataset.nid).inds.find((x) => x.id === +tr.dataset.iid)) || {}; const c = tr.querySelector('[data-itot]'); if (c) c.textContent = totT(ii, [...tr.querySelectorAll('[data-t]')].map((x) => x.value)); }
         if (el.matches('[data-b]')) saveInd(+tr.dataset.nid, +tr.dataset.iid, (o) => { o.baseline = v; });
         else if (el.matches('[data-t]')) saveInd(+tr.dataset.nid, +tr.dataset.iid, (o) => { o.targets[el.dataset.t] = v; });
       });
