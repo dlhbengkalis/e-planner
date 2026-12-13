@@ -156,7 +156,7 @@
         <div class="years" style="margin-bottom:14px;grid-template-columns:repeat(${years.length + 1},minmax(0,1fr))">${years.map((yy) => `<div class="field"><label>${yy}</label><input class="input mono num-r" data-p="${yy}" inputmode="numeric" value="${node && node.pagu && node.pagu[yy] ? Math.round(node.pagu[yy]).toLocaleString('id-ID') : ''}"></div>`).join('')}<div class="field"><label>Total</label><input class="input mono num-r tot" id="f-pagutot" readonly tabindex="-1"></div></div>
       </div>
       <div id="f-rawrap"></div>
-      <div class="field" id="f-pjfield" style="margin-top:14px"><label>${hasNm ? 'Penanggung Jawab ' + EP.LEVEL_LABEL[level] : 'Pejabat Penanggung Jawab'}</label><div id="f-pj-list"></div><div><button type="button" class="btn sm" id="f-addpj">${EP.icon('plus')} Tambah penanggung jawab</button></div><span class="hint">Boleh lebih dari satu.</span></div>
+      <div class="field" id="f-pjfield" style="margin-top:14px;${opts.hidePjSub && level === 'subkegiatan' ? 'display:none' : ''}"><label>${hasNm ? 'Penanggung Jawab ' + EP.LEVEL_LABEL[level] : 'Pejabat Penanggung Jawab'}</label><div id="f-pj-list"></div><div><button type="button" class="btn sm" id="f-addpj">${EP.icon('plus')} Tambah penanggung jawab</button></div><span class="hint">Boleh lebih dari satu.</span></div>
       <div class="field" style="margin-top:14px"><label>Catatan</label><textarea class="input" id="f-cat" rows="2" placeholder="${esc(opts.noteHint || '')}">${esc(node ? node.catatan || '' : '')}</textarea></div>
       <div class="err" id="f-err" style="margin-top:12px"></div>`;
 
@@ -265,7 +265,7 @@
           const payload = {
             id: node ? node.id : undefined, level: lv, parent_id: $('#f-parent').value || null,
             kode: EP.hasNomenklatur(lv) ? $('#f-kode').value : '', nomenklatur: EP.hasNomenklatur(lv) ? $('#f-nom').value : '',
-            kinerja: $('#f-kinerja').value, pj: readPjs().map((x) => x.trim()).filter(Boolean).join('\n'), urutan: +$('#f-urut').value || 0, catatan: $('#f-cat').value, pagu
+            kinerja: $('#f-kinerja').value, pj: (opts.hidePjSub && level === 'subkegiatan') ? (node ? node.pj || '' : '') : readPjs().map((x) => x.trim()).filter(Boolean).join('\n'), urutan: +$('#f-urut').value || 0, catatan: $('#f-cat').value, pagu
           };
           if (!payload.kinerja.trim()) { err.textContent = 'Pernyataan kinerja wajib diisi.'; return; }
           if (inds.some((i) => !String(i.nama || '').trim())) { err.textContent = 'Nama indikator tidak boleh kosong (hapus baris yang tidak dipakai).'; return; }
