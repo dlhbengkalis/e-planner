@@ -271,17 +271,17 @@ body:has(#nav a.active[data-path="rka"]) .sk-ed:hover{background:#DDD6FE!importa
 /* ================= Tema "KENA": sidebar teal gelap, header putih, kartu lembut ================= */
 :root{--k-side:#1F4E5A;--k-side-2:#2A5E6B;--k-ink:#1E3A44;--k-green:#5CC56E;--k-bg:#F4F6F8}
 body{background:var(--k-bg)}
-.shell{grid-template-columns:236px 1fr}
-.side{background:var(--k-side)!important;color:#D6E2E6!important;border-right:0!important;padding:0 14px 16px!important}
-.side .brand{background:#fff;margin:0 -14px 14px;padding:0 22px!important;height:64px;display:flex;align-items:center;gap:12px;color:var(--k-ink)!important;font-size:19px;font-weight:800;letter-spacing:.02em;border-bottom:1px solid #E7ECEF;cursor:pointer}
+.shell{grid-template-columns:196px 1fr}
+.side{background:var(--k-side)!important;color:#D6E2E6!important;border-right:0!important;padding:0 10px 14px!important}
+.side .brand{background:#fff;margin:0 -10px 10px;padding:0 16px!important;height:64px;display:flex;align-items:center;gap:12px;color:var(--k-ink)!important;font-size:19px;font-weight:800;letter-spacing:.02em;border-bottom:1px solid #E7ECEF;cursor:pointer}
 .side .brand-mark{width:30px;height:30px}
-.nav-gh{color:#FFFFFF!important;font-size:15px!important;font-weight:600!important;padding:10px 10px 6px!important;margin-top:8px!important;background:none!important}
+.nav-gh{color:#FFFFFF!important;font-size:14px!important;font-weight:600!important;padding:8px 8px 4px!important;margin-top:6px!important;background:none!important}
 .nav-gh svg{display:none}
 .nav-gh:hover{color:#fff!important;background:rgba(255,255,255,.04)!important}
 .nav-grp:has(a.active)>.nav-gh{color:#fff!important}
 .nav-sub{padding-left:0!important}
 .nav-sub a::before{display:none!important}
-.nav a,.nav-sub a{color:#D6E2E6!important;font-weight:400!important;font-size:14px!important;padding:9px 12px!important;border-radius:8px!important;background:none!important}
+.nav a,.nav-sub a{color:#D6E2E6!important;font-weight:400!important;font-size:13.5px!important;padding:7px 8px!important;border-radius:8px!important;background:none!important}
 .nav a svg{color:#9FB7BE!important;opacity:1!important}
 .nav a:hover{background:rgba(255,255,255,.07)!important;color:#fff!important}
 .nav a.active{background:rgba(92,197,110,.10)!important;color:var(--k-green)!important;font-weight:600!important}
@@ -289,7 +289,7 @@ body{background:var(--k-bg)}
 .side .foot{color:#8FA9B0!important}
 .side-toggle{background:#fff!important;border:1px solid #E2E8EC!important;color:var(--k-ink)!important;box-shadow:0 2px 8px rgba(15,23,42,.12)!important}
 .side-toggle:hover{background:var(--k-green)!important;border-color:var(--k-green)!important;color:#fff!important}
-.shell.side-mini{grid-template-columns:72px 1fr}
+.shell.side-mini{grid-template-columns:64px 1fr}
 .side-mini .side .brand{justify-content:center;padding:0!important}
 .side-mini .nav-gh{border-top-color:rgba(255,255,255,.12)!important}
 .top{background:#fff!important;border-bottom:1px solid #E7ECEF!important;height:64px}
