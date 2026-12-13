@@ -216,3 +216,20 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 #view #ipr-tbl th:nth-child(11){width:7%}
 #view #ipr-tbl td .input{min-width:0!important;padding:0 4px!important}
 #view #ipr-tbl td.num,#view #ipr-tbl td.ipr-acc{padding:3px 4px!important}
+
+/* Input Renstra & tabel Renstra: tanpa geser kiri-kanan, tabel menyesuaikan lebar layar */
+.ipr-wrap:has(.ipr-fit),#re-wrap{overflow-x:hidden!important}
+#view table.ipr-fit{table-layout:fixed;width:100%!important;min-width:0!important}
+#view table.ipr-fit th,#view table.ipr-fit td{min-width:0!important;max-width:none!important;position:static!important;overflow-wrap:anywhere}
+#view table.ipr-fit thead th{position:sticky!important;top:0}
+#view table.ipr-fit th.ipr-c1,#view table.ipr-fit td.ipr-c1{width:8.5%!important}
+#view table.ipr-fit th.ipr-c2,#view table.ipr-fit td.ipr-c2{width:17%!important}
+#view table.ipr-fit th:nth-child(3){width:19%}
+#view table.ipr-fit th:nth-child(4){width:6%}
+#view table.ipr-fit th:nth-child(5){width:6%}
+#view table.ipr-fit th:nth-child(n+6):nth-child(-n+10){width:6.4%}
+#view table.ipr-fit td.num,#view table.ipr-fit th.num{white-space:nowrap!important}
+#view table.ipr-fit td.num .input{min-width:0!important;padding:0 4px!important}
+#view table.ipr-fit td.ipr-c1{white-space:normal!important}
+#re-tbl{width:100%!important;min-width:0!important}
+#re-tbl td.v,#re-tbl td.sp-kd{min-width:0!important}
