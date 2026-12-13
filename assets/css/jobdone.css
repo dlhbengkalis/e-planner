@@ -257,6 +257,6 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 
 /* Master Nomenklatur: Satuan, Jenis, Formulasi setinggi sama; Formulasi bisa ditarik ke bawah */
 .ms-ind-g{align-items:start}
-.ms-ind-g .input,.ms-ind-g select.input{height:64px!important;min-height:64px!important;box-sizing:border-box}
-.ms-ind-g textarea.ms-fml{resize:vertical;height:64px!important;padding:10px 14px!important;line-height:1.4}
+.ms-ind-g input.input,.ms-ind-g select.input{height:64px!important;min-height:64px!important;box-sizing:border-box}
+.ms-ind-g textarea.ms-fml{resize:vertical;min-height:64px;padding:10px 14px!important;line-height:1.4;box-sizing:border-box}
 .ms-ind-g input.input,.ms-ind-g select.input{padding:0 14px!important}
