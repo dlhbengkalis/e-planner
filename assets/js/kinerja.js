@@ -11,12 +11,15 @@
 
   /* ---------- muat data bersama data utama ---------- */
   async function loadK() {
-    K.rows = await q(EP.sb.from('ep_iku').select('*').order('urutan').order('id'));
+    const all = await q(EP.sb.from('ep_iku').select('*').order('urutan').order('id'));
+    K.jjOk = all.length ? 'jenjang' in all[0] : K.jjOk;
+    K.rows = all.filter((r) => !r.jenjang); // IKU/IKK Eselon II (perilaku lama tidak berubah)
+    K.pkRows = all.filter((r) => r.jenjang); // indikator Eselon III/IV hasil impor dari Cascading
     const out = []; let from = 0;
     for (;;) { const r = await q(EP.sb.from('ep_sakip').select('tahun,node_id,ind_id,r').range(from, from + 999)); out.push(...r); if (r.length < 1000) break; from += 1000; }
     K.sakip = out;
     try { K.lppd = await q(EP.sb.from('ep_lppd').select('*')); } catch (e) { K.lppd = []; }
-    K.tpOk = K.rows.length ? 'target_periode' in K.rows[0] : false;
+    K.tpOk = all.length ? 'target_periode' in all[0] : false;
     K.ok = true; K.err = '';
   }
   if (EP.load && !EP.load._kinerja) {
@@ -448,6 +451,8 @@
           <td class="c">${(k.sub_all ? 'Semua' : (k.sub_ids || []).length)} sub</td><td class="c">${ed ? `<button class="sp-ab" data-ed="${k.id}" title="Edit">${EP.icon('edit')}</button>` : ''}</td></tr>`;
       });
       // Eselon III (program) & IV (kegiatan/sub kegiatan): indikator & target dari Cascading
+      const inPk = new Set(); (EP.state.pkSub || []).forEach((r) => { const n0 = EP.model && EP.model.byId.get(r.node_id); if (n0) EP.path(n0).forEach((x) => inPk.add(x.id)); });
+      const imp = new Map((K.pkRows || []).map((r) => [+r.ind_id, r]));
       const nodeRows = (title, levels) => {
         const nodes = EP.model ? EP.flat((n) => levels.includes(n.level) && n.inds && n.inds.length) : [];
         let h = '', cnt = 0;
@@ -458,7 +463,7 @@
           n.inds.forEach((i) => {
             cnt++;
             h += `<tr><td class="kd">${esc(kd)}<div><span class="kn-st" style="min-width:0;background:#0EA5A4;font-size:10.5px;padding:1px 6px">${esc(lb)}</span></div></td>
-              <td class="ind"><b>${esc(i.nama)}</b><div class="m">${esc(lb)}: ${esc(nmN)}</div></td><td>${esc(i.satuan || '')}</td><td class="c" style="font-size:12px">${i.polaritas < 0 ? '↓ kecil' : '↑ besar'}</td>
+              <td class="ind"><b>${esc(i.nama)}</b>${K.jjOk ? (imp.has(i.id) ? ` <span class="kn-st" style="min-width:0;background:#16A34A;font-size:10px;padding:1px 6px">di Master</span>${inPk.has(n.id) ? '' : ' <span class="kn-st" style="min-width:0;background:#F59E0B;font-size:10px;padding:1px 6px" title="Node ini belum dipilih di PK mana pun">belum terpakai di PK</span>'}` : ' <span class="kn-st" style="min-width:0;background:#94A3B8;font-size:10px;padding:1px 6px">belum di Master</span>') : ''}<div class="m">${esc(lb)}: ${esc(nmN)}</div></td><td>${esc(i.satuan || '')}</td><td class="c" style="font-size:12px">${i.polaritas < 0 ? '↓ kecil' : '↑ besar'}</td>
               ${YS.map((t) => `<td class="r" style="color:var(--muted)">${nf(num((i.targets || {})[t]))}</td>`).join('')}
               <td class="c" style="font-size:12px">${esc(String(n.pj || '').split(/\r?\n/)[0] || '')}</td><td class="c">${ed ? `<button class="sp-ab" data-node="${n.id}" title="Edit di Cascading">${EP.icon('edit')}</button>` : ''}</td></tr>`;
           });
@@ -471,13 +476,25 @@
           <input class="md-in" id="mi-q" placeholder="Cari kode / indikator / sasaran" value="${esc(MV.q)}" style="max-width:280px;font-size:12px;height:34px">
           <select class="md-in" id="mi-p" style="width:auto;height:34px">${pers.map((p) => `<option${p === MV.per ? ' selected' : ''}>${p}</option>`).join('')}<option value="all"${MV.per === 'all' ? ' selected' : ''}>Semua periode</option></select>
           <select class="md-in" id="mi-j" style="width:auto;height:34px"><option value="">Semua jenjang</option><option value="2"${MV.jj === '2' ? ' selected' : ''}>Eselon II (IKU/IKK)</option><option value="3"${MV.jj === '3' ? ' selected' : ''}>Eselon III (Program)</option><option value="4"${MV.jj === '4' ? ' selected' : ''}>Eselon IV / Fungsional (Kegiatan, Sub Kegiatan)</option></select>
-          <div class="grow" style="flex:1"></div>${ed ? `<button class="md-btn pri" id="mi-add">${EP.icon('plus')} IKU/IKK</button>` : ''}</div>
+          <div class="grow" style="flex:1"></div>${ed && K.jjOk ? `<button class="md-btn" id="mi-imp" title="Salin indikator Eselon III/IV dari Cascading ke Master (sekali; Cascading tidak diubah)">Impor dari Cascading</button>` : ''}${ed ? `<button class="md-btn pri" id="mi-add">${EP.icon('plus')} IKU/IKK</button>` : ''}</div>
         <div class="sp-wrap" style="margin:0 20px 16px"><table class="sp-tbl kn-tbl"><thead><tr><th>Kode</th><th>Indikator</th><th>Satuan</th><th class="c">Arah</th>${YS.map((t) => `<th class="r">${t}</th>`).join('')}<th class="c">Pendukung</th><th></th></tr></thead>
           <tbody>${rows || `<tr><td colspan="${6 + YS.length}" class="re-empty">Belum ada IKU/IKK.</td></tr>`}</tbody></table></div>
         <p class="muted" style="font-size:12px;margin:-6px 20px 16px">IKU = Indikator Kinerja Utama (diukur & masuk rata-rata capaian di menu Kinerja); IKK = Indikator Kinerja Kunci (komponen/pendukung, mis. IKA, IKU udara, IKTL penyusun IKLH). Setiap indikator berlaku untuk satu periode Renstra. Angka abu-abu = target diambil dari Cascading. Baris Eselon III dan IV/Fungsional (Program, Kegiatan, Sub Kegiatan) bersumber dari Cascading; ubah lewat tombol edit.</p></div>`;
       const qi = view.querySelector('#mi-q'); let tq; qi.addEventListener('input', () => { clearTimeout(tq); tq = setTimeout(() => { MV.q = qi.value; draw(); const n = view.querySelector('#mi-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); });
       view.querySelector('#mi-j').onchange = (e) => { MV.jj = e.target.value; draw(); };
       view.querySelector('#mi-p').onchange = (e) => { MV.per = e.target.value; draw(); };
+      const impB = view.querySelector('#mi-imp'); if (impB) impB.onclick = async () => {
+        const have = new Set((K.pkRows || []).map((r) => +r.ind_id)), todo = [];
+        EP.flat((n) => ['program', 'kegiatan', 'subkegiatan'].includes(n.level) && n.inds && n.inds.length).forEach((n) => n.inds.forEach((i) => { if (!have.has(i.id)) todo.push({ n, i }); }));
+        if (!todo.length) return EP.toast('Semua indikator Eselon III/IV sudah ada di Master');
+        if (!confirm('Salin ' + todo.length + ' indikator Eselon III/IV dari Cascading ke Master?\n\nCascading tidak diubah. Baris hasil salinan hanya tampil di Master (tidak masuk daftar IKU/IKK Eselon II). Aman dijalankan ulang: indikator yang sudah tersalin dilewati.')) return;
+        impB.disabled = true;
+        try {
+          const rowsI = todo.map(({ n, i }, x) => ({ kategori: 'IKK', ikk_level: 'output', jenis: 'sasaran', kode: 'E' + (n.level === 'program' ? '3' : '4') + '.' + i.id, indikator: i.nama, satuan: i.satuan || '', polaritas: i.polaritas < 0 ? -1 : 1, target: Object.fromEntries(Object.entries(i.targets || {}).filter(([, v]) => v != null && v !== '')), berlaku_dari: 2026, berlaku_sampai: 2030, sub_ids: [], jenjang: n.level === 'program' ? '3' : '4', node_id: n.id, ind_id: i.id, urutan: 1000 + x }));
+          for (let k = 0; k < rowsI.length; k += 100) await q(EP.sb.from('ep_iku').insert(rowsI.slice(k, k + 100)));
+          await loadK(); EP.toast(rowsI.length + ' indikator disalin ke Master'); draw();
+        } catch (e) { impB.disabled = false; alert('Impor gagal (tidak ada data yang berubah bila gagal pada batch pertama):\n' + e.message); }
+      };
       const add = view.querySelector('#mi-add'); if (add) add.onclick = () => { const [a, b] = MV.per === 'all' ? [2026, 2030] : MV.per.split('–').map(Number); ikuForm(null, draw, { berlaku_dari: a, berlaku_sampai: b }); };
       view.querySelector('tbody').addEventListener('click', (e) => { const nb = e.target.closest('[data-node]'); if (nb && EP.model) { const nn = EP.model.byId.get(+nb.dataset.node); if (nn) return EP.views.editNode(nn); } const b = e.target.closest('[data-ed]'); if (b) ikuForm(K.rows.find((k) => k.id === +b.dataset.ed), draw); });
     };
