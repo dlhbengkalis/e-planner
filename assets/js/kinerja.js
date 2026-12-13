@@ -487,7 +487,7 @@
         const have = new Set((K.pkRows || []).map((r) => +r.ind_id)), todo = [];
         EP.flat((n) => ['program', 'kegiatan', 'subkegiatan'].includes(n.level) && n.inds && n.inds.length).forEach((n) => n.inds.forEach((i) => { if (!have.has(i.id)) todo.push({ n, i }); }));
         if (!todo.length) return EP.toast('Semua indikator Eselon III/IV sudah ada di Master');
-        if (!confirm('Salin ' + todo.length + ' indikator Eselon III/IV dari Cascading ke Master?\n\nCascading tidak diubah. Baris hasil salinan hanya tampil di Master (tidak masuk daftar IKU/IKK Eselon II). Aman dijalankan ulang: indikator yang sudah tersalin dilewati.')) return;
+        if (impB.dataset.c !== '1') { impB.dataset.c = '1'; impB.textContent = 'Klik lagi: salin ' + todo.length + ' indikator (Cascading tidak diubah)'; setTimeout(() => { if (impB.isConnected) { impB.dataset.c = ''; impB.textContent = 'Impor dari Cascading'; } }, 8000); return; }
         impB.disabled = true;
         try {
           const rowsI = todo.map(({ n, i }, x) => ({ kategori: 'IKK', ikk_level: 'output', jenis: 'sasaran', kode: 'E' + (n.level === 'program' ? '3' : '4') + '.' + i.id, indikator: i.nama, satuan: i.satuan || '', polaritas: i.polaritas < 0 ? -1 : 1, target: Object.fromEntries(Object.entries(i.targets || {}).filter(([, v]) => v != null && v !== '')), berlaku_dari: 2026, berlaku_sampai: 2030, sub_ids: [], jenjang: n.level === 'program' ? '3' : '4', node_id: n.id, ind_id: i.id, urutan: 1000 + x }));
