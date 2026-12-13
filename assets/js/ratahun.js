@@ -15,7 +15,7 @@
   const descIds = (pk) => { const out = new Set([pk.id]); let ch = true; while (ch) { ch = false; (EP.state.pk || []).forEach((p) => { if (p.atasan_id && out.has(p.atasan_id) && !out.has(p.id)) { out.add(p.id); ch = true; } }); } return out; };
   const subsOf = (pk, y) => {
     const ids = descIds(pk), seen = new Set(), out = [];
-    (EP.state.pkSub || []).forEach((r) => { if (ids.has(r.pk_id) && String(r.tahun) === String(y) && !seen.has(r.node_id)) { seen.add(r.node_id); const n = EP.model.byId.get(r.node_id); if (n) out.push(n); } });
+    (EP.state.pkSub || []).forEach((r) => { if (ids.has(r.pk_id) && String(r.tahun) === String(y) && !seen.has(r.node_id)) { seen.add(r.node_id); const n = EP.model.byId.get(r.node_id); if (n && n.level === 'subkegiatan') out.push(n); } });
     return out.sort((a, b) => String(a.kode || '').localeCompare(String(b.kode || ''), 'id', { numeric: true }) || a.id - b.id);
   };
   const pkTitle = (p) => { const g = peg(p.p1_pegawai_id); const nm = g ? g.jabatan || g.nama : p.p1_jabatan || p.p1_nama || 'PK #' + p.id; return (p.lampiran === 'kegiatan' ? 'Es. III' : 'Es. IV/JF') + ' · ' + nm; };

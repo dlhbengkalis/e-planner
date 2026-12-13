@@ -17,10 +17,12 @@
   const descIds = (pk) => { const out = new Set([pk.id]); let ch = true; while (ch) { ch = false; (EP.state.pk || []).forEach((p) => { if (p.atasan_id && out.has(p.atasan_id) && !out.has(p.id)) { out.add(p.id); ch = true; } }); } return out; };
   const subsOf = (pk, y) => {
     const ids = descIds(pk), seen = new Set(), out = [];
-    (EP.state.pkSub || []).forEach((r) => { if (ids.has(r.pk_id) && String(r.tahun) === String(y) && !seen.has(r.node_id)) { seen.add(r.node_id); const n = EP.model.byId.get(r.node_id); if (n) out.push(n); } });
+    (EP.state.pkSub || []).forEach((r) => { if (ids.has(r.pk_id) && String(r.tahun) === String(y) && !seen.has(r.node_id)) { seen.add(r.node_id); const n = EP.model.byId.get(r.node_id); if (n && n.level === 'subkegiatan') out.push(n); } });
     const byKode = (a, b) => String(a.kode || '').localeCompare(String(b.kode || ''), 'id', { numeric: true }) || a.id - b.id;
     return out.sort(byKode);
   };
+  // Penetapan langsung pada PK (program/kegiatan untuk Eselon III, sub kegiatan untuk Eselon IV/JF) tahun y
+  const directOf = (pk, y, lv) => { const seen = new Set(), out = []; (EP.state.pkSub || []).forEach((r) => { if (r.pk_id === pk.id && String(r.tahun) === String(y) && !seen.has(r.node_id)) { seen.add(r.node_id); const n = EP.model.byId.get(r.node_id); if (n && lv.includes(n.level)) out.push(n); } }); return out.sort((a, b) => String(a.kode || '').localeCompare(String(b.kode || ''), 'id', { numeric: true }) || a.id - b.id); };
   const atasanOf = (pk) => { const a = pk.atasan_id && (EP.state.pk || []).find((p) => p.id === pk.atasan_id); return a ? who(a, 'p1') : who(pk, 'p2'); };
 
   // Isi lampiran sebuah PK untuk tahun y
@@ -36,11 +38,13 @@
       subs = subsOf(pk, y);
       if (pk.lampiran === 'kegiatan') {
         const kegs = [], progs = [];
-        subs.forEach((s) => { const k = s.parent, p = k && k.parent; if (k && !kegs.includes(k)) kegs.push(k); if (p && !progs.includes(p)) progs.push(p); });
+        const dN = directOf(pk, y, ['program', 'kegiatan']); // penetapan langsung Eselon III
+        dN.forEach((n) => { if (n.level === 'program' && !progs.includes(n)) progs.push(n); if (n.level === 'kegiatan') { if (!kegs.includes(n)) kegs.push(n); if (n.parent && n.parent.level === 'program' && !progs.includes(n.parent) && !dN.some((x) => x === n.parent)) progs.push(n.parent); } });
+        if (!dN.length) subs.forEach((s) => { const k = s.parent, p = k && k.parent; if (k && !kegs.includes(k)) kegs.push(k); if (p && !progs.includes(p)) progs.push(p); });
         const byK = (a, b) => String(a.kode || '').localeCompare(String(b.kode || ''), 'id', { numeric: true });
         progs.sort(byK); kegs.sort(byK);
         sas = progs.map((p) => ({ text: p.kinerja, inds: indRows(p) }));
-        list = kegs.map((k) => ({ name: nameOf(k), amount: subs.filter((s) => s.parent === k).reduce((a, s) => a + EP.dpaAmt(s, ya), 0) })).filter((r) => r.amount > 0 || noDpa);
+        list = kegs.map((k) => ({ name: nameOf(k), amount: EP.dpaAmt(k, ya) })).filter((r) => r.amount > 0 || noDpa);
       } else {
         sas = subs.map((s) => ({ text: s.kinerja || nameOf(s), inds: indRows(s) }));
         list = subs.map((s) => ({ name: nameOf(s), amount: EP.dpaAmt(s, ya) })).filter((r) => r.amount > 0 || noDpa);
@@ -193,7 +197,8 @@
       const opts = (sel0, manual) => { const act = (EP.state.pegawai || []).filter((g) => g.aktif !== false || g.id === sel0); return `<option value="">— pilih pegawai —</option>` + act.map((g) => `<option value="${g.id}"${g.id === sel0 ? ' selected' : ''} data-s="${esc(g.nama)}" data-f="${esc(g.nama + ' — ' + g.jabatan)}">${esc(g.nama)}</option>`).join('') + (manual ? `<option value="__m"${manual === 'sel' ? ' selected' : ''}>Di luar daftar pegawai (isi manual, mis. Bupati)…</option>` : ''); };
       const cand = list.filter((p) => !pk || (p.id !== pk.id && !descIds(pk).has(p.id)));
       const p2man = !cur.p2_pegawai_id && cur.p2_nama ? 'sel' : 'opt';
-      const subs = EP.flat((n) => n.level === 'subkegiatan');
+      const LV = (l) => (l === 'kegiatan' ? ['program', 'kegiatan'] : ['subkegiatan']);
+      const candsAll = () => EP.flat((n) => LV($('#k-lp') ? $('#k-lp').value : cur.lampiran).includes(n.level));
       EP.modal({
         title: isNew ? 'Tambah PK' : 'Edit PK', size: 'lg',
         body: `<div class="grid2"><div class="field"><label>Pihak Pertama</label><select class="input" id="k-p1">${opts(cur.p1_pegawai_id)}</select></div>
@@ -202,7 +207,7 @@
             <div class="field"><label>Tanggal pada tanda tangan</label><input class="input" id="k-tg" value="${esc(cur.tanggal || '')}"></div></div>
           <div id="k-p2"><div class="field"><label>Pihak Kedua (di luar daftar PK)</label><select class="input" id="k-q2">${opts(cur.p2_pegawai_id, p2man)}</select></div>
             <div class="grid2" id="k-p2m">${inp('k-2n', 'Nama', cur.p2_nama, 'mis. KASMARNI, S.Sos., M.Si')}${inp('k-2j', 'Jabatan', cur.p2_jabatan, 'mis. Bupati Bengkalis')}${inp('k-2p', 'Pangkat/Gol (opsional)', cur.p2_pangkat)}${inp('k-2i', 'NIP (opsional)', cur.p2_nip)}</div></div>
-          <div id="k-subs"><div class="sec-title" style="margin-top:8px">Sub Kegiatan yang menjadi Tanggung Jawab:</div>
+          <div id="k-subs"><div class="sec-title" style="margin-top:8px" id="k-subt">Sub Kegiatan yang menjadi Tanggung Jawab:</div>
             <div id="k-sl"></div>
             <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><select class="input" id="k-sa" style="flex:1"></select><button type="button" class="btn sm primary" id="k-sb">${EP.icon('plus')} Tambah</button></div></div>
           <div id="k-acc"></div><div class="err" id="k-e" style="margin-top:10px"></div>`,
@@ -224,15 +229,17 @@
           sel.forEach((id) => { const n0 = EP.model.byId.get(id); const v = String((n0 && n0.pj) || ''); pjMap.set(id, v); pjOrig.set(id, v); });
           const pjFirst = (v) => String(v || '').split(/\r?\n/)[0].trim();
           const drawSubs = () => {
+            const lvOk = LV($('#k-lp').value); for (let i = sel.length - 1; i >= 0; i--) { const n9 = EP.model.byId.get(sel[i]); if (!n9 || !lvOk.includes(n9.level)) sel.splice(i, 1); }
+            $('#k-subt').textContent = lvOk.length > 1 ? 'Program dan Kegiatan yang menjadi Tanggung Jawab:' : 'Sub Kegiatan yang menjadi Tanggung Jawab:';
             $('#k-sl').innerHTML = sel.length ? sel.map((id, k) => { const s2 = EP.model.byId.get(id); return s2 ? `<div style="display:flex;align-items:center;gap:8px;padding:2px 0;border-bottom:1px solid var(--line-2)"><span class="muted" style="width:22px;text-align:right;font-size:12.5px">${k + 1}.</span><span style="flex:1;font-size:13px;line-height:1.3">${esc(nameOf(s2))}</span><select class="input" data-pj="${id}" style="flex:0 0 240px;height:28px;padding:0 6px" title="Penanggung jawab sub kegiatan"><option value="">— penanggung jawab —</option>${(pjFirst(pjMap.get(id)) && !jabAll.includes(pjFirst(pjMap.get(id))) ? [pjFirst(pjMap.get(id))] : []).concat(jabAll).map((j) => `<option value="${esc(j)}"${j === pjFirst(pjMap.get(id)) ? ' selected' : ''}>${esc(j)}</option>`).join('')}</select><button type="button" class="icon-btn danger" style="width:26px;height:26px" data-sr="${id}" title="Hapus dari PK ini">${EP.icon('trash')}</button></div>` : ''; }).join('') : '<p class="muted" style="font-size:13px;margin:0 0 6px">Belum ada sub kegiatan.</p>';
-            const left = subs.filter((s2) => !sel.includes(s2.id));
+            const left = candsAll().filter((s2) => !sel.includes(s2.id));
             const groups = new Map(); left.forEach((s2) => { const k = s2.parent; const key = k ? k.id : 0; if (!groups.has(key)) groups.set(key, { k, items: [] }); groups.get(key).items.push(s2); });
-            $('#k-sa').innerHTML = '<option value="">— pilih sub kegiatan —</option>' + [...groups.values()].map((g) => `<optgroup label="${esc(((g.k && g.k.kode) || '') + ' ' + (g.k ? nameOf(g.k) : ''))}">${g.items.map((s2) => `<option value="${s2.id}">${esc(nameOf(s2))}${owner.has(s2.id) ? ' · saat ini: ' + esc(owner.get(s2.id)) : ''}</option>`).join('')}</optgroup>`).join('');
+            $('#k-sa').innerHTML = '<option value="">— pilih ' + (lvOk.length > 1 ? 'program / kegiatan' : 'sub kegiatan') + ' —</option>' + [...groups.values()].map((g) => `<optgroup label="${esc(((g.k && g.k.kode) || '') + ' ' + (g.k ? nameOf(g.k) : ''))}">${g.items.map((s2) => `<option value="${s2.id}">${esc(nameOf(s2))}${owner.has(s2.id) ? ' · saat ini: ' + esc(owner.get(s2.id)) : ''}</option>`).join('')}</optgroup>`).join('');
           };
           // akumulasi anggaran bawahan langsung (dari DPA) pada entri atasan langsung
           const acc = () => {
             const kids = pk ? (EP.state.pk || []).filter((p) => p.atasan_id === pk.id && String(p.tahun) === String(y)) : []; if (!kids.length) return '';
-            const yk2 = y + EP.per(), amt = (arr) => arr.reduce((a, n) => a + EP.dpaAmt(n, yk2), 0), own = amt(sel.map((id) => EP.model.byId.get(id)).filter(Boolean));
+            const yk2 = y + EP.per(), amt = (arr) => arr.reduce((a, n) => a + EP.dpaAmt(n, yk2), 0), own = amt(sel.map((id) => EP.model.byId.get(id)).filter((n9) => n9 && (n9.level === 'subkegiatan' || n9.level === 'kegiatan')));
             const rowsK = kids.map((p) => { const ss = subsOf(p, y); return { j: who(p, 'p1').jabatan || who(p, 'p1').nama || 'PK #' + p.id, n: ss.length, a: amt(ss) }; });
             const tot = own + rowsK.reduce((a, r) => a + r.a, 0);
             return `<div class="sec-title" style="margin-top:10px">Akumulasi anggaran bawahan langsung (dari DPA ${esc(y)}):</div><table class="tbl" style="width:100%;font-size:12.5px"><tbody><tr><td>Sub kegiatan langsung PK ini (${sel.length})</td><td style="text-align:right">${rpn(own)}</td></tr>${rowsK.map((r) => `<tr><td>${esc(r.j)} (${r.n} sub kegiatan)</td><td style="text-align:right">${rpn(r.a)}</td></tr>`).join('')}<tr><td><b>Total akumulasi</b></td><td style="text-align:right"><b>${rpn(tot)}</b></td></tr></tbody></table>${EP.dpaHas(yk2) ? '' : '<div class="muted" style="font-size:12px">DPA belum ada, sehingga nilainya Rp 0.</div>'}`;
@@ -242,7 +249,7 @@
           $('#k-sb').onclick = () => { const v = +$('#k-sa').value; if (!v) return; sel.push(v); if (!pjOrig.has(v)) { const n1 = EP.model.byId.get(v); const pv = String((n1 && n1.pj) || ''); pjMap.set(v, pv); pjOrig.set(v, pv); } drawSubs(); drawAcc(); };
           $('#k-sl').addEventListener('change', (e) => { const el = e.target.closest('[data-pj]'); if (!el) return; const id = +el.dataset.pj; const rest = String(pjOrig.get(id) || '').split(/\r?\n/).slice(1).map((x) => x.trim()).filter(Boolean); pjMap.set(id, [el.value].concat(rest).filter(Boolean).join('\n')); });
           $('#k-sl').addEventListener('click', (e) => { const b = e.target.closest('[data-sr]'); if (!b) return; sel.splice(sel.indexOf(+b.dataset.sr), 1); drawSubs(); drawAcc(); });
-          $('#k-at').onchange = sync; $('#k-lp').onchange = sync; $('#k-q2').onchange = sync; sync();
+          $('#k-at').onchange = sync; $('#k-lp').onchange = () => { sync(); drawSubs(); drawAcc(); }; $('#k-q2').onchange = sync; sync();
           // daftar pilihan menampilkan nama — jabatan; kolom yang terpilih hanya menampilkan nama
           ['#k-p1', '#k-at', '#k-q2'].forEach((sl) => {
             const el = $(sl); if (!el) return;
@@ -265,7 +272,7 @@
                 : man ? { p2_pegawai_id: null, p2_nama: $('#k-2n').value.trim(), p2_nip: $('#k-2i').value.trim() || null, p2_pangkat: $('#k-2p').value.trim() || null, p2_jabatan: $('#k-2j').value.trim() }
                 : { p2_pegawai_id: null, p2_nama: null, p2_nip: null, p2_pangkat: null, p2_jabatan: null };
               const r = await EP.api('pk_save', Object.assign({ id: pk && pk.id, tahun: y, urutan: cur.urutan || list.length + 1, lampiran: $('#k-lp').value, unit: cur.unit || null, p1_pegawai_id: g1.id, p1_nama: g1.nama, p1_nip: g1.nip, p1_pangkat: EP.pegPangkat(g1), p1_jabatan: g1.jabatan, atasan_id: $('#k-at').value || null, sasaran_label: cur.sasaran_label || null, tanggal: $('#k-tg').value, tampil_anggaran: $('#k-ta').checked }, p2));
-              await EP.api('pk_subs_set', { pk_id: r.id, tahun: y, node_ids: $('#k-lp').value === 'program' ? [] : sel.slice() });
+              await EP.api('pk_subs_set', { pk_id: r.id, tahun: y, node_ids: $('#k-lp').value === 'program' ? [] : sel.filter((i9) => { const n9 = EP.model.byId.get(i9); return n9 && LV($('#k-lp').value).includes(n9.level); }) });
               if ($('#k-lp').value !== 'program') for (const id of sel) { if ((pjMap.get(id) || '') !== (pjOrig.get(id) || '')) await EP.api('node_pj_set', { id, pj: pjMap.get(id) || '' }); }
               m.close(); EP.toast('PK tersimpan'); await EP.refresh();
             } catch (err) { $('#k-e').textContent = err.message; b.disabled = false; }
