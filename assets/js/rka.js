@@ -3,10 +3,13 @@
 (function () {
   'use strict';
   const EP = window.EP, esc = EP.esc;
+  const SH = { pt: null };
+  const make = (C) => {
+  const LB = C.label;
   const q = async (p) => { const { data, error } = await p; if (error) throw new Error(error.message); return data; };
   const D = { y: null, subs: [], reks: [], items: [], akun: [], ok: false, err: '' };
   const V = { q: '', open: new Set(), sub: null, sel: null, per: null };
-  (EP.navReset = EP.navReset || {}).rka = () => { V.sel = null; V.q = ''; };
+  (EP.navReset = EP.navReset || {})[C.route] = () => { V.sel = null; V.q = ''; };
   const f2 = (v) => (+v || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const pc = (r, p) => (p ? ((r / p) * 100).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0,00');
   const byK = (a, b) => String(a.kode || '').localeCompare(String(b.kode || ''), 'id', { numeric: true }) || (a.urutan || 0) - (b.urutan || 0) || a.id - b.id;
@@ -21,18 +24,18 @@
     D.y = key; D.err = '';
     const [t, ...vr] = String(key).split('|');
     try {
-      D.subs = await pageAll(() => EP.sb.from('ep_rka_sub').select('*').eq('tahun', +t).eq('versi', vr.join('|')).order('id'));
+      D.subs = await pageAll(() => EP.sb.from(C.sub).select('*').eq('tahun', +t).eq('versi', vr.join('|')).order('id'));
       const ids = D.subs.map((s) => s.id);
-      D.reks = ids.length ? await pageAll(() => EP.sb.from('ep_rka_rek').select('*').in('sub_id', ids).order('id')) : [];
+      D.reks = ids.length ? await pageAll(() => EP.sb.from(C.rek).select('*').in('sub_id', ids).order('id')) : [];
       const rids = D.reks.map((r) => r.id); D.items = [];
-      for (let i = 0; i < rids.length; i += 150) D.items.push(...await pageAll(() => EP.sb.from('ep_rka_item').select('*').in('rek_id', rids.slice(i, i + 150)).order('id')));
+      for (let i = 0; i < rids.length; i += 150) D.items.push(...await pageAll(() => EP.sb.from(C.item).select('*').in('rek_id', rids.slice(i, i + 150)).order('id')));
       D.akun = await pageAll(() => EP.sb.from('ep_rka_akun').select('*').order('kode'));
       D.ok = true;
     } catch (e) { D.ok = false; D.err = e.message; }
   }
 
   /* ---------- tahun & versi RKA ---------- */
-  const perCustom = () => { try { const a = JSON.parse((EP.state.settings || {}).rka_periode || '[]'); return Array.isArray(a) ? a.map((p) => ({ t: String(p.t), v: String(p.v || '') })) : []; } catch (_) { return []; } };
+  const perCustom = () => { try { const a = JSON.parse((EP.state.settings || {})[C.key] || '[]'); return Array.isArray(a) ? a.map((p) => ({ t: String(p.t), v: String(p.v || '') })) : []; } catch (_) { return []; } };
   const perList = () => {
     const seen = new Set(), out = [];
     EP.years().map((t) => ({ t, v: '' })).concat(perCustom()).forEach((p) => { const k = p.t + '|' + p.v; if (!seen.has(k)) { seen.add(k); out.push(p); } });
@@ -40,53 +43,53 @@
   };
   const perLbl = (p) => p.t + (p.v ? ' ' + p.v : '');
   const curPer = () => { const L = perList(), p = V.per || { t: String(EP.state.year), v: '' }; return L.find((x) => x.t === p.t && x.v === p.v) || L.find((x) => x.t === String(EP.state.year)) || L[0]; };
-  const ADD_TITLE = 'Tambah tahun / versi RKA (mis. 2027 Pergeseran I)';
-  let perAddTitle = null;
+  const ADD_TITLE = 'Tambah tahun / versi ' + LB + ' (mis. 2027 Pergeseran I)';
   // pilihan tahun di kanan atas: pada menu RKA berisi tahun & versi RKA, tombol + menambah tahun/versi
   document.addEventListener('change', (e) => {
-    if (EP.state.route !== 'rka' || !e.target || e.target.id !== 'year-sel') return;
+    if (EP.state.route !== C.route || !e.target || e.target.id !== 'year-sel') return;
     e.stopImmediatePropagation();
     const [t, ...vr] = e.target.value.split('|'); V.per = { t, v: vr.join('|') }; V.sub = null; V.sel = null;
     if (EP.years().includes(t)) EP.state.year = t;
     EP.route();
   }, true);
   document.addEventListener('click', (e) => {
-    if (EP.state.route !== 'rka' || !e.target.closest || !e.target.closest('#per-add')) return;
+    if (EP.state.route !== C.route || !e.target.closest || !e.target.closest('#per-add')) return;
     e.stopImmediatePropagation(); e.preventDefault(); verDialog();
   }, true);
-  window.addEventListener('hashchange', () => { const b = document.getElementById('per-add'); if (b && perAddTitle != null && !/rka/.test(location.hash)) b.title = perAddTitle; });
-  async function copyPer(src, dst) {
-    const subs = await pageAll(() => EP.sb.from('ep_rka_sub').select('*').eq('tahun', +src.t).eq('versi', src.v).order('id'));
+  window.addEventListener('hashchange', () => { const b = document.getElementById('per-add'); if (b && SH.pt != null && !new RegExp(C.route).test(location.hash)) b.title = SH.pt; });
+  async function copyPer(src, dst, from) {
+    const F = from || C;
+    const subs = await pageAll(() => EP.sb.from(F.sub).select('*').eq('tahun', +src.t).eq('versi', src.v).order('id'));
     for (const s of subs) {
       const { id, updated_at, ...row } = s;
-      const ns = await q(EP.sb.from('ep_rka_sub').insert(Object.assign(row, { tahun: +dst.t, versi: dst.v })).select('id').single());
-      const reks = await q(EP.sb.from('ep_rka_rek').select('*').eq('sub_id', id).order('id'));
+      const ns = await q(EP.sb.from(C.sub).insert(Object.assign(row, { tahun: +dst.t, versi: dst.v })).select('id').single());
+      const reks = await q(EP.sb.from(F.rek).select('*').eq('sub_id', id).order('id'));
       for (const r of reks) {
         const { id: rid, ...rr } = r;
-        const nr = await q(EP.sb.from('ep_rka_rek').insert(Object.assign(rr, { sub_id: ns.id })).select('id').single());
-        const its = await q(EP.sb.from('ep_rka_item').select('*').eq('rek_id', rid).order('id'));
-        if (its.length) await q(EP.sb.from('ep_rka_item').insert(its.map(({ id: iid, ...it }) => Object.assign(it, { rek_id: nr.id }))));
+        const nr = await q(EP.sb.from(C.rek).insert(Object.assign(rr, { sub_id: ns.id })).select('id').single());
+        const its = await q(EP.sb.from(F.item).select('*').eq('rek_id', rid).order('id'));
+        if (its.length) await q(EP.sb.from(C.item).insert(its.map(({ id: iid, ...it }) => Object.assign(it, { rek_id: nr.id }))));
       }
     }
     return subs.length;
   }
   function verDialog() {
-    if (!EP.can('admin')) return EP.toast('Hanya admin yang dapat menambah tahun/versi RKA.', true);
+    if (!EP.can('admin')) return EP.toast('Hanya admin yang dapat menambah tahun/versi ' + LB + '.', true);
     const cur = curPer();
     const draw = (m) => {
       const C = perCustom();
       m.el.querySelector('#vp-list').innerHTML = C.length ? C.map((p, i) => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><b style="flex:1;color:#0E7A4F">${esc(perLbl(p))}</b><button class="icon-btn danger" data-rm="${i}" title="Hapus tahun/versi ini beserta datanya">${EP.icon('trash')}</button></div>`).join('') : '<p class="muted" style="margin:0">Belum ada tahun/versi tambahan.</p>';
       m.el.querySelector('#vp-src').innerHTML = '<option value="">— kosong (tanpa salin) —</option>' + perList().map((p) => `<option value="${esc(p.t + '|' + p.v)}"${p.t === cur.t && p.v === cur.v ? ' selected' : ''}>${esc(perLbl(p))}</option>`).join('');
     };
-    const saveList = async (list) => { const v = JSON.stringify(list); const { error } = await EP.sb.from('ep_settings').upsert([{ k: 'rka_periode', v }]); if (error) throw new Error(error.message); EP.state.settings.rka_periode = v; };
+    const saveList = async (list) => { const v = JSON.stringify(list); const { error } = await EP.sb.from('ep_settings').upsert([{ k: C.key, v }]); if (error) throw new Error(error.message); EP.state.settings[C.key] = v; };
     EP.modal({
-      title: 'Tahun & Versi RKA',
-      body: `<p class="muted" style="margin-top:0;font-size:13px;line-height:1.55">Tambahkan tahun anggaran dan keterangan versi, mis. <b>Pergeseran I</b>, <b>Pergeseran II</b>, <b>Perubahan</b> (bebas diketik). Kosongkan keterangan untuk RKA murni tahun tersebut.</p>
+      title: 'Tahun & Versi ' + LB,
+      body: `<p class="muted" style="margin-top:0;font-size:13px;line-height:1.55">Tambahkan tahun anggaran dan keterangan versi, mis. <b>Pergeseran I</b>, <b>Pergeseran II</b>, <b>Perubahan</b> (bebas diketik). Kosongkan keterangan untuk ${LB} murni tahun tersebut.</p>
         <div id="vp-list" style="margin-bottom:12px"></div>
         <div style="display:grid;grid-template-columns:110px 1fr;gap:10px">
           <div class="field" style="margin:0"><label>Tahun</label><input class="input" id="vp-t" inputmode="numeric" value="${esc(cur.t)}"></div>
           <div class="field" style="margin:0"><label>Keterangan setelah tahun</label><input class="input" id="vp-v" list="vp-dl" placeholder="mis. Pergeseran I"><datalist id="vp-dl">${['Pergeseran I', 'Pergeseran II', 'Pergeseran III', 'Perubahan'].map((x) => `<option value="${x}">`).join('')}</datalist></div>
-          <div class="field" style="margin:0;grid-column:1/-1"><label>Salin data RKA dari</label><select class="input" id="vp-src"></select></div></div>
+          <div class="field" style="margin:0;grid-column:1/-1"><label>Salin data ${LB} dari</label><select class="input" id="vp-src"></select></div></div>
         <div class="err" id="vp-e" style="margin-top:8px"></div>`,
       foot: `<button class="btn" data-close>Tutup</button><button class="btn primary" id="vp-ok">${EP.icon('plus')} Tambah</button>`,
       onMount: (m) => {
@@ -100,7 +103,7 @@
           b.disabled = true;
           try {
             if (src) {
-              const ex = await q(EP.sb.from('ep_rka_sub').select('id').eq('tahun', +t).eq('versi', v).limit(1));
+              const ex = await q(EP.sb.from(C.sub).select('id').eq('tahun', +t).eq('versi', v).limit(1));
               if (ex.length) throw new Error('Data untuk tahun/versi tujuan sudah ada.');
               b.textContent = 'Menyalin…';
               const [st, ...sv] = src.split('|'); const n = await copyPer({ t: st, v: sv.join('|') }, { t, v });
@@ -113,9 +116,9 @@
         m.el.querySelector('#vp-list').addEventListener('click', async (e) => {
           const bt = e.target.closest('[data-rm]'); if (!bt) return;
           const C = perCustom(), p = C[+bt.dataset.rm];
-          if (!confirm(`Hapus ${perLbl(p)} beserta seluruh data RKA-nya? Tindakan ini tidak dapat dibatalkan.`)) return;
+          if (!confirm(`Hapus ${perLbl(p)} beserta seluruh data ${LB}-nya? Tindakan ini tidak dapat dibatalkan.`)) return;
           try {
-            if (p.v || !EP.years().includes(p.t)) await q(EP.sb.from('ep_rka_sub').delete().eq('tahun', +p.t).eq('versi', p.v));
+            if (p.v || !EP.years().includes(p.t)) await q(EP.sb.from(C.sub).delete().eq('tahun', +p.t).eq('versi', p.v));
             await saveList(C.filter((_, i) => i !== +bt.dataset.rm));
             if (V.per && V.per.t === p.t && V.per.v === p.v) V.per = null;
             draw(m); EP.route();
@@ -292,9 +295,9 @@
   };
   const sumTot = (items) => { const t = new Map(); items.forEach((i) => t.set(i.rek_id, (t.get(i.rek_id) || 0) + (+i.total || 0))); return t; };
   async function fetchSnap(p) {
-    const subs = await pageAll(() => EP.sb.from('ep_rka_sub').select('*').eq('tahun', +p.t).eq('versi', p.v).order('id'));
-    const ids = subs.map((s) => s.id), reks = ids.length ? await pageAll(() => EP.sb.from('ep_rka_rek').select('*').in('sub_id', ids).order('id')) : [], rids = reks.map((r) => r.id), items = [];
-    for (let i = 0; i < rids.length; i += 150) items.push(...await pageAll(() => EP.sb.from('ep_rka_item').select('rek_id,total').in('rek_id', rids.slice(i, i + 150)).order('id')));
+    const subs = await pageAll(() => EP.sb.from(C.sub).select('*').eq('tahun', +p.t).eq('versi', p.v).order('id'));
+    const ids = subs.map((s) => s.id), reks = ids.length ? await pageAll(() => EP.sb.from(C.rek).select('*').in('sub_id', ids).order('id')) : [], rids = reks.map((r) => r.id), items = [];
+    for (let i = 0; i < rids.length; i += 150) items.push(...await pageAll(() => EP.sb.from(C.item).select('rek_id,total').in('rek_id', rids.slice(i, i + 150)).order('id')));
     return mkSnap(subs, reks, sumTot(items));
   }
   // klasifikasi Resume berdasarkan kode/nama rekening (perkiraan; periksa terhadap resume resmi)
@@ -312,7 +315,7 @@
     table{border-collapse:collapse;width:100%}.hd td{border:1px solid #000;padding:5px;font-size:10px;text-align:center}.inf td{padding:2px 3px;vertical-align:top;font-size:9px}h5{text-align:center;font-size:10px;margin:8px 0 6px}
     .bd th,.bd td{border:1px solid #000;padding:3px 4px;vertical-align:top}.bd th{text-align:center;font-weight:700;vertical-align:middle;background:#fff}.bd tr.no td{text-align:center;font-size:8px}
     .r{text-align:right;white-space:nowrap}.c{text-align:center}.bd tr.b td{font-weight:700}.bd tr{page-break-inside:avoid}.ttd{margin:18px 0 0 62%;text-align:left;line-height:1.15;page-break-inside:avoid}`;
-  const rkHead = (y, ver, formulir) => { const st = EP.state.settings || {}; return `<table class="hd"><tr><td><b>RENCANA KERJA DAN ANGGARAN<br>SATUAN KERJA PERANGKAT DAERAH</b><br>${esc(st.nama_pemda || 'Pemerintah Kabupaten Bengkalis')} Tahun Anggaran ${isPer(ver) ? 'Perubahan ' : ''}${esc(y)}</td><td style="width:22%"><b>Formulir<br>${formulir}</b></td></tr></table>
+  const rkHead = (y, ver, formulir) => { const st = EP.state.settings || {}; return `<table class="hd"><tr><td><b>${C.main ? 'RENCANA KERJA DAN ANGGARAN' : 'DOKUMEN PELAKSANAAN ANGGARAN'}<br>SATUAN KERJA PERANGKAT DAERAH</b><br>${esc(st.nama_pemda || 'Pemerintah Kabupaten Bengkalis')} Tahun Anggaran ${isPer(ver) ? 'Perubahan ' : ''}${esc(y)}</td><td style="width:22%"><b>Formulir<br>${formulir}</b></td></tr></table>
       <table class="inf"><tr><td style="width:10%">Organisasi</td><td style="width:2%">:</td><td>${esc(ORG.org)}</td></tr></table>`; };
   const rkTtd = (y) => { const st = EP.state.settings || {}; return `<div class="ttd">Bengkalis, ............................ ${esc(y)}<br>KEPALA ${esc(String(st.nama_instansi || 'Dinas Lingkungan Hidup').toUpperCase())}<br>${esc(String(st.nama_pemda || 'Kabupaten Bengkalis').replace(/^Pemerintah\s+/i, '').toUpperCase())}<br><br><br><br><b><u>${esc(st.kepala_nama || '')}</u></b><br>${st.kepala_nip ? 'NIP. ' + esc(st.kepala_nip) : ''}</div>`; };
   const dif = (a, b) => f2((a || 0) - (b || 0));
@@ -320,20 +323,20 @@
     const two = !!B, lblA = two ? 'Pagu APBDP<br>Perubahan<br>Tahun ' + y : 'Pagu Anggaran<br>Tahun ' + y, lblB = 'Pagu APBD<br>Pergeseran<br>Tahun ' + y;
     const keys = [...new Set([...(B ? B.keys() : []), ...A.keys()])].sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
     const va = (k) => (A.get(k) ? A.get(k).pagu : 0), vb = (k) => (B && B.get(k) ? B.get(k).pagu : 0), sx = (k) => (A.get(k) || B.get(k)).s;
-    let body = '', cols = 0, land = true, title = 'REKAPITULASI ANGGARAN BELANJA BERDASARKAN PROGRAM DAN KEGIATAN', frm = 'Rekap RKA SKPD';
+    let body = '', cols = 0, land = true, title = 'REKAPITULASI ANGGARAN BELANJA BERDASARKAN PROGRAM DAN KEGIATAN', frm = 'Rekap ' + LB + ' SKPD';
     const nums = (a, b) => (two ? `<td class="r">${f2(b)}</td>` : '') + `<td class="r">${f2(a)}</td>` + (two ? `<td class="r">${dif(a, b)}</td>` : '');
     if (fmt === 'resume') {
-      land = false; title = 'REKAPITULASI RKA-SKPD ' + (isPer(ver) ? 'APBD PERUBAHAN ' : 'APBD ') + 'TAHUN ANGGARAN ' + y; cols = two ? 6 : 4;
+      land = false; title = 'REKAPITULASI ' + LB + '-SKPD ' + (isPer(ver) ? 'APBD PERUBAHAN ' : 'APBD ') + 'TAHUN ANGGARAN ' + y; cols = two ? 6 : 4;
       const ca = new Map(RES.map(([k]) => [k, 0])), cb = new Map(ca);
       keys.forEach((k) => { [[A, ca], [B, cb]].forEach(([S, C]) => { const e = S && S.get(k); if (e) e.reks.forEach((r) => { const c = resKey(e.s, r); C.set(c, C.get(c) + r.pagu); }); }); });
       const ta = keys.reduce((a, k) => a + va(k), 0), tb = keys.reduce((a, k) => a + vb(k), 0);
       body = `<tr class="b"><td class="c">1</td><td colspan="2">PAGU KESELURUHAN</td>${nums(ta, tb)}${two ? '<td></td>' : ''}</tr><tr><td></td><td colspan="${two ? 6 : 4}"> Terdiri dari :</td></tr>` +
         RES.map(([k, n], i) => { const a = ca.get(k), b = cb.get(k); return `<tr><td></td><td class="c" style="width:4%">${'abcdefg'[i]})</td><td>${n}</td>${nums(a, b)}${two ? `<td class="c">${a === b ? '' : a > b ? '( + )' : '( - )'}</td>` : ''}</tr>`; }).join('');
       body = `<table class="bd"><thead><tr><th rowspan="2" style="width:5%">NO.</th><th rowspan="2" colspan="2">URAIAN</th>${two ? `<th>PAGU APBD</th>` : ''}<th>${two ? 'PAGU APBD-P' : 'PAGU'}</th>${two ? '<th rowspan="2">Bertambah /<br>Berkurang</th><th rowspan="2" style="width:7%">KET.</th>' : ''}</tr><tr>${two ? `<th>TAHUN ${y}</th>` : ''}<th>TAHUN ${y}</th></tr></thead><tbody>${body}</tbody></table>`;
-      return `<!doctype html><html><head><meta charset="utf-8"><title>Resume RKA</title><style>${rkCss(false)}</style></head><body><section class="pg">${rkHead(y, ver, 'Rekap RKA SKPD')}<h5>${title}</h5>${body}${rkTtd(y)}</section></body></html>`;
+      return `<!doctype html><html><head><meta charset="utf-8"><title>Resume ${LB}</title><style>${rkCss(false)}</style></head><body><section class="pg">${rkHead(y, ver, 'Rekap ' + LB + ' SKPD')}<h5>${title}</h5>${body}${rkTtd(y)}</section></body></html>`;
     }
     if (fmt === 'rek') {
-      land = false; title = 'REKAPITULASI ANGGARAN BELANJA BERDASARKAN PROGRAM DAN KEGIATAN'; frm = 'REKAP RKA-SKPD';
+      land = false; title = 'REKAPITULASI ANGGARAN BELANJA BERDASARKAN PROGRAM DAN KEGIATAN'; frm = 'REKAP ' + LB + '-SKPD';
       let ta = 0, tb = 0;
       keys.forEach((k) => {
         const a = A.get(k), b = B && B.get(k), s = (a || b).s; ta += va(k); tb += vb(k);
@@ -344,7 +347,7 @@
         body += '<tr><td colspan="' + (two ? 5 : 3) + '" style="border:0;height:5px"></td></tr>';
       });
       body += `<tr class="b"><td colspan="2" class="c">JUMLAH KESELURUHAN</td>${nums(ta, tb)}</tr>`;
-      return `<!doctype html><html><head><meta charset="utf-8"><title>Rekap Rekening RKA</title><style>${rkCss(false)}</style></head><body><section class="pg">${rkHead(y, ver, frm)}<h5>${title}</h5>
+      return `<!doctype html><html><head><meta charset="utf-8"><title>Rekap Rekening ${LB}</title><style>${rkCss(false)}</style></head><body><section class="pg">${rkHead(y, ver, frm)}<h5>${title}</h5>
         <table class="bd"><thead><tr><th style="width:20%">Kode Rekening<br>Sub Kegiatan/<br>Sub Rincian Belanja</th><th>Uraian</th>${two ? '<th style="width:15%">Sebelum<br>Perubahan<br>(Rp)</th>' : ''}<th style="width:15%">${two ? 'Sesudah<br>Perubahan<br>(Rp)' : 'Pagu<br>(Rp)'}</th>${two ? '<th style="width:14%">Bertambah /<br>(Berkurang)<br>(Rp)</th>' : ''}</tr>
         <tr class="no"><td>1</td><td>2</td>${two ? '<td>3</td><td>4</td><td>5</td>' : '<td>3</td>'}</tr></thead><tbody>${body}</tbody></table>${rkTtd(y)}</section></body></html>`;
     }
@@ -364,11 +367,11 @@
         g.subs.forEach((k) => { const s = sx(k), m = s.meta || {}, sg = k.split('.'); body += rw([sg[0], sg[1], sg[2], sg[3] + '.' + sg[4], sg[5]], esc(s.nama || ''), esc(m.Keluaran || ''), esc(m['Keluaran Target'] || ''), va(k), vb(k)); });
       });
     });
-    return `<!doctype html><html><head><meta charset="utf-8"><title>Rekap RKA</title><style>${rkCss(true)}</style></head><body><section class="pg">${rkHead(y, ver, 'Rekap RKA SKPD')}<h5>${title}</h5>
+    return `<!doctype html><html><head><meta charset="utf-8"><title>Rekap ${LB}</title><style>${rkCss(true)}</style></head><body><section class="pg">${rkHead(y, ver, 'Rekap ' + LB + ' SKPD')}<h5>${title}</h5>
       <table class="bd"><thead><tr><th colspan="5" rowspan="2" style="width:11%">Kode</th><th rowspan="2">Uraian</th><th rowspan="2" style="width:17%">Indikator<br>Kinerja</th><th rowspan="2" style="width:8%">Target<br>Kinerja</th><th colspan="${nc}">Pagu Anggaran</th><th rowspan="2" style="width:8%">Keterangan</th></tr>
       <tr>${two ? `<th style="width:11%">${lblB}</th>` : ''}<th style="width:11%">${lblA}</th>${two ? '<th style="width:10%">Bertambah /<br>Berkurang</th>' : ''}</tr></thead><tbody>${body}</tbody></table>${rkTtd(y)}</section></body></html>`;
   }
-  EP.rekapDoc = rekapDoc; EP.rekapSnap = mkSnap;
+  if (C.main) { EP.rekapDoc = rekapDoc; EP.rekapSnap = mkSnap; }
   function openRekap(per) {
     const L = perList(), K = (p) => p.t + '|' + p.v, isP = (v) => isPer(v), base = L.find((p) => p.t === per.t && !p.v), pv = L.find((p) => p.t === per.t && isP(p.v));
     const st = { f: 'prog', a: K(isP(per.v) ? per : pv || per), b: isP(per.v) ? (base ? K(base) : '') : pv ? K(per) : '' }, cache = new Map();
@@ -379,10 +382,10 @@
     const ctl = `<label>Format <select id="rp-f">${Object.entries(FM).map(([k, n]) => `<option value="${k}"${k === st.f ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
       <label>Sesudah <select id="rp-a">${opt(st.a)}</select></label><label>Sebelum <select id="rp-b">${opt(st.b, true)}</select></label>`;
     const build2 = async () => { const [A, B] = await Promise.all([snapOf(st.a), snapOf(st.b)]); const [t, ...vr] = st.a.split('|'); return rekapDoc(st.f, A, B, t, vr.join('|')); };
-    const nm = () => `${FM[st.f]} RKA ${st.a.replace('|', ' ').trim()}`;
+    const nm = () => `${FM[st.f]} ${LB} ${st.a.replace('|', ' ').trim()}`;
     let ref = null;
     EP.docViewer({
-      title: 'Rekap RKA', sub: 'Memuat…', controls: ctl, render: () => '<html><body style="font:13px Arial;padding:24px">Memuat…</body></html>', fileName: () => nm(),
+      title: 'Rekap ' + LB, sub: 'Memuat…', controls: ctl, render: () => '<html><body style="font:13px Arial;padding:24px">Memuat…</body></html>', fileName: () => nm(),
       onXls: (d, raw, name) => (EP.htmlToXlsx ? EP.htmlToXlsx(raw, name) : EP.toast('Ekspor Excel belum tersedia.', true)),
       onMount: (v) => {
         ref = v;
@@ -396,14 +399,14 @@
   }
   const isPer = (v) => /perubahan|^p$|-p$/i.test(v || '');
 
-  EP.views.rka = async function (view) {
+  EP.views[C.route] = async function (view) {
     const per = curPer(), y = per.t, key = per.t + '|' + per.v, yl = perLbl(per); V.per = per;
     // pilihan tahun kanan atas → tahun & versi RKA
     const ysel = document.getElementById('year-sel'), padd = document.getElementById('per-add');
     if (ysel) { ysel.innerHTML = perList().map((p) => `<option value="${esc(p.t + '|' + p.v)}">${esc(perLbl(p))}</option>`).join(''); ysel.value = key; }
-    if (padd) { if (perAddTitle == null) perAddTitle = padd.title; padd.title = ADD_TITLE; padd.classList.toggle('hidden', !EP.can('admin')); }
-    if (!D.ok || D.y !== key) { view.innerHTML = '<div class="card" style="padding:24px">Memuat RKA…</div>'; await load(key); }
-    if (!D.ok) { view.innerHTML = `<div class="card" style="padding:24px"><b>Data RKA belum dapat dimuat.</b><div class="muted">${esc(D.err)}</div></div>`; return; }
+    if (padd) { if (SH.pt == null) SH.pt = padd.title; padd.title = ADD_TITLE; padd.classList.toggle('hidden', !EP.can('admin')); }
+    if (!D.ok || D.y !== key) { view.innerHTML = '<div class="card" style="padding:24px">Memuat ' + LB + '…</div>'; await load(key); }
+    if (!D.ok) { view.innerHTML = `<div class="card" style="padding:24px"><b>Data ${LB} belum dapat dimuat.</b><div class="muted">${esc(D.err)}</div></div>`; return; }
     const ed = EP.canEdit();
     view.innerHTML = `${CSS}<div class="md-stack"><div class="card card-b" id="rk-main"></div></div><div class="card isi-detail re-panel" id="rk-panel" style="display:none"></div>`;
     view.classList.add('re-layout');
@@ -428,9 +431,9 @@
       const L = S.filter(hit);
       if (!L.some((s) => s.id === V.sub)) V.sub = L.length ? L[0].id : null;
       const ix = L.findIndex((s) => s.id === V.sub), s = L[ix];
-      const top = `<div class="rk-top">${ed ? `<button class="btn sm primary" id="rk-add">${EP.icon('plus')} Tambah ▾</button>` : ''}<span class="muted" style="font-size:12px">${S.length} sub kegiatan</span><div class="grow" style="flex:1"></div>
+      const top = `<div class="rk-top">${ed ? `<button class="btn sm primary" id="rk-add">${EP.icon('plus')} Tambah ▾</button>` : ''}${ed && !C.main ? `<button class="btn sm" id="rk-cp" title="Salin data RKA periode ini ke DPA">${EP.icon('file')} Salin dari RKA</button>` : ''}<span class="muted" style="font-size:12px">${S.length} sub kegiatan</span><div class="grow" style="flex:1"></div>
         <button class="btn sm" id="rk-xls">${EP.icon('download')} Ekspor</button><button class="btn sm" id="rk-prt">${EP.icon('print')} Cetak ▾</button></div>`;
-      if (!s) { main.innerHTML = top + `<p class="muted" style="padding:20px 0">${qs ? 'Tidak ada sub kegiatan yang cocok.' : `Belum ada RKA ${esc(yl)}. Klik “+ Tambah” untuk menambah program / sub kegiatan.`}</p>`; return bind(); }
+      if (!s) { main.innerHTML = top + `<p class="muted" style="padding:20px 0">${qs ? 'Tidak ada sub kegiatan yang cocok.' : `Belum ada ${LB} ${esc(yl)}. ${C.main ? 'Klik “+ Tambah” untuk menambah program / sub kegiatan.' : 'Klik “Salin dari RKA” untuk menyalin data RKA periode ini, atau “+ Tambah” untuk mengisi manual.'}`}</p>`; return bind(); }
       let tA = 0;
       const RS = !qs || subHit(s) ? s._reks : s._reks.filter(rekHit);
       s._reks.forEach((r) => { tA += r._pagu; });
@@ -455,14 +458,29 @@
     const bind = (L, ix, s) => {
       const $ = (x) => main.querySelector(x);
       $('#rk-xls').onclick = () => scope('Ekspor', s, exportXlsx);
+      if ($('#rk-cp')) $('#rk-cp').onclick = async () => {
+        const b = $('#rk-cp'), RK = { sub: 'ep_rka_sub', rek: 'ep_rka_rek', item: 'ep_rka_item' };
+        try {
+          b.disabled = true;
+          const src = await q(EP.sb.from(RK.sub).select('id').eq('tahun', +per.t).eq('versi', per.v).limit(1));
+          if (!src.length) { EP.toast('RKA ' + yl + ' belum ada, tidak ada yang dapat disalin.', true); b.disabled = false; return; }
+          const msg = S.length ? `DPA ${yl} sudah berisi ${S.length} sub kegiatan. Menyalin ulang akan MENGGANTI seluruh isi DPA ${yl} (termasuk perubahan manual) dengan data RKA ${yl}. Lanjutkan?` : `Salin seluruh data RKA ${yl} ke DPA ${yl}? Setelah disalin, DPA dapat diubah tanpa memengaruhi RKA.`;
+          if (!confirm(msg)) { b.disabled = false; return; }
+          b.textContent = 'Menyalin…';
+          if (S.length) await q(EP.sb.from(C.sub).delete().eq('tahun', +per.t).eq('versi', per.v));
+          const n = await copyPer({ t: per.t, v: per.v }, { t: per.t, v: per.v }, RK);
+          EP.toast(n + ' sub kegiatan disalin dari RKA ' + yl);
+          D.ok = false; EP.route();
+        } catch (e) { EP.toast(e.message, true); b.disabled = false; }
+      };
       $('#rk-prt').onclick = (ev) => {
         ev.stopPropagation();
         // RKA & DPA periode ini; RKA-P & DPA-P bila ada versi Perubahan pada tahun yang sama
         const isP = (v) => /perubahan|^p$|-p$/i.test(v || ''), base = perList().find((p) => p.t === y && !p.v), pv = perList().find((p) => p.t === y && isP(p.v));
         const go = (j, pp) => () => { if (pp.t === per.t && pp.v === per.v) return printDoc(s ? [s] : S, y, j, per.v, s ? { cur: s, all: S } : { all: S }); V.pend = j; V.per = pp; V.sub = null; V.sel = null; EP.route(); };
         const cp = isP(per.v) ? (base || per) : per;
-        const items = [{ label: 'RKA', fn: go('RKA', cp) }, { label: 'DPA', fn: go('DPA', cp) }].concat(pv ? [{ label: 'RKA-P', fn: go('RKA', pv) }, { label: 'DPA-P', fn: go('DPA', pv) }] : []);
-        EP.dropMenu($('#rk-prt'), items.concat([{ label: 'Rekap RKA', fn: () => openRekap(per) }]));
+        const items = C.main ? [{ label: 'RKA', fn: go('RKA', cp) }, { label: 'DPA', fn: go('DPA', cp) }].concat(pv ? [{ label: 'RKA-P', fn: go('RKA', pv) }, { label: 'DPA-P', fn: go('DPA', pv) }] : []) : [{ label: 'DPA', fn: go('DPA', cp) }].concat(pv ? [{ label: 'DPA-P', fn: go('DPA', pv) }] : []);
+        EP.dropMenu($('#rk-prt'), items.concat([{ label: 'Rekap ' + LB, fn: () => openRekap(per) }]));
       };
       if ($('#rk-add')) $('#rk-add').onclick = (e) => { e.stopPropagation(); EP.dropMenu($('#rk-add'), [{ label: '+ Program', fn: () => addSub('program') }, { label: '+ Sub Kegiatan', fn: () => addSub('sub') }].concat(s ? [{ label: '+ Rekening Belanja', fn: () => addRek(s) }] : [])); };
       if (V.pend) { const j = V.pend; V.pend = null; setTimeout(() => printDoc(s ? [s] : S, y, j, per.v, s ? { cur: s, all: S } : { all: S }), 0); }
@@ -478,7 +496,7 @@
     };
     const scope = (what, s, fn) => EP.modal({
       title: what + ' RKA/DPA', size: 'sm',
-      body: `<div class="field"><label>Cakupan</label><select class="input" id="sc-c">${s ? `<option value="1">Sub kegiatan ini: ${esc(s.nama)}</option>` : ''}<option value="all">Semua sub kegiatan RKA ${esc(yl)} (${S.length})</option></select></div>
+      body: `<div class="field"><label>Cakupan</label><select class="input" id="sc-c">${s ? `<option value="1">Sub kegiatan ini: ${esc(s.nama)}</option>` : ''}<option value="all">Semua sub kegiatan ${LB} ${esc(yl)} (${S.length})</option></select></div>
         <div class="field"><label>Judul dokumen</label><select class="input" id="sc-j"><option value="DPA">DPA — Dokumen Pelaksanaan Anggaran</option><option value="RKA">RKA — Rencana Kerja dan Anggaran</option></select></div>`,
       foot: `<button class="btn" data-close>Batal</button><button class="btn primary" id="sc-ok">${what}</button>`,
       onMount: (m) => { m.el.querySelector('#sc-ok').onclick = () => { const c = m.el.querySelector('#sc-c').value, j = m.el.querySelector('#sc-j').value; m.close(); fn(c === 'all' ? S : [s], y, j, per.v); }; }
@@ -526,13 +544,13 @@
       const cur = findSub(V.sub), used = new Set(D.subs.map((x) => x.program_kode));
       const pk = mode === 'program' ? ((progs.find((m) => !used.has(m.kode)) || progs[0] || {}).kode || '') : (cur && cur.program_kode) || (progs[0] && progs[0].kode) || '';
       const subOpts = (p) => [['', '— pilih sub kegiatan —']].concat(subsM.filter((m) => String(m.kode).startsWith(p + '.') && !D.subs.some((x) => x.kode === m.kode)).map((m) => [m.kode, m.kode + ' ' + (m.nomenklatur || '')]));
-      form(mode === 'program' ? 'Tambah Program RKA' : 'Tambah Sub Kegiatan RKA', [
+      form(mode === 'program' ? 'Tambah Program ' + LB : 'Tambah Sub Kegiatan ' + LB, [
         { k: 'program', l: 'Program', w: 1, v: pk, opts: progs.map((m) => [m.kode, m.kode + ' ' + (m.nomenklatur || '')]), on: (m) => { const ps = m.el.querySelector('[data-k=program]'), ss = m.el.querySelector('[data-k=sub]'); ps.onchange = () => { ss.innerHTML = subOpts(ps.value).map((o) => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join(''); }; } },
         { k: 'sub', l: 'Sub Kegiatan', w: 1, v: '', opts: subOpts(pk) }
       ], async (v) => {
         if (!v.sub) throw new Error('Pilih sub kegiatan.');
         const mp = progs.find((m) => m.kode === v.program), ms = subsM.find((m) => m.kode === v.sub), kk = v.sub.split('.').slice(0, 5).join('.'), mk = master('kegiatan').find((m) => m.kode === kk);
-        const d = await q(EP.sb.from('ep_rka_sub').insert({ tahun: +y, versi: per.v, kode: v.sub, nama: ms ? ms.nomenklatur : '', program_kode: v.program, program_nama: mp ? mp.nomenklatur : '', kegiatan_kode: kk, kegiatan_nama: mk ? mk.nomenklatur : '', meta: { 'Waktu Pelaksanaan': 'Januari s.d. Desember' }, urutan: D.subs.length }).select('id').single());
+        const d = await q(EP.sb.from(C.sub).insert({ tahun: +y, versi: per.v, kode: v.sub, nama: ms ? ms.nomenklatur : '', program_kode: v.program, program_nama: mp ? mp.nomenklatur : '', kegiatan_kode: kk, kegiatan_nama: mk ? mk.nomenklatur : '', meta: { 'Waktu Pelaksanaan': 'Januari s.d. Desember' }, urutan: D.subs.length }).select('id').single());
         V.sub = d.id; V.q = '';
       });
     };
@@ -541,7 +559,7 @@
         on: (m) => { const b = m.el.querySelector('#rk-am'); if (b) b.onclick = () => addAkun(async (lbl) => { D.akun = await pageAll(() => EP.sb.from('ep_rka_akun').select('*').order('kode')); m.el.querySelector('#rk-dl-ak').outerHTML = akunDl(); m.el.querySelector('[data-k=akun]').value = lbl; }); } }
     ], async (v) => {
       const a = parseAkun(v.akun); if (!a || a.kode.split('.').length !== 6) throw new Error('Pilih kode rekening dari daftar master (atau tambahkan ke master).');
-      await q(EP.sb.from('ep_rka_rek').insert({ sub_id: s.id, kode: a.kode, uraian: a.uraian, urutan: s._reks.length }));
+      await q(EP.sb.from(C.rek).insert({ sub_id: s.id, kode: a.kode, uraian: a.uraian, urutan: s._reks.length }));
     }, akunDl());
     const itemForm = (it, rek, g) => {
       const base = it || {}, grp = g || (it ? { nama: it.grp, ket: it.ket, sumber: it.sumber } : null);
@@ -560,13 +578,13 @@
       ], async (v) => {
         if (!v.uraian) throw new Error('Uraian rincian wajib diisi.');
         const row2 = { grp: v.grp, sumber: v.sumber || null, uraian: v.uraian, spek: v.spek || null, koef: v.koef, satuan: v.satuan, harga: num(v.harga), ppn: num(v.ppn), total: Math.round(kVal(v.koef) * num(v.harga) * (1 + num(v.ppn) / 100) * 100) / 100 };
-        if (it) await q(EP.sb.from('ep_rka_item').update(row2).eq('id', it.id));
-        else { await q(EP.sb.from('ep_rka_item').insert(Object.assign(row2, { rek_id: rek.id, ket: grp ? grp.ket || null : null, urutan: rek._items.length }))); V.open.add(rek.id); }
+        if (it) await q(EP.sb.from(C.item).update(row2).eq('id', it.id));
+        else { await q(EP.sb.from(C.item).insert(Object.assign(row2, { rek_id: rek.id, ket: grp ? grp.ket || null : null, urutan: rek._items.length }))); V.open.add(rek.id); }
       }, `<datalist id="rk-dl-g">${[...new Set(D.items.map((i) => i.grp).filter(Boolean))].map((u) => `<option value="${esc(u)}">`).join('')}</datalist><datalist id="rk-dl-s">${sumbers.map((u) => `<option value="${esc(u)}">`).join('')}</datalist>`);
     };
     const grpForm = (r, g) => form('Edit Kelompok Belanja', [
       { k: 'nama', l: 'Nama Kelompok', w: 1, v: g.nama }, { k: 'ket', l: 'Keterangan', w: 1, v: g.ket }, { k: 'sumber', l: 'Sumber Dana', w: 1, v: g.sumber }
-    ], (v) => q(EP.sb.from('ep_rka_item').update({ grp: v.nama, ket: v.ket || null, sumber: v.sumber || null }).in('id', g.items.map((i) => i.id))));
+    ], (v) => q(EP.sb.from(C.item).update({ grp: v.nama, ket: v.ket || null, sumber: v.sumber || null }).in('id', g.items.map((i) => i.id))));
 
     /* ---- panel edit sub kegiatan / rekening ---- */
     const closePanel = () => { V.sel = null; drawPanel(); };
@@ -592,7 +610,7 @@
         body2 = `<div>${inner(r, 1)}</div>`;
       }
       const col = s ? EP.LEVEL_COLOR.subkegiatan : '#0369A1';
-      panel.innerHTML = `<div class="card-h"><h3 style="font-size:16px;font-weight:700;color:${col};margin:0">Edit ${lab} · RKA ${esc(yl)}</h3><div class="spacer"></div><button class="btn sm green" id="rkp-x">← Kembali</button>${ed ? `${r ? `<button class="btn sm primary" id="rkp-add" style="margin-left:8px">${EP.icon('plus')} Tambah Rincian</button>` : ''}<button class="btn sm primary" id="rkp-sv" style="margin-left:8px">Simpan</button><button class="btn sm danger" id="rkp-del" style="margin-left:8px">${EP.icon('trash')} Hapus</button>` : ''}</div>
+      panel.innerHTML = `<div class="card-h"><h3 style="font-size:16px;font-weight:700;color:${col};margin:0">Edit ${lab} · ${LB} ${esc(yl)}</h3><div class="spacer"></div><button class="btn sm green" id="rkp-x">← Kembali</button>${ed ? `${r ? `<button class="btn sm primary" id="rkp-add" style="margin-left:8px">${EP.icon('plus')} Tambah Rincian</button>` : ''}<button class="btn sm primary" id="rkp-sv" style="margin-left:8px">Simpan</button><button class="btn sm danger" id="rkp-del" style="margin-left:8px">${EP.icon('trash')} Hapus</button>` : ''}</div>
         <div class="card-b" style="overflow:auto">${s ? `<div class="ra-head"><b>${esc(kode)}</b> ${esc(nama)}</div>` : ''}
           <div id="rkp-f"${s ? ' style="margin-top:12px"' : ''}>${s ? fieldsHtml(fl) : ''}</div>${extra}${body2}<div class="err" id="rkp-e"></div></div>`;
       const $ = (x) => panel.querySelector(x);
@@ -606,17 +624,17 @@
         try {
           if (s) {
             const meta = Object.assign({}, s.meta || {}); Object.keys(v).filter((x) => x.startsWith('m:')).forEach((x) => { const kk = x.slice(2); if (v[x]) meta[kk] = v[x]; else delete meta[kk]; });
-            await q(EP.sb.from('ep_rka_sub').update({ nama: v.nama, meta, updated_at: new Date().toISOString() }).eq('id', s.id));
+            await q(EP.sb.from(C.sub).update({ nama: v.nama, meta, updated_at: new Date().toISOString() }).eq('id', s.id));
           } else if (v.akun !== undefined) {
             const a = parseAkun(v.akun); if (!a || a.kode.split('.').length !== 6) throw new Error('Pilih kode rekening dari daftar master (atau tambahkan ke master).');
-            await q(EP.sb.from('ep_rka_rek').update({ kode: a.kode, uraian: a.uraian }).eq('id', r.id));
+            await q(EP.sb.from(C.rek).update({ kode: a.kode, uraian: a.uraian }).eq('id', r.id));
           }
           EP.toast('Tersimpan'); await reload();
         } catch (e) { $('#rkp-e').textContent = e.message; b.disabled = false; }
       };
       $('#rkp-del').onclick = () => {
-        if (s) ask('Hapus Sub Kegiatan', `Hapus sub kegiatan <b>${esc(s.kode)}</b> beserta seluruh rekening dan rincian belanjanya dari RKA ${esc(yl)}?`, async () => { await q(EP.sb.from('ep_rka_sub').delete().eq('id', s.id)); V.sel = null; V.sub = null; });
-        if (r) ask('Hapus Rekening', `Hapus rekening <b>${esc(r.kode)}</b> beserta ${r._items.length} rincian belanjanya?`, async () => { await q(EP.sb.from('ep_rka_rek').delete().eq('id', r.id)); V.sel = null; });
+        if (s) ask('Hapus Sub Kegiatan', `Hapus sub kegiatan <b>${esc(s.kode)}</b> beserta seluruh rekening dan rincian belanjanya dari ${LB} ${esc(yl)}?`, async () => { await q(EP.sb.from(C.sub).delete().eq('id', s.id)); V.sel = null; V.sub = null; });
+        if (r) ask('Hapus Rekening', `Hapus rekening <b>${esc(r.kode)}</b> beserta ${r._items.length} rincian belanjanya?`, async () => { await q(EP.sb.from(C.rek).delete().eq('id', r.id)); V.sel = null; });
       };
     };
 
@@ -627,10 +645,13 @@
       if (a === 'add-r') itemForm(null, findRek(id));
       else if (a === 'add-g') { const { r, g } = grpOf(id); itemForm(null, r, g); }
       else if (a === 'ed-g') { const { r, g } = grpOf(id); grpForm(r, g); }
-      else if (a === 'del-g') { const { g } = grpOf(id); ask('Hapus Kelompok', `Hapus kelompok <b>${esc(g.nama || '-')}</b> beserta ${g.items.length} rincian belanjanya?`, () => q(EP.sb.from('ep_rka_item').delete().in('id', g.items.map((i) => i.id)))); }
+      else if (a === 'del-g') { const { g } = grpOf(id); ask('Hapus Kelompok', `Hapus kelompok <b>${esc(g.nama || '-')}</b> beserta ${g.items.length} rincian belanjanya?`, () => q(EP.sb.from(C.item).delete().in('id', g.items.map((i) => i.id)))); }
       else if (a === 'ed-i') { const it = findItem(id); itemForm(it, findRek(it.rek_id)); }
-      else if (a === 'del-i') { const it = findItem(id); ask('Hapus Rincian', `Hapus rincian <b>${esc(it.uraian)}</b>?`, () => q(EP.sb.from('ep_rka_item').delete().eq('id', it.id))); }
+      else if (a === 'del-i') { const it = findItem(id); ask('Hapus Rincian', `Hapus rincian <b>${esc(it.uraian)}</b>?`, () => q(EP.sb.from(C.item).delete().eq('id', it.id))); }
     }
     draw(); drawPanel();
   };
+  };
+  make({ route: 'rka', label: 'RKA', sub: C.sub, rek: C.rek, item: C.item, key: 'rka_periode', main: true });
+  make({ route: 'dpa', label: 'DPA', sub: 'ep_dpa_sub', rek: 'ep_dpa_rek', item: 'ep_dpa_item', key: 'dpa_periode', main: false });
 })();
