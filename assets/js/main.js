@@ -55,7 +55,7 @@
 
   // Navigasi bertingkat: klik judul kelompok untuk membuka/menutup daftar menunya
   const NAV_GROUPS = [
-    { k: 'Perencanaan', icon: 'g-plan', items: ['pohon', 'matrik', 'renja', 'masterra', 'pk'] },
+    { k: 'Perencanaan', icon: 'g-plan', items: ['pohon', 'matrik', 'renja', 'pk'] },
     { k: 'Penganggaran', icon: 'g-budget', items: ['rka'] },
     { k: 'Evaluasi', icon: 'g-eval', items: ['sakip', 'dalev', 'kinpj', 'kinerja'] },
     { k: 'Pelaporan', icon: 'g-report', items: ['data', 'ekspor'] },
