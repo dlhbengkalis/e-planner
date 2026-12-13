@@ -133,3 +133,10 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 .ind-edit .grid3.ind-row1{gap:8px!important}
 #view .ind-edit .grid3.ind-row1>.field .input,#view .ind-edit .grid3.ind-row1>.field select{font-size:14px!important}
 .ind-edit .grid3.ind-row1>.ind-jn{gap:0!important}
+
+/* Renja panel edit: 14px */
+#view #rj-panel .card-b,#view #rj-panel .card-b table,#view #rj-panel .card-b th,#view #rj-panel .card-b td,#view #rj-panel .card-b label,#view #rj-panel .card-b .input,#view #rj-panel .ra-head{font-size:14px!important}
+#view #rj-panel .ra-head{display:flex;align-items:baseline;gap:0;font-weight:600;color:var(--ink)}
+#view #rj-panel .ra-head .rj-lb{flex:none;min-width:110px;color:var(--muted);font-weight:600}
+#view #rj-panel .ra-head .rj-co{flex:none;width:16px;text-align:center;color:var(--muted)}
+#view #rj-panel .ra-head b{margin-right:5px}
