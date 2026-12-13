@@ -19,6 +19,18 @@
     if (EP.isLeaf(n)) { const v = EP.renjaVal(n, y); return v != null ? v : P ? EP.renjaEff(n, y.slice(0, -1)) : +(n.pagu && n.pagu[y]) || 0; }
     return n.children.filter((c) => SCOPE.includes(c.level)).reduce((a, c) => a + EP.renjaEff(c, y), 0);
   };
+  // Daftar sub kegiatan yang masuk Renja tahun tertentu (disimpan di ep_settings: renja_sub_<tahun>); awalnya kosong
+  const baseY = (y) => String(y).replace(/P$/, '');
+  EP.renjaSel = (y) => new Set(String((EP.state.settings || {})['renja_sub_' + baseY(y)] || '').split(',').map((x) => +x).filter(Boolean));
+  EP.renjaSelSave = async (y, set) => {
+    const k = 'renja_sub_' + baseY(y), v = [...set].join(',');
+    const { error } = await EP.sb.from('ep_settings').upsert([{ k, v }]); if (error) throw new Error(error.message);
+    EP.state.settings[k] = v;
+  };
+  // node (atau salah satu turunannya) termasuk daftar Renja
+  EP.renjaIn = (n, y, sel) => { sel = sel || EP.renjaSel(y); return n.level === 'subkegiatan' ? sel.has(n.id) : n.children.some((c) => SCOPE.includes(c.level) && EP.renjaIn(c, y, sel)); };
+  // pagu Renja efektif khusus tampilan Renja: sub kegiatan yang tidak dipilih tidak dihitung
+  EP.renjaEffS = (n, y, sel) => { sel = sel || EP.renjaSel(y); if (n.level === 'subkegiatan') return sel.has(n.id) ? EP.renjaEff(n, y) : 0; if (EP.isLeaf(n)) return 0; return n.children.filter((c) => SCOPE.includes(c.level)).reduce((a, c) => a + EP.renjaEffS(c, y, sel), 0); };
   EP.renjaFallback = (n, y) => { y = String(y); return /P$/.test(y) ? EP.renjaVal(n, y) == null && EP.renjaFallback(n, y.slice(0, -1)) : EP.isLeaf(n) && EP.renjaVal(n, y) == null && !!(+(n.pagu && n.pagu[y])); };
 
   const withUnit = (v, sat) => (String(v == null ? '' : v).trim() === '' ? '' : String(v).trim() + (sat ? ' ' + sat : ''));
@@ -29,14 +41,14 @@
 
   EP.renjaRows = function (y) {
     const y2 = nextYear(y), rows = [];
-    const progs = EP.flat((n) => n.level === 'program');
+    const selR = EP.renjaSel(y), progs = EP.flat((n) => n.level === 'program' && EP.renjaIn(n, y, selR));
     const walk = (n) => {
       rows.push({
         n, lv: n.level, kode: kodeOf(n), uraian: n.level === 'program' ? String(nameOf(n)).toUpperCase() : nameOf(n),
         inds: n.inds.map((i) => ({ nama: i.nama, t1: withUnit((i.targets || {})[y], i.satuan), t2: y2 ? withUnit((i.targets || {})[y2], i.satuan) : '' })),
-        lokasi: n.lokasi || '', sumber: n.sumber_dana || (EP.isLeaf(n) ? 'APBD' : ''), p1: EP.renjaEff(n, y), p2: y2 ? EP.renjaEff(n, y2) : 0, acuan: n.paguTotal[y] || 0
+        lokasi: n.lokasi || '', sumber: n.sumber_dana || (EP.isLeaf(n) ? 'APBD' : ''), p1: EP.renjaEffS(n, y), p2: y2 ? EP.renjaEffS(n, y2) : 0, acuan: n.paguTotal[y] || 0
       });
-      n.children.filter((c) => SCOPE.includes(c.level)).forEach(walk);
+      n.children.filter((c) => SCOPE.includes(c.level) && EP.renjaIn(c, y, selR)).forEach(walk);
     };
     progs.forEach(walk);
     return rows;
@@ -154,7 +166,7 @@ const lines = (d, more, own, kind) => {
 
     const matchSet = () => {
       const q = R.q.trim().toLowerCase(); if (!q && !R.tj) return null; const keep = new Set();
-      const diff = (n) => EP.isLeaf(n) ? (EP.renjaFallback(n, yk) || EP.renjaEff(n, yk) !== (n.paguTotal[y] || 0)) : false;
+      const diff = (n) => EP.isLeaf(n) ? (EP.renjaFallback(n, yk) || EP.renjaEffS(n, yk) !== (n.paguTotal[y] || 0)) : false;
       EP.flat((n) => SCOPE.includes(n.level)).forEach((n) => {
         const hit = (!q || [n.kode, n.nomenklatur, n.kinerja, ...n.inds.map((i) => i.nama)].some((x) => x && String(x).toLowerCase().includes(q))) && (!R.tj || diff(n));
         if (hit) EP.path(n).forEach((p) => keep.add(p.id));
@@ -168,44 +180,44 @@ const lines = (d, more, own, kind) => {
       const inds = n.inds.length ? n.inds : [null];
       const acts = `<td class="sp-act"><div class="act-w">${canEdit && kid ? `<button class="sp-ab" data-add="${n.id}" title="Tambah ${L[kid]}">${EP.icon('plus')}</button>` : ''}</div></td>`;
       const sel = R.sel === n.id ? ' sel' : '';
-      return `<tr class="l-${n.level}${sel}" data-id="${n.id}"><td class="sp-kd" style="padding-left:${10 + d * 22}px">${lines(d, more, own, 'name')}<div class="kd-w">${tg}<div>${EP.pill(n.level)}<div class="kd-c" title="${esc(n.kode || '')}">${esc(EP.kodeShort(n))}</div></div></div></td><td class="sp-u">${esc(nameOf(n))}</td>${P ? `<td class="n" data-sum="${n.id}|p0">${fmt(EP.renjaEff(n, y))}</td>` : ''}<td class="n" data-sum="${n.id}|p1">${fmt(EP.renjaEff(n, yk))}</td></tr>`;
+      return `<tr class="l-${n.level}${sel}" data-id="${n.id}"><td class="sp-kd" style="padding-left:${10 + d * 22}px">${lines(d, more, own, 'name')}<div class="kd-w">${tg}<div>${EP.pill(n.level)}<div class="kd-c" title="${esc(n.kode || '')}">${esc(EP.kodeShort(n))}</div></div></div></td><td class="sp-u">${esc(nameOf(n))}</td>${P ? `<td class="n" data-sum="${n.id}|p0">${fmt(EP.renjaEffS(n, y))}</td>` : ''}<td class="n" data-sum="${n.id}|p1">${fmt(EP.renjaEffS(n, yk))}</td></tr>`;
     };
     const chartDraw = () => {
       if (!view.querySelector('#rj-chart')) return;
       const pr = EP.flat((n) => n.level === 'program');
-      const series = [{ name: `Pagu Renstra ${y} (acuan)`, color: '#7BA7F0', values: pr.map((p) => p.paguTotal[y] || 0) }, { name: `Pagu ${nmR} ${y}`, color: '#2FB88A', values: pr.map((p) => EP.renjaEff(p, yk)) }];
-      if (y2) series.push({ name: `Prakiraan maju ${y2}`, color: '#F5B84B', values: pr.map((p) => EP.renjaEff(p, y2)) });
+      const series = [{ name: `Pagu Renstra ${y} (acuan)`, color: '#7BA7F0', values: pr.map((p) => p.paguTotal[y] || 0) }, { name: `Pagu ${nmR} ${y}`, color: '#2FB88A', values: pr.map((p) => EP.renjaEffS(p, yk)) }];
+      if (y2) series.push({ name: `Prakiraan maju ${y2}`, color: '#F5B84B', values: pr.map((p) => EP.renjaEffS(p, y2)) });
       EP.barChart(view.querySelector('#rj-chart'), { labels: pr.map((p) => p.kode || String(nameOf(p)).replace(/^Program\s+/i, '')), tips: pr.map((p) => (p.kode ? p.kode + ' ' : '') + nameOf(p)), series, title: 'Pagu per program' });
     };
     const draw = () => {
-      const keep = matchSet(), out = [], lim = R.lvl ? LVL_ORDER[R.lvl] : 2;
+      const selR = EP.renjaSel(y), keep = matchSet(), out = [], lim = R.lvl ? LVL_ORDER[R.lvl] : 2;
       const walk = (n, d, more) => {
-        const kidsAll = n.children.filter((c) => SCOPE.includes(c.level) && LVL_ORDER[c.level] <= lim);
+        const kidsAll = n.children.filter((c) => SCOPE.includes(c.level) && LVL_ORDER[c.level] <= lim && EP.renjaIn(c, y, selR));
         const kids = kidsAll.filter((c) => !keep || keep.has(c.id));
         const open = keep ? true : R.open.has(n.id);
         out.push(rowHtml(n, d, open, kidsAll.length > 0, more, open && kids.length > 0));
         if (open) kids.forEach((c, i) => walk(c, d + 1, more.concat(i < kids.length - 1)));
       };
       const byKode = (a, b) => String(a.kode || '').localeCompare(String(b.kode || ''), 'id', { numeric: true }) || a.id - b.id;
-      const pl = EP.flat((n) => n.level === 'program').sort(byKode).filter((p) => !keep || keep.has(p.id)); // Program 01 paling atas
+      const pl = EP.flat((n) => n.level === 'program' && EP.renjaIn(n, y, selR)).sort(byKode).filter((p) => !keep || keep.has(p.id)); // Program 01 paling atas
       const pg = pl; // semua program ditampilkan (tanpa halaman)
       pg.forEach((p, i) => walk(p, 0, [i < pg.length - 1]));
       const progs = EP.flat((n) => n.level === 'program');
-      const t1 = progs.reduce((a, p) => a + EP.renjaEff(p, yk), 0), ta = progs.reduce((a, p) => a + (p.paguTotal[y] || 0), 0), t2 = y2 ? progs.reduce((a, p) => a + EP.renjaEff(p, y2), 0) : 0;
-      const tot = `<tfoot><tr><td colspan="2">Jumlah</td>${P ? `<td class="n" id="rj-t0">${fmt(progs.reduce((a, p) => a + EP.renjaEff(p, y), 0))}</td>` : ''}<td class="n" id="rj-t1">${fmt(t1)}</td></tr></tfoot>`;
-      tbl.innerHTML = head() + `<tbody>${out.join('') || `<tr><td colspan="${P ? 4 : 3}" class="re-empty">${keep ? 'Tidak ada baris yang cocok dengan filter.' : 'Belum ada program.'}</td></tr>`}</tbody>` + (out.length ? tot : '');
+      const t1 = progs.reduce((a, p) => a + EP.renjaEffS(p, yk), 0), ta = progs.reduce((a, p) => a + (p.paguTotal[y] || 0), 0), t2 = y2 ? progs.reduce((a, p) => a + EP.renjaEffS(p, y2), 0) : 0;
+      const tot = `<tfoot><tr><td colspan="2">Jumlah</td>${P ? `<td class="n" id="rj-t0">${fmt(progs.reduce((a, p) => a + EP.renjaEffS(p, y), 0))}</td>` : ''}<td class="n" id="rj-t1">${fmt(t1)}</td></tr></tfoot>`;
+      tbl.innerHTML = head() + `<tbody>${out.join('') || `<tr><td colspan="${P ? 4 : 3}" class="re-empty">${keep ? 'Tidak ada baris yang cocok dengan filter.' : 'Belum ada sub kegiatan di Renja. Tambahkan lewat tombol Input Renja → + Sub Kegiatan.'}</td></tr>`}</tbody>` + (out.length ? tot : '');
       wrap.scrollTop = R.scroll;
       view.querySelector('#rj-count').textContent = `${pl.length} program${keep ? ' (terfilter)' : ''}`;
     };
     const recalc = () => {
       tbl.querySelectorAll('[data-sum]').forEach((td) => {
         const [id, k] = td.dataset.sum.split('|'), n = EP.model.byId.get(+id); if (!n) return;
-        if (k === 'p1') td.textContent = fmt(EP.renjaEff(n, yk)); else if (k === 'p0') td.textContent = fmt(EP.renjaEff(n, y)); else if (k === 'p2') td.textContent = fmt(EP.renjaEff(n, y2));
-        else if (k === 'd') { const dif = EP.renjaEff(n, yk) - (n.paguTotal[y] || 0); td.textContent = dif ? (dif > 0 ? '+' : '−') + fmt(Math.abs(dif)) : ''; td.style.color = dif > 0 ? '#b42318' : '#0E7A4F'; }
+        if (k === 'p1') td.textContent = fmt(EP.renjaEffS(n, yk)); else if (k === 'p0') td.textContent = fmt(EP.renjaEffS(n, y)); else if (k === 'p2') td.textContent = fmt(EP.renjaEffS(n, y2));
+        else if (k === 'd') { const dif = EP.renjaEffS(n, yk) - (n.paguTotal[y] || 0); td.textContent = dif ? (dif > 0 ? '+' : '−') + fmt(Math.abs(dif)) : ''; td.style.color = dif > 0 ? '#b42318' : '#0E7A4F'; }
       });
-      const progs = EP.flat((n) => n.level === 'program'), t1 = progs.reduce((a, p) => a + EP.renjaEff(p, yk), 0), ta = progs.reduce((a, p) => a + (p.paguTotal[y] || 0), 0);
+      const progs = EP.flat((n) => n.level === 'program'), t1 = progs.reduce((a, p) => a + EP.renjaEffS(p, yk), 0), ta = progs.reduce((a, p) => a + (p.paguTotal[y] || 0), 0);
       const s1 = tbl.querySelector('#rj-t1'), s2 = tbl.querySelector('#rj-t2'), sd = tbl.querySelector('#rj-td');
-      chartDraw(); if (s1) s1.textContent = fmt(t1); if (s2) s2.textContent = fmt(progs.reduce((a, p) => a + EP.renjaEff(p, y2), 0)); if (sd) sd.textContent = t1 - ta ? fmt(Math.abs(t1 - ta)) : '';
+      chartDraw(); if (s1) s1.textContent = fmt(t1); if (s2) s2.textContent = fmt(progs.reduce((a, p) => a + EP.renjaEffS(p, y2), 0)); if (sd) sd.textContent = t1 - ta ? fmt(Math.abs(t1 - ta)) : '';
     };
     tbl.addEventListener('mouseover', (e) => { const tr = e.target.closest('tr[data-id]'); const id = tr ? tr.dataset.id : null; if (tbl._hv === id) return; tbl._hv = id; tbl.querySelectorAll('tr.hv').forEach((r) => r.classList.remove('hv')); if (id) tbl.querySelectorAll(`tr[data-id="${id}"]`).forEach((r) => r.classList.add('hv')); });
     tbl.addEventListener('mouseleave', () => { tbl._hv = null; tbl.querySelectorAll('tr.hv').forEach((r) => r.classList.remove('hv')); });
@@ -301,7 +313,7 @@ const lines = (d, more, own, kind) => {
         <div class="card-b"><div class="ra-head"><span class="rj-lb">${L[n.level]}</span><span class="rj-co">:</span><b>${esc(kodeOf(n))}</b> ${esc(nameOf(n))}</div>
           <table class="rjp-t"><thead><tr><th>Indikator Kinerja</th>${ys.map((yy) => `<th class="c">Target ${yy}</th>`).join('')}</tr></thead><tbody>${inds}</tbody></table>
           <div class="rjp-g">${ys.map((yy) => `<div class="field"><label>Pagu Renstra ${yy} (acuan)</label><input class="input" value="${fmt(n.paguTotal[yy] || 0)}" disabled></div>`).join('')}
-            ${ys.map((yy, k) => leaf ? fld('rjp-p' + k, `Pagu Renja ${yy} (Rp)`, EP.renjaVal(n, yy) != null ? fmt(EP.renjaVal(n, yy)) : '', 're-num') : `<div class="field"><label>Pagu Renja ${yy} (jumlah turunan)</label><input class="input" value="${fmt(EP.renjaEff(n, yy))}" disabled></div>`).join('')}
+            ${ys.map((yy, k) => leaf ? fld('rjp-p' + k, `Pagu Renja ${yy} (Rp)`, EP.renjaVal(n, yy) != null ? fmt(EP.renjaVal(n, yy)) : '', 're-num') : `<div class="field"><label>Pagu Renja ${yy} (jumlah turunan)</label><input class="input" value="${fmt(EP.renjaEffS(n, yy))}" disabled></div>`).join('')}
             ${leaf ? fld('rjp-pp', `Pagu Renja-P ${y} (Rp, perubahan)`, n.pagu_renja && n.pagu_renja[y + 'P'] != null && n.pagu_renja[y + 'P'] !== '' ? fmt(+n.pagu_renja[y + 'P']) : '', 're-num') : ''}</div>
           ${leaf ? `<div class="rjp-g">${fld('rjp-lok', 'Lokasi', n.lokasi || '')}${fld('rjp-sum', 'Sumber Dana', n.sumber_dana || '')}</div>${P && EP.renjaVal(n, yk) == null ? `<p class="muted" style="font-size:12.5px">Pagu Renja-P kosong → memakai pagu Renja ${y}.</p>` : ''}` : '<p class="muted" style="font-size:12.5px">Pagu program dan kegiatan adalah jumlah sub kegiatan di bawahnya; isi pagu pada sub kegiatan.</p>'}
           <div class="err" id="rjp-err"></div>
