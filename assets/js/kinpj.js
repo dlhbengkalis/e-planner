@@ -53,7 +53,10 @@
     const P = pegs(), byId = new Map(P.map((p) => [String(p.id), p]));
     const qq = V.q.trim().toLowerCase();
     let body = '', grp = null, no = 0;
+    const SEC = (t, n) => `<tr><td colspan="5" style="background:#5EBE92;color:#fff;font-weight:700;padding:6px 10px">${esc(t)} <span style="font-weight:400;opacity:.85">· ${n} indikator</span></td></tr>`;
+    let ikuRows = '', nIku = 0;
     R.forEach((k) => {
+      if (V.jj === '3' || V.jj === '4') return;
       if (V.jj) {
         const as = pjIds(k.id, y), js = as.map((i) => (EP.pjInfo ? (EP.pjInfo(i) || {}).jj : '')).filter(Boolean);
         let ok;
@@ -70,10 +73,32 @@
       body += `<tr><td class="k">${esc(k.kode || no + '.')}</td><td>${esc(k.indikator)}</td><td class="c">${esc(k.satuan || '')}</td><td class="c">${esc(fmt(tgt(k)))}</td>
         <td class="${ed ? 'kp-ed' : ''}" ${ed ? `data-pj="${k.id}" title="Klik untuk memilih penanggung jawab"` : ''}><div class="kp-pj">${chips || `<span class="kp-none">${ed ? 'belum ditentukan — klik untuk memilih' : '—'}</span>`}</div></td></tr>`;
     });
-    view.innerHTML = CSS + `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Kinerja <span class="muted" style="font-weight:400;font-size:13px">· Penanggung jawab IKU tahun ${esc(y)}</span></h3><div class="spacer"></div>
+    if (body && !V.jj) body = SEC('Eselon II — Indikator Kinerja Utama (Tujuan / Sasaran)', no) + body;
+    // Eselon III = Program (outcome); Eselon IV = Kegiatan & Sub Kegiatan — dari Cascading
+    const nodeSec = (title, levels) => {
+      const nodes = (EP.model ? EP.flat((n) => levels.includes(n.level) && n.inds && n.inds.length) : []);
+      let h = '', cnt = 0;
+      nodes.forEach((n) => {
+        const nmN = EP.hasNomenklatur && EP.hasNomenklatur(n.level) ? (n.nomenklatur || n.kinerja || '') : (n.kinerja || '');
+        const pgS = n.level === 'subkegiatan' && EP.raPJPeg ? EP.raPJPeg(n, y) : null;
+        const pj = pgS ? [pgS.nama] : String(n.pj || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+        if (V.jj === '0' && pj.length) return;
+        if (qq && ![n.kode, nmN, ...n.inds.map((i) => i.nama)].some((x) => x && String(x).toLowerCase().includes(qq))) return;
+        const kd = EP.kodeShort ? EP.kodeShort(n) : (n.kode || '');
+        h += `<tr class="g"><td colspan="5">${esc(({ program: 'Program', kegiatan: 'Kegiatan', subkegiatan: 'Sub Kegiatan' })[n.level] || '')}: <span class="muted">${esc(kd)}</span> ${esc(nmN)}</td></tr>`;
+        n.inds.forEach((i) => {
+          cnt++;
+          h += `<tr><td class="k">${esc(kd)}</td><td>${esc(i.nama)}</td><td class="c">${esc(i.satuan || '')}</td><td class="c">${esc(fmt((i.targets || {})[y]))}</td><td><div class="kp-pj">${pj.map((x) => `<span class="kp-chip">${esc(x)}</span>`).join('') || '<span class="kp-none">belum ditentukan (atur di Cascading)</span>'}</div></td></tr>`;
+        });
+      });
+      return h ? SEC(title, cnt) + h : '';
+    };
+    if (!V.jj || V.jj === '3' || V.jj === '0') body += nodeSec('Eselon III — Kinerja Program (Sekretaris / Kepala Bidang / UPT)', ['program']);
+    if (!V.jj || V.jj === '4' || V.jj === '0') body += nodeSec('Eselon IV — Kinerja Kegiatan & Sub Kegiatan (Kasubag / Kasi)', ['kegiatan', 'subkegiatan']);
+    view.innerHTML = CSS + `<div class="card"><div class="card-h" style="flex-wrap:wrap;gap:10px"><h3>Kinerja <span class="muted" style="font-weight:400;font-size:13px">· Kinerja semua jenjang jabatan · tahun ${esc(y)}</span></h3><div class="spacer"></div>
         <select class="input" id="kp-jj" style="width:auto;height:34px">${JJ.map((o) => `<option value="${o[0]}"${V.jj === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>
         <input class="input" id="kp-q" style="width:280px;height:34px" placeholder="Cari indikator / sasaran" value="${esc(V.q)}"></div>
-      <div class="card-b"><p class="muted" style="margin:0 0 10px;font-size:12.5px">Isian RKT dan Pengukuran Kinerja (LKjIP) saat dicetak hanya memuat IKU milik pejabat yang dipilih. Kepala Dinas memuat seluruh IKU.</p>
+      <div class="card-b"><p class="muted" style="margin:0 0 10px;font-size:12.5px">Kinerja setiap jenjang: Eselon II (IKU tujuan/sasaran), Eselon III (indikator program), Eselon IV (indikator kegiatan & sub kegiatan). Penanggung jawab IKU diatur di sini (klik kolom); penanggung jawab program/kegiatan/sub kegiatan diatur di Cascading. Isian RKT dan Pengukuran Kinerja (LKjIP) saat dicetak hanya memuat kinerja milik pejabat yang dipilih.</p>
       <div class="kp-wrap"><table class="kp-t"><thead><tr><th style="width:80px">Kode</th><th>Indikator Kinerja</th><th style="width:90px;text-align:center">Satuan</th><th style="width:90px;text-align:center">Target ${esc(y)}</th><th style="width:34%">Penanggung Jawab</th></tr></thead>
       <tbody>${body || `<tr><td colspan="5" class="muted" style="text-align:center;padding:14px">${R.length ? 'Tidak ada IKU pada jenjang/pencarian ini. Tentukan penanggung jawab IKU dengan klik kolom Penanggung Jawab, atau pilih "Semua jenjang".' : 'Belum ada IKU periode terbaru di Master IKU/IKK.'}</td></tr>`}</tbody></table></div></div></div>`;
     view.querySelector('#kp-jj').onchange = (e) => { V.jj = e.target.value; EP.views.kinpj(view); };
