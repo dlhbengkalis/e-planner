@@ -49,7 +49,7 @@
       EP.modal({
         title: m ? (canEdit ? 'Edit master' : 'Detail master') : 'Tambah master',
         body: `<div class="ms-form">
-          <div class="ms-row"><div class="field"><label>Level</label><select class="input" id="ms-lv">${Object.entries(LVL).map(([k, v]) => `<option value="${k}" ${m && m.level === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+          <div class="ms-row" style="grid-template-columns:1fr"><div class="field" style="display:none"><label>Level</label><select class="input" id="ms-lv">${Object.entries(LVL).map(([k, v]) => `<option value="${k}" ${m && m.level === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
             <div class="field"><label>Kode</label><input class="input mono" id="ms-kode" value="${esc(m ? m.kode : '')}" placeholder="program 2.11.02 · kegiatan 2.11.02.1.01 · sub 2.11.02.1.01.0001"></div></div>
           <div class="field"><label>Nama Program/Kegiatan/Sub Kegiatan</label><textarea class="input" id="ms-nom" rows="2">${esc(m ? m.nomenklatur : '')}</textarea></div>
           <div class="field"><label>Kinerja</label><textarea class="input" id="ms-kin" rows="2" placeholder="Pernyataan kinerja (hasil yang ingin dicapai)">${esc(m ? m.kinerja || '' : '')}</textarea></div>
