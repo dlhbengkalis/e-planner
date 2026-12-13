@@ -340,7 +340,7 @@ const lines = (d, more, own, kind) => {
       db.innerHTML = '<div id="re-form"></div>';
       EP.views.editNode(n, null, {
         hidePjSub: true,
-        ra: false, target: view.querySelector('#re-form'), footTarget: view.querySelector('#re-acts'), canEdit: canEdit && !R.ro, onCancel: () => drawPanel(), onSaved: () => { R.sel = null; },
+        ra: false, target: view.querySelector('#re-form'), footTarget: view.querySelector('#re-acts'), canEdit: canEdit && !R.ro, onCancel: () => drawPanel(), onSaved: () => { R.sel = n.id; },
         onDelete: null
       });
       view.querySelector('#re-px').onclick = closePanel;
