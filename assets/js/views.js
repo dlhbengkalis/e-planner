@@ -148,7 +148,7 @@
         <input type="hidden" id="f-kode" value="${esc(node ? node.kode || '' : (parent && parent.kode ? parent.kode + '.' : ''))}"><input type="hidden" id="f-nom" value="${esc(nom0)}"></div>` : ''}
         <div class="field"><label>Urutan Tampil</label><input class="input mono" id="f-urut" type="number" value="${node ? node.urutan : (parent ? parent.children.length + 1 : EP.model.roots.length + 1)}"></div>
       </div>
-      <div class="field"><label>Pernyataan Kinerja</label><textarea class="input" id="f-kinerja" rows="2" placeholder="mis. Meningkatnya penanganan sampah rumah tangga">${esc(node ? node.kinerja : '')}</textarea></div>
+      <div class="field" id="f-kinfield" style="${opts.hidePjSub && ['program', 'kegiatan', 'subkegiatan'].includes(level) ? 'display:none' : ''}"><label>Pernyataan Kinerja</label><textarea class="input" id="f-kinerja" rows="2" placeholder="mis. Meningkatnya penanganan sampah rumah tangga">${esc(node ? node.kinerja : '')}</textarea></div>
       <div class="sec-title" style="margin-top:8px">Indikator Kinerja</div>
       <div id="f-inds"></div>
       <button class="btn sm" id="f-addind" style="background:#16A34A;border-color:#16A34A;color:#fff">${EP.icon('plus')} Tambah indikator</button>
@@ -265,9 +265,9 @@
           const payload = {
             id: node ? node.id : undefined, level: lv, parent_id: $('#f-parent').value || null,
             kode: EP.hasNomenklatur(lv) ? $('#f-kode').value : '', nomenklatur: EP.hasNomenklatur(lv) ? $('#f-nom').value : '',
-            kinerja: $('#f-kinerja').value, pj: (opts.hidePjSub && ['program', 'kegiatan', 'subkegiatan'].includes(level)) ? (node ? node.pj || '' : '') : readPjs().map((x) => x.trim()).filter(Boolean).join('\n'), urutan: +$('#f-urut').value || 0, catatan: $('#f-cat').value, pagu
+            kinerja: (opts.hidePjSub && ['program', 'kegiatan', 'subkegiatan'].includes(lv) && (mst.find((x) => x.kode === $('#f-kode').value) || {}).kinerja) || $('#f-kinerja').value, pj: (opts.hidePjSub && ['program', 'kegiatan', 'subkegiatan'].includes(level)) ? (node ? node.pj || '' : '') : readPjs().map((x) => x.trim()).filter(Boolean).join('\n'), urutan: +$('#f-urut').value || 0, catatan: $('#f-cat').value, pagu
           };
-          if (!payload.kinerja.trim()) { err.textContent = 'Pernyataan kinerja wajib diisi.'; return; }
+          if (!payload.kinerja.trim()) { err.textContent = (opts.hidePjSub && ['program', 'kegiatan', 'subkegiatan'].includes(lv)) ? 'Pernyataan kinerja belum ada. Isi di menu Master → Nomenklatur (kolom Kinerja) untuk kode ini.' : 'Pernyataan kinerja wajib diisi.'; return; }
           if (inds.some((i) => !String(i.nama || '').trim())) { err.textContent = 'Nama indikator tidak boleh kosong (hapus baris yang tidak dipakai).'; return; }
           const btn = $('#f-save'); btn.disabled = true; btn.textContent = 'Menyimpan…';
           try {
