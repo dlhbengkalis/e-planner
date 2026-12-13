@@ -123,3 +123,9 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 
 /* Renstra sub kegiatan: isian anggaran bold */
 #f-paguwrap .years input[data-p]{font-weight:700!important}
+
+/* Renstra: Satuan | Jenis | pilihan jenis target dalam satu baris */
+.ind-edit .grid3.ind-row1>.ind-jn{margin-left:auto!important;margin-right:0!important}
+.ind-edit .grid3.ind-row1>.ind-jn span:first-child{min-width:0!important}
+.ind-edit .grid3.ind-row1>.field{margin-left:0!important}
+.ind-edit .grid3.ind-row1{gap:16px!important}
