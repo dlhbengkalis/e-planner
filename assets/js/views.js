@@ -123,8 +123,11 @@
       return `<option value="">— tanpa induk (puncak) —</option>` + cands.map((n) => `<option value="${n.id}" ${n.id === parentId ? 'selected' : ''}>${esc((n.kode ? n.kode + ' ' : '') + EP.title(n).slice(0, 90))}</option>`).join('');
     };
     const sumT = (arr) => { let t = 0, ok = false; arr.forEach((v) => { const x = parseFloat(String(v == null ? '' : v).replace(/\./g, '').replace(',', '.')); if (!isNaN(x)) { t += x; ok = true; } }); return ok ? t.toLocaleString('id-ID', { maximumFractionDigits: 2 }) : ''; };
+    const lastT = (arr) => { const v = arr.filter((x) => String(x == null ? '' : x).trim() !== ''); return v.length ? String(v[v.length - 1]) : ''; };
+    const totOf = (arr, met, sat) => ((met || EP.metodeOf({ satuan: sat })) === 'Akhir Periode' ? lastT(arr) : sumT(arr));
     const lock = !!(opts.hidePjSub && ['program', 'kegiatan', 'subkegiatan'].includes(level)); // mode Renstra: nomenklatur/satuan/jenis/formula dikelola di Master
     const GRAY = ' disabled style="background:#EEF1F6!important;color:#64748B!important;cursor:not-allowed"';
+    const metodeField = (i, st) => `<div class="field" style="${st}"><label>Jenis target</label><select class="input" data-f="metode"><option value="Akhir Periode"${(i.metode || EP.metodeOf({ satuan: i.satuan })) === 'Akhir Periode' ? ' selected' : ''}>Positif (nilai akhir periode)</option><option value="Kumulatif"${(i.metode || EP.metodeOf({ satuan: i.satuan })) === 'Kumulatif' ? ' selected' : ''}>Kumulatif (dijumlahkan)</option></select></div>`;
     const accPagu = (yy) => { if (!node) return 0; let t = 0; EP.flat((x) => x.level === 'subkegiatan' && EP.path(x).includes(node)).forEach((x) => { t += Number(x.pagu && x.pagu[yy]) || 0; }); return t; };
     const mstOf = () => { const kd = node ? node.kode : ''; return (EP.state.master || []).find((x) => x.level === level && x.kode === kd) || null; };
     const mIndOf = (nm) => { const mm = mstOf(); return mm ? (mm.inds || []).find((x) => String(x.nama || '').trim() === String(nm || '').trim()) || null : null; };
@@ -135,10 +138,10 @@
         <div class="grid3">
           <div class="field"><label>Satuan</label><input class="input" data-f="satuan" value="${esc(i.satuan || '')}" placeholder="%, indeks, dokumen…"${lock ? GRAY : ''}></div>
           <div class="field"><label>Jenis</label><select class="input" data-f="jenis"${lock ? GRAY : ''}><option value="">–</option>${Object.entries(EP.JENIS).map(([k2, v]) => `<option value="${k2}" ${i.jenis === k2 ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-          ${lock ? '' : `<div class="field"><label>Formula / cara ukur</label><input class="input" data-f="formula" value="${esc(i.formula || '')}"></div>`}
+          ${lock ? (EP.hasMetode() ? metodeField(i, '') : '') : `<div class="field"><label>Formula / cara ukur</label><input class="input" data-f="formula" value="${esc(i.formula || '')}"></div>`}
         </div>
-        <div class="years" style="grid-template-columns:repeat(${years.length + 2},minmax(0,1fr))"><div class="field"><label>Baseline</label><input class="input mono" data-f="baseline" value="${esc(i.baseline || '')}"></div>${years.map((yy) => `<div class="field"><label>Target ${yy}</label><input class="input mono" data-t="${yy}" value="${esc((i.targets && i.targets[yy]) || '')}"></div>`).join('')}<div class="field"><label>Total target</label><input class="input mono tot" data-tot readonly tabindex="-1" value="${sumT(years.map((yy) => i.targets && i.targets[yy]))}"></div></div>
-        ${EP.hasMetode() ? `<div class="field" style="margin-top:10px;max-width:260px"><label>Metode target akhir periode</label><select class="input" data-f="metode"><option value="">Otomatis (${esc(EP.metodeOf({ satuan: i.satuan }))})</option>${['Kumulatif', 'Akhir Periode'].map((v) => `<option ${i.metode === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` : ''}
+        <div class="years" style="grid-template-columns:repeat(${years.length + 2},minmax(0,1fr))"><div class="field"><label>Baseline</label><input class="input mono" data-f="baseline" value="${esc(i.baseline || '')}"></div>${years.map((yy) => `<div class="field"><label>Target ${yy}</label><input class="input mono" data-t="${yy}" value="${esc((i.targets && i.targets[yy]) || '')}"></div>`).join('')}<div class="field"><label>Total target (${(i.metode || EP.metodeOf({ satuan: i.satuan })) === 'Akhir Periode' ? 'nilai akhir' : 'jumlah'})</label><input class="input mono tot" data-tot readonly tabindex="-1" value="${totOf(years.map((yy) => i.targets && i.targets[yy]), i.metode, i.satuan)}"></div></div>
+        ${EP.hasMetode() && !lock ? metodeField(i, 'margin-top:10px;max-width:260px') : ''}
       </div>`; };
 
     const hasNm = EP.hasNomenklatur(level);
@@ -258,9 +261,10 @@
         $('#f-inds').addEventListener('input', (e) => {
           if (!e.target.matches('[data-t]')) return;
           const box = e.target.closest('.ind-edit'), tot = box.querySelector('[data-tot]');
-          if (tot) tot.value = sumT(Array.from(box.querySelectorAll('[data-t]')).map((x) => x.value));
+          if (tot) { const mt = box.querySelector('[data-f="metode"]'), st = box.querySelector('[data-f="satuan"]'); tot.value = totOf(Array.from(box.querySelectorAll('[data-t]')).map((x) => x.value), mt ? mt.value : '', st ? st.value : ''); }
         });
 
+        $('#f-inds').addEventListener('change', (e) => { if (!e.target.matches('[data-f="metode"]')) return; const box = e.target.closest('.ind-edit'), tot = box.querySelector('[data-tot]'); if (tot) tot.value = totOf(Array.from(box.querySelectorAll('[data-t]')).map((x) => x.value), e.target.value, (box.querySelector('[data-f="satuan"]') || {}).value); });
         const svBtn = $('#f-save'); // tidak ada pada mode baca-saja (Detail / peran pembaca)
         if (svBtn) svBtn.onclick = async () => {
           readInds();
