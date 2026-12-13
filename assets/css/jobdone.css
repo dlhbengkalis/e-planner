@@ -294,3 +294,4 @@ html:has(.ipr-wrap),body:has(.ipr-wrap){overflow:hidden!important}
 #view table#ipr-tbl.ipr-fit thead th:nth-child(2),#view table#ipr-tbl.ipr-fit thead th:nth-child(3){width:auto!important}
 #ipr-tbl tfoot td{position:sticky;bottom:0;z-index:3;background:#E8EEFB!important;border-top:2px solid #B9C4DA!important;font-weight:700}
 #ipr-tbl tfoot td.num{text-align:right!important}
+#view table#ipr-tbl.ipr-fit tfoot td{position:sticky!important;bottom:0;z-index:3}
