@@ -125,6 +125,7 @@
       logx(b.id ? 'ubah_node' : 'tambah_node', `#${id} ${row.kinerja}`);
       return { ok: true, id };
     },
+    async node_pj_set(b) { await q(sb.from('ep_nodes').update({ pj: nul(b.pj) }).eq('id', +b.id)); logx('ubah_pj', '#' + b.id); return { ok: true }; },
     async node_delete(b) { await q(sb.from('ep_nodes').delete().eq('id', b.id)); logx('hapus_node', '#' + b.id); return { ok: true }; },
     async ind_save(b) {
       const row = {
