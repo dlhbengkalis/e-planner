@@ -289,3 +289,8 @@ html:has(.ipr-wrap),body:has(.ipr-wrap){overflow:hidden!important}
 #view table#ipr-tbl.ipr-fit thead th:nth-child(n+6):nth-child(-n+10){width:9%!important}
 #view table#ipr-tbl.ipr-fit thead th:nth-child(11){width:10%!important}
 #view table#ipr-tbl.ipr-fit td.num .input{padding:0 3px!important}
+/* Input Renstra: kode pas lebar kode sub kegiatan; baris total sejajar kolom target */
+#view table#ipr-tbl.ipr-fit thead th:nth-child(1){width:122px!important}
+#view table#ipr-tbl.ipr-fit thead th:nth-child(2),#view table#ipr-tbl.ipr-fit thead th:nth-child(3){width:auto!important}
+#ipr-tbl tfoot td{position:sticky;bottom:0;z-index:3;background:#E8EEFB!important;border-top:2px solid #B9C4DA!important;font-weight:700}
+#ipr-tbl tfoot td.num{text-align:right!important}

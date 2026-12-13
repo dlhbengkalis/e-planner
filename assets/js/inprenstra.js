@@ -32,7 +32,6 @@
         </div>
         <div class="md-card md-tbl-card">
           <div class="sp-wrap ipr-wrap cr-off"><table class="sp-tbl ipr-tbl ipr-fit" id="ipr-tbl"></table></div>
-          <div class="md-foot"><span id="ipr-count"></span></div>
         </div>
       </div>`;
     const $ = (s) => view.querySelector(s), tbl = $('#ipr-tbl');
@@ -79,11 +78,13 @@
       const sel = Q.prog ? progs().filter((p) => String(p.id) === String(Q.prog)) : progs();
       h += sel.map((p) => nodeRows(p, 0, false)).join('') || `<tr><td colspan="${years.length + 6}" class="muted" style="text-align:center;padding:18px">Tidak ada data.</td></tr>`;
       tbl.innerHTML = h + '</tbody>';
-      curSel = sel; grand();
+      curSel = sel;
+      tbl.insertAdjacentHTML('beforeend', `<tfoot><tr class="ipr-gt"><td colspan="5"><b>Total Anggaran (Rp)</b></td><td></td>${years.map((y) => `<td class="num ipr-acc" data-gy="${y}"></td>`).join('')}<td class="num ipr-acc" data-gt="1"></td></tr></tfoot>`);
+      grand();
     };
 
     let curSel = [];
-    const grand = () => { const g = curSel.reduce((a, p) => a + years.reduce((b, y) => b + (accOf(p, y) || 0), 0), 0); $('#ipr-count').innerHTML = 'Total anggaran ' + years[0] + '–' + years[years.length - 1] + ' : <b>Rp ' + fmt(g) + '</b>'; };
+    const grand = () => { let g = 0; years.forEach((y) => { const v = curSel.reduce((a, p) => a + (accOf(p, y) || 0), 0); g += v; const c = tbl.querySelector('[data-gy="' + y + '"]'); if (c) c.textContent = fmt(v); }); const c = tbl.querySelector('[data-gt]'); if (c) c.textContent = fmt(g); };
     // perbarui sel akumulasi program/kegiatan dan total setelah angka sub kegiatan berubah
     const recalc = () => {
       tbl.querySelectorAll('[data-acc]').forEach((td) => { const [id, y] = td.dataset.acc.split('|'); td.textContent = fmt(accOf(EP.model.byId.get(+id), y)); });
