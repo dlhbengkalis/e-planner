@@ -239,3 +239,16 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 /* toolbar halaman Input: filter selebar sisa ruang, kolom cari kecil di kanan */
 .md-filter select.ipr-fl{flex:1 1 auto!important;max-width:none!important;width:auto;height:30px!important;min-height:0!important;border-radius:6px!important;padding:0 28px 0 12px!important;font-size:12px!important}
 .md-filter .md-f.ipr-sr{flex:0 0 220px!important;width:220px;margin-left:auto}
+
+/* Input Renstra: tampil semua baris (tanpa gulir dalam), kolom angka selalu muat */
+.ipr-wrap{max-height:none!important;overflow-y:visible!important}
+.ipr-wrap:has(.ipr-fit){overflow-x:clip!important}
+#view table.ipr-fit{table-layout:auto!important;width:100%!important}
+#view table.ipr-fit th,#view table.ipr-fit td{width:auto!important}
+#view table.ipr-fit th.ipr-c1,#view table.ipr-fit td.ipr-c1{width:1%!important;white-space:nowrap!important}
+#view table.ipr-fit th.ipr-c2,#view table.ipr-fit td.ipr-c2{min-width:150px!important}
+#view table.ipr-fit th:nth-child(3){min-width:150px}
+#view table.ipr-fit td.num,#view table.ipr-fit th.num{width:1%!important;white-space:nowrap!important}
+#view table.ipr-fit td.num .input{min-width:96px!important}
+#view table.ipr-fit thead th{position:static!important}
+.md-tbl-card:has(.ipr-wrap){overflow:visible}
