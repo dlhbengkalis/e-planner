@@ -39,3 +39,11 @@ table thead th{color:#3B4A68;font-weight:700}
 #nav-bottom{margin-left:0!important}
 @media (max-width:1280px){.side .docked-title .instansi{display:none}.side .docked-title{max-width:200px}}
 @media (max-width:900px){.side .docked-title{max-width:130px;padding-left:12px}.side .docked-title h1{font-size:15px!important}}
+/* pemilih tahun di bilah atas, tepat di kanan judul halaman */
+.side .docked-year{flex:none;margin:0 14px 0 0!important}
+.side .docked-title{margin-right:12px!important}
+.side .docked-year .yr-chip{height:36px;padding:0 12px!important;border-radius:10px!important;font-size:13px!important}
+.side .docked-year .per-add{width:30px;height:30px;border-radius:10px!important}
+.per-add{background:#E6EEFD!important;border-color:#BFD3F8!important;color:#2A60D3!important}
+.per-add:hover{background:#D3E2FB!important}
+.yr-chip select{color:#2F74EB!important}

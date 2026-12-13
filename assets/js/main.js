@@ -187,7 +187,7 @@
   };
 
   // judul halaman dipindah ke bilah atas, rata kanan, tepat di kiri menu Kelola Pengguna/Akun
-  function dockTitle() { const t = document.getElementById('page-title'), side = document.getElementById('side'), nb = document.getElementById('nav-bottom') || document.getElementById('nav'); if (!t || !side || !nb || t.dataset.docked) return; const box = t.parentElement; box.classList.add('docked-title'); t.dataset.docked = '1'; nb.insertAdjacentElement('beforebegin', box); }
+  function dockTitle() { const t = document.getElementById('page-title'), side = document.getElementById('side'), nb = document.getElementById('nav-bottom') || document.getElementById('nav'); if (!t || !side || !nb || t.dataset.docked) return; const box = t.parentElement; box.classList.add('docked-title'); t.dataset.docked = '1'; nb.insertAdjacentElement('beforebegin', box); const yw = document.querySelector('.yr-w'); if (yw) { yw.classList.add('docked-year'); box.insertAdjacentElement('afterend', yw); } }
   async function start() {
     dockTitle();
     try {
