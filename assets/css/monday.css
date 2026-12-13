@@ -316,3 +316,4 @@ body{background:var(--k-bg)}
 .top-find{padding:0 12px}
 /* kotak logo selalu sejajar header (tidak ikut tergulung saat menu digulir) */
 .side .brand{position:sticky;top:0;z-index:6;flex:none;box-sizing:border-box;height:64px;min-height:64px}
+.side{overflow-y:auto;overscroll-behavior:contain}.side::-webkit-scrollbar{width:6px}.side::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:6px}
