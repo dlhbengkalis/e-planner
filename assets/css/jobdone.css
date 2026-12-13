@@ -92,3 +92,5 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 #view ::placeholder,.modal ::placeholder{color:#6B7893!important;opacity:1}
 /* deretan tombol aksi panel (Kembali/Tambah/Hapus/Simpan): lebar sama */
 .re-bt,#re-ft .btn,#re-acts .btn,#re-dh .btn{width:172px!important;min-width:172px!important}
+/* anggaran Renstra: kolom sejajar dengan kolom target */
+#f-paguwrap .years .input{height:42px!important;box-sizing:border-box!important}
