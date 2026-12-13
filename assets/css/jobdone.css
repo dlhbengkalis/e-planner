@@ -200,3 +200,4 @@ body{color:#050B18;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 #view .ipr-tbl th.ipr-c1,#view .ipr-tbl td.ipr-c1{width:140px!important;min-width:140px!important;max-width:140px!important;box-sizing:border-box}
 #view .ipr-tbl th.ipr-c2,#view .ipr-tbl td.ipr-c2{left:140px!important;box-sizing:border-box}
 #view .ipr-tbl td.ipr-c1,#view .ipr-tbl td.ipr-c2,#view .ipr-tbl th.ipr-c1,#view .ipr-tbl th.ipr-c2{background-clip:padding-box}
+#view table.ipr-tbl:not(.dv-body *),#view table.ipr-tbl:not(.dv-body *) th,#view table.ipr-tbl:not(.dv-body *) td,#view table.ipr-tbl:not(.dv-body *) td .input,#view table.ipr-tbl:not(.dv-body *) td input,#view table.ipr-tbl:not(.dv-body *) td b{font-size:10px!important}
