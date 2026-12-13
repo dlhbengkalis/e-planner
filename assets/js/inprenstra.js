@@ -79,7 +79,7 @@
       h += sel.map((p) => nodeRows(p, 0, false)).join('') || `<tr><td colspan="${years.length + 6}" class="muted" style="text-align:center;padding:18px">Tidak ada data.</td></tr>`;
       tbl.innerHTML = h + '</tbody>';
       curSel = sel;
-      tbl.insertAdjacentHTML('beforeend', `<tfoot><tr class="ipr-gt"><td colspan="5"><b>Total Anggaran (Rp)</b></td><td></td>${years.map((y) => `<td class="num ipr-acc" data-gy="${y}"></td>`).join('')}<td class="num ipr-acc" data-gt="1"></td></tr></tfoot>`);
+      tbl.insertAdjacentHTML('beforeend', `<tfoot><tr class="ipr-gt"><td colspan="5"><b>Total Anggaran (Rp)</b></td>${years.map((y) => `<td class="num ipr-acc" data-gy="${y}"></td>`).join('')}<td class="num ipr-acc" data-gt="1"></td></tr></tfoot>`);
       grand();
     };
 
