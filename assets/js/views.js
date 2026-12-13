@@ -123,18 +123,23 @@
       return `<option value="">— tanpa induk (puncak) —</option>` + cands.map((n) => `<option value="${n.id}" ${n.id === parentId ? 'selected' : ''}>${esc((n.kode ? n.kode + ' ' : '') + EP.title(n).slice(0, 90))}</option>`).join('');
     };
     const sumT = (arr) => { let t = 0, ok = false; arr.forEach((v) => { const x = parseFloat(String(v == null ? '' : v).replace(/\./g, '').replace(',', '.')); if (!isNaN(x)) { t += x; ok = true; } }); return ok ? t.toLocaleString('id-ID', { maximumFractionDigits: 2 }) : ''; };
-    const indHtml = (i, k) => `
+    const lock = !!(opts.hidePjSub && ['program', 'kegiatan', 'subkegiatan'].includes(level)); // mode Renstra: nomenklatur/satuan/jenis/formula dikelola di Master
+    const GRAY = ' disabled style="background:#EEF1F6!important;color:#64748B!important;cursor:not-allowed"';
+    const accPagu = (yy) => { if (!node) return 0; let t = 0; EP.flat((x) => x.level === 'subkegiatan' && EP.path(x).includes(node)).forEach((x) => { t += Number(x.pagu && x.pagu[yy]) || 0; }); return t; };
+    const mstOf = () => { const kd = node ? node.kode : ''; return (EP.state.master || []).find((x) => x.level === level && x.kode === kd) || null; };
+    const mIndOf = (nm) => { const mm = mstOf(); return mm ? (mm.inds || []).find((x) => String(x.nama || '').trim() === String(nm || '').trim()) || null : null; };
+    const indHtml = (i0, k) => { const mi = lock ? mIndOf(i0.nama) : null; const i = mi ? Object.assign({}, i0, { satuan: mi.satuan || '', jenis: mi.jenis || '' }) : i0; return `
       <div class="ind-edit" data-k="${k}" style="--yn:${years.length + 2}">
-        <div class="head"><input class="input" data-f="nama" placeholder="Nama indikator" value="${esc(i.nama || '')}">
+        <div class="head"><input class="input" data-f="nama" placeholder="Nama indikator" value="${esc(i.nama || '')}"${lock ? ' list="f-dl-ind"' : ''}>
           <button class="icon-btn danger" data-rm="${k}" title="Hapus indikator">${EP.icon('trash')}</button></div>
         <div class="grid3">
-          <div class="field"><label>Satuan</label><input class="input" data-f="satuan" value="${esc(i.satuan || '')}" placeholder="%, indeks, dokumen…"></div>
-          <div class="field"><label>Jenis</label><select class="input" data-f="jenis"><option value="">–</option>${Object.entries(EP.JENIS).map(([k2, v]) => `<option value="${k2}" ${i.jenis === k2 ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-          <div class="field"><label>Formula / cara ukur</label><input class="input" data-f="formula" value="${esc(i.formula || '')}"></div>
+          <div class="field"><label>Satuan</label><input class="input" data-f="satuan" value="${esc(i.satuan || '')}" placeholder="%, indeks, dokumen…"${lock ? GRAY : ''}></div>
+          <div class="field"><label>Jenis</label><select class="input" data-f="jenis"${lock ? GRAY : ''}><option value="">–</option>${Object.entries(EP.JENIS).map(([k2, v]) => `<option value="${k2}" ${i.jenis === k2 ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+          ${lock ? '' : `<div class="field"><label>Formula / cara ukur</label><input class="input" data-f="formula" value="${esc(i.formula || '')}"></div>`}
         </div>
         <div class="years" style="grid-template-columns:repeat(${years.length + 2},minmax(0,1fr))"><div class="field"><label>Baseline</label><input class="input mono" data-f="baseline" value="${esc(i.baseline || '')}"></div>${years.map((yy) => `<div class="field"><label>Target ${yy}</label><input class="input mono" data-t="${yy}" value="${esc((i.targets && i.targets[yy]) || '')}"></div>`).join('')}<div class="field"><label>Total target</label><input class="input mono tot" data-tot readonly tabindex="-1" value="${sumT(years.map((yy) => i.targets && i.targets[yy]))}"></div></div>
         ${EP.hasMetode() ? `<div class="field" style="margin-top:10px;max-width:260px"><label>Metode target akhir periode</label><select class="input" data-f="metode"><option value="">Otomatis (${esc(EP.metodeOf({ satuan: i.satuan }))})</option>${['Kumulatif', 'Akhir Periode'].map((v) => `<option ${i.metode === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` : ''}
-      </div>`;
+      </div>`; };
 
     const hasNm = EP.hasNomenklatur(level);
     const par0 = parent || (node && node.parent), pk = par0 && par0.kode ? par0.kode + '.' : '';
@@ -143,17 +148,17 @@
     const kn0 = kode0v && nom0 ? kode0v + ' – ' + nom0 : (nom0 || kode0v);
     const body = `
       <div class="field"><label>Induk</label><select id="f-parent" disabled style="display:none">${parentOpts(level)}</select><div class="input" style="height:auto;white-space:normal;line-height:1.45;background:#f8fafc;color:#475569;cursor:default">${parent || (node && node.parent) ? esc(((p0) => (p0.kode ? p0.kode + ' ' : '') + EP.title(p0))(parent || node.parent)) : '— tanpa induk (puncak) —'}</div></div>
-      <div style="display:grid;grid-template-columns:${hasNm ? 'minmax(0,1fr) 130px' : '130px'};gap:12px">
-        ${hasNm ? `<div class="field" id="f-nomfield"><label>Kode – Nomenklatur</label>${mstList.length ? `<select class="input" id="f-knsel"><option value="">— Pilih dari master —</option>${mstList.map((m, i) => `<option value="${i}"${m.kode === kode0v ? ' selected' : ''}>${esc(m.kode + ' – ' + m.nomenklatur)}</option>`).join('')}<option value="__m"${kn0 && !mstList.some((m) => m.kode === kode0v) && nom0 ? ' selected' : ''}>Lainnya (ketik manual)…</option></select>` : ''}<input class="input" id="f-kn" value="${esc(kn0)}" placeholder="mis. 2.11.02 – Nama program (Kepmendagri/SIPD)" autocomplete="off" style="${mstList.length && !(kn0 && !mstList.some((m) => m.kode === kode0v) && nom0) ? 'display:none;' : ''}${mstList.length ? 'margin-top:6px' : ''}">
+      <div style="display:grid;grid-template-columns:${hasNm ? (lock ? 'minmax(0,1fr)' : 'minmax(0,1fr) 130px') : '130px'};gap:12px">
+        ${hasNm ? `<div class="field" id="f-nomfield"><label>Kode – Nomenklatur</label>${mstList.length ? `<select class="input" id="f-knsel"${lock && node ? GRAY : ''}><option value="">— Pilih dari master —</option>${mstList.map((m, i) => `<option value="${i}"${m.kode === kode0v ? ' selected' : ''}>${esc(m.kode + ' – ' + m.nomenklatur)}</option>`).join('')}<option value="__m"${kn0 && !mstList.some((m) => m.kode === kode0v) && nom0 ? ' selected' : ''}>Lainnya (ketik manual)…</option></select>` : ''}<input class="input" id="f-kn" value="${esc(kn0)}" placeholder="mis. 2.11.02 – Nama program (Kepmendagri/SIPD)" autocomplete="off" style="${mstList.length && !(kn0 && !mstList.some((m) => m.kode === kode0v) && nom0) ? 'display:none;' : ''}${mstList.length ? 'margin-top:6px' : ''}">
         <input type="hidden" id="f-kode" value="${esc(node ? node.kode || '' : (parent && parent.kode ? parent.kode + '.' : ''))}"><input type="hidden" id="f-nom" value="${esc(nom0)}"></div>` : ''}
-        <div class="field"><label>Urutan Tampil</label><input class="input mono" id="f-urut" type="number" value="${node ? node.urutan : (parent ? parent.children.length + 1 : EP.model.roots.length + 1)}"></div>
+        <div class="field" style="${lock ? 'display:none' : ''}"><label>Urutan Tampil</label><input class="input mono" id="f-urut" type="number" value="${node ? node.urutan : (parent ? parent.children.length + 1 : EP.model.roots.length + 1)}"></div>
       </div>
       <div class="field" id="f-kinfield" style="${opts.hidePjSub && ['program', 'kegiatan', 'subkegiatan'].includes(level) ? 'display:none' : ''}"><label>Pernyataan Kinerja</label><textarea class="input" id="f-kinerja" rows="2" placeholder="mis. Meningkatnya penanganan sampah rumah tangga">${esc(node ? node.kinerja : '')}</textarea></div>
       <div class="sec-title" style="margin-top:8px">Indikator Kinerja</div>
-      <div id="f-inds"></div>
+      <div id="f-inds"></div><datalist id="f-dl-ind">${lock && mstOf() ? (mstOf().inds || []).map((x) => `<option value="${esc(x.nama)}">`).join('') : ''}</datalist>
       <button class="btn sm" id="f-addind" style="background:#16A34A;border-color:#16A34A;color:#fff">${EP.icon('plus')} Tambah indikator</button>
-      <div id="f-paguwrap" style="${level === 'subkegiatan' ? '' : 'display:none'}"><div class="sec-title" style="margin-top:16px">Pagu Sub Kegiatan (Rp)</div>
-        <div class="years" style="margin-bottom:14px;grid-template-columns:repeat(${years.length + 1},minmax(0,1fr))">${years.map((yy) => `<div class="field"><label>${yy}</label><input class="input mono num-r" data-p="${yy}" inputmode="numeric" value="${node && node.pagu && node.pagu[yy] ? Math.round(node.pagu[yy]).toLocaleString('id-ID') : ''}"></div>`).join('')}<div class="field"><label>Total</label><input class="input mono num-r tot" id="f-pagutot" readonly tabindex="-1"></div></div>
+      <div id="f-paguwrap" style="${level === 'subkegiatan' || lock ? '' : 'display:none'}"><div class="sec-title" style="margin-top:16px">${lock ? 'Anggaran ' + (years[0] || '') + '–' + (years[years.length - 1] || '') + ' (Rp)' + (level === 'subkegiatan' ? ' — diisi manual' : ' — akumulasi ' + (level === 'program' ? 'kegiatan' : 'sub kegiatan')) : 'Pagu Sub Kegiatan (Rp)'}</div>
+        <div class="years" style="margin-bottom:14px;grid-template-columns:repeat(${years.length + 1},minmax(0,1fr))">${years.map((yy) => lock && level !== 'subkegiatan' ? `<div class="field"><label>${yy}</label><input class="input mono num-r"${GRAY} tabindex="-1" value="${(() => { const t = accPagu(yy); return t ? Math.round(t).toLocaleString('id-ID') : ''; })()}"></div>` : `<div class="field"><label>${yy}</label><input class="input mono num-r" data-p="${yy}" inputmode="numeric" value="${node && node.pagu && node.pagu[yy] ? Math.round(node.pagu[yy]).toLocaleString('id-ID') : ''}"></div>`).join('')}<div class="field"><label>Total</label><input class="input mono num-r tot" id="f-pagutot" readonly tabindex="-1"${lock && level !== 'subkegiatan' ? ' value="' + (() => { const t = years.reduce((a, yy) => a + accPagu(yy), 0); return t ? Math.round(t).toLocaleString('id-ID') : ''; })() + '"' : ''}></div></div>
       </div>
       <div id="f-rawrap"></div>
       <div class="field" id="f-pjfield" style="margin-top:14px;${opts.hidePjSub && ['program', 'kegiatan', 'subkegiatan'].includes(level) ? 'display:none' : ''}"><label>${hasNm ? 'Penanggung Jawab ' + EP.LEVEL_LABEL[level] : 'Pejabat Penanggung Jawab'}</label><div id="f-pj-list"></div><div><button type="button" class="btn sm" id="f-addpj">${EP.icon('plus')} Tambah penanggung jawab</button></div><span class="hint">Boleh lebih dari satu.</span></div>
@@ -241,12 +246,13 @@
           const b = e.target.closest('[data-pjrm]'); if (!b) return;
           const v = readPjs(); v.splice(+b.dataset.pjrm, 1); pjs.length = 0; pjs.push(...(v.length ? v : [''])); drawPjs(); mark();
         });
+        if (lock) $('#f-inds').addEventListener('change', (e) => { const f = e.target; if (!f.matches || !f.matches('[data-f="nama"]')) return; const el = f.closest('.ind-edit'), mi = mIndOf(f.value); const su = el.querySelector('[data-f="satuan"]'), je = el.querySelector('[data-f="jenis"]'); if (su) su.value = mi ? mi.satuan || '' : ''; if (je) je.value = mi ? mi.jenis || '' : ''; });
         $('#f-addind').onclick = () => { readInds(); inds.push({ nama: '', satuan: '', jenis: '', baseline: '', targets: {}, urutan: inds.length + 1 }); drawInds(); mark(); };
         $('#f-inds').addEventListener('click', (e) => {
           const b = e.target.closest('[data-rm]'); if (!b) return;
           readInds(); const [x] = inds.splice(+b.dataset.rm, 1); if (x && x.id) removed.push(x.id); drawInds(); mark();
         });
-        const paguTot = () => { let t = 0; m.el.querySelectorAll('[data-p]').forEach((x) => { t += Number(String(x.value).replace(/\D/g, '')) || 0; }); const o = $('#f-pagutot'); if (o) o.value = t ? t.toLocaleString('id-ID') : ''; };
+        const paguTot = () => { let t = 0; m.el.querySelectorAll('[data-p]').forEach((x) => { t += Number(String(x.value).replace(/\D/g, '')) || 0; }); const o = $('#f-pagutot'); if (o && !(lock && level !== 'subkegiatan')) o.value = t ? t.toLocaleString('id-ID') : ''; };
         m.el.querySelectorAll('[data-p]').forEach((inp) => inp.addEventListener('input', () => { const d = String(inp.value).replace(/\D/g, ''); inp.value = d ? Number(d).toLocaleString('id-ID') : ''; paguTot(); }));
         paguTot();
         $('#f-inds').addEventListener('input', (e) => {
@@ -289,6 +295,7 @@
     const root = ft ? ft.closest('.isi-detail') || t : t;
     const m = { el: root, close: () => { } };
     root.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => opts.onCancel && opts.onCancel()));
+    if (lock && ft) { const ab = t.querySelector('#f-addind'), sv = ft.querySelector('#f-save'); if (ab && sv) { ft.insertBefore(ab, sv); } }
     cfg.onMount(m);
     const fd = root.querySelector('#f-del'); if (fd) fd.onclick = opts.onDelete;
     if (opts.canEdit === false) t.querySelectorAll('input,select,textarea,button').forEach((x) => { x.disabled = true; });
